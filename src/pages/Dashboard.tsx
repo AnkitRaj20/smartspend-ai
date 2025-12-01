@@ -19,12 +19,14 @@ import {
   LogOut,
   Menu,
   X,
-  Mic,
   Folder,
+  Repeat,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCategories, useBudgetLimits, useBankAccounts } from "@/hooks/useExpenses";
 import { AddExpenseModal } from "@/components/AddExpenseModal";
+import { AddRecurringExpenseModal } from "@/components/AddRecurringExpenseModal";
+import { RecurringExpensesList } from "@/components/RecurringExpensesList";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -38,6 +40,7 @@ const iconMap: Record<string, React.ElementType> = {
 const Dashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
+  const [addRecurringOpen, setAddRecurringOpen] = useState(false);
   const { user, signOut, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -162,6 +165,7 @@ const Dashboard = () => {
           <nav className="flex-1 p-4 space-y-2">
             <NavItem icon={Home} label="Dashboard" active />
             <NavItem icon={CreditCard} label="Expenses" />
+            <NavItem icon={Repeat} label="Recurring" />
             <NavItem icon={TrendingUp} label="Investments" />
             <NavItem icon={Target} label="Budgets" />
             <NavItem icon={Bell} label="Alerts" />
@@ -273,6 +277,9 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
+          {/* Recurring Expenses */}
+          <RecurringExpensesList onAddNew={() => setAddRecurringOpen(true)} />
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Recent Transactions */}
             <Card>
@@ -378,6 +385,7 @@ const Dashboard = () => {
 
       {/* Add Expense Modal */}
       <AddExpenseModal open={addExpenseOpen} onOpenChange={setAddExpenseOpen} />
+      <AddRecurringExpenseModal open={addRecurringOpen} onOpenChange={setAddRecurringOpen} />
     </div>
   );
 };
