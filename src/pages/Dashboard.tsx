@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -20,57 +20,116 @@ import {
   Menu,
   X,
   Mic,
+  Folder,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useExpenses, useCategories, useBudgetLimits, useBankAccounts } from "@/hooks/useExpenses";
+import { AddExpenseModal } from "@/components/AddExpenseModal";
+
+const iconMap: Record<string, React.ElementType> = {
+  folder: Folder,
+  shopping: ShoppingCart,
+  home: Home,
+  car: Car,
+  utensils: Utensils,
+  creditcard: CreditCard,
+};
 
 const Dashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [addExpenseOpen, setAddExpenseOpen] = useState(false);
+  const { user, signOut, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+
+  const { data: expenses = [], isLoading: expensesLoading } = useExpenses();
+  const { data: categories = [] } = useCategories();
+  const { data: budgetLimits } = useBudgetLimits();
+  const { data: bankAccounts = [] } = useBankAccounts();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate("/login");
+    }
+  }, [user, authLoading, navigate]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login");
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  // Calculate totals
+  const totalSpent = expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+  const monthlyLimit = budgetLimits?.monthly_limit || 4000;
+  const budgetLeft = monthlyLimit - totalSpent;
+  const budgetPercent = Math.min((totalSpent / monthlyLimit) * 100, 100);
+  const totalBalance = bankAccounts.reduce((sum, acc) => sum + Number(acc.current_balance || 0), 0);
+
+  // Category breakdown
+  const categoryTotals = expenses.reduce((acc, exp) => {
+    const catId = exp.category_id || "uncategorized";
+    acc[catId] = (acc[catId] || 0) + Number(exp.amount);
+    return acc;
+  }, {} as Record<string, number>);
+
+  const categoryBreakdown = categories.map((cat) => ({
+    name: cat.name,
+    amount: categoryTotals[cat.id] || 0,
+    percent: totalSpent > 0 ? Math.round(((categoryTotals[cat.id] || 0) / totalSpent) * 100) : 0,
+    color: cat.color || "#10b981",
+  })).filter(c => c.amount > 0).slice(0, 5);
 
   const stats = [
     {
       label: "Total Spent",
-      value: "$2,450",
-      change: "-12%",
+      value: `$${totalSpent.toFixed(2)}`,
+      change: "-",
       positive: true,
       icon: TrendingDown,
     },
     {
       label: "Budget Left",
-      value: "$1,550",
-      change: "38%",
-      positive: true,
+      value: `$${budgetLeft.toFixed(2)}`,
+      change: `${(100 - budgetPercent).toFixed(0)}%`,
+      positive: budgetLeft > 0,
       icon: Target,
     },
     {
-      label: "Investments",
-      value: "$8,240",
-      change: "+5.2%",
+      label: "Total Balance",
+      value: `$${totalBalance.toFixed(2)}`,
+      change: "-",
       positive: true,
       icon: TrendingUp,
     },
     {
-      label: "Savings",
-      value: "$3,120",
-      change: "+8%",
+      label: "Transactions",
+      value: expenses.length.toString(),
+      change: "-",
       positive: true,
       icon: PiggyBank,
     },
   ];
 
-  const recentTransactions = [
-    { category: "Shopping", icon: ShoppingCart, amount: -85.5, date: "Today" },
-    { category: "Rent", icon: Home, amount: -1200, date: "Nov 25" },
-    { category: "Transport", icon: Car, amount: -45.0, date: "Nov 24" },
-    { category: "Food", icon: Utensils, amount: -32.5, date: "Nov 24" },
-    { category: "Salary", icon: CreditCard, amount: 5000, date: "Nov 23" },
-  ];
-
-  const categories = [
-    { name: "Food & Dining", percent: 35, color: "bg-primary" },
-    { name: "Transport", percent: 25, color: "bg-accent" },
-    { name: "Shopping", percent: 20, color: "bg-warning" },
-    { name: "Bills", percent: 15, color: "bg-info" },
-    { name: "Other", percent: 5, color: "bg-muted-foreground" },
-  ];
+  const recentTransactions = expenses.slice(0, 5).map((exp) => {
+    const category = categories.find((c) => c.id === exp.category_id);
+    const IconComponent = iconMap[category?.icon?.toLowerCase() || "folder"] || Folder;
+    return {
+      category: category?.name || "Uncategorized",
+      icon: IconComponent,
+      amount: -Number(exp.amount),
+      date: exp.date ? new Date(exp.date).toLocaleDateString() : "N/A",
+      description: exp.description,
+    };
+  });
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -111,7 +170,13 @@ const Dashboard = () => {
           {/* Bottom */}
           <div className="p-4 border-t border-border space-y-2">
             <NavItem icon={Settings} label="Settings" />
-            <NavItem icon={LogOut} label="Logout" />
+            <button
+              onClick={handleSignOut}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+            >
+              <LogOut className="w-5 h-5" />
+              Logout
+            </button>
           </div>
         </div>
       </aside>
@@ -133,7 +198,7 @@ const Dashboard = () => {
                   Dashboard
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Welcome back, John!
+                  Welcome back{user.user_metadata?.full_name ? `, ${user.user_metadata.full_name}` : ""}!
                 </p>
               </div>
             </div>
@@ -142,7 +207,7 @@ const Dashboard = () => {
               <Button variant="outline" size="icon-sm">
                 <Bell className="w-4 h-4" />
               </Button>
-              <Button variant="hero" className="gap-2">
+              <Button variant="hero" className="gap-2" onClick={() => setAddExpenseOpen(true)}>
                 <Plus className="w-4 h-4" />
                 <span className="hidden sm:inline">Add Expense</span>
               </Button>
@@ -161,13 +226,15 @@ const Dashboard = () => {
                     <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                       <stat.icon className="w-5 h-5 text-primary" />
                     </div>
-                    <span
-                      className={`text-xs font-medium ${
-                        stat.positive ? "text-success" : "text-destructive"
-                      }`}
-                    >
-                      {stat.change}
-                    </span>
+                    {stat.change !== "-" && (
+                      <span
+                        className={`text-xs font-medium ${
+                          stat.positive ? "text-success" : "text-destructive"
+                        }`}
+                      >
+                        {stat.change}
+                      </span>
+                    )}
                   </div>
                   <p className="text-2xl font-bold font-display text-foreground">
                     {stat.value}
@@ -186,18 +253,22 @@ const Dashboard = () => {
             <CardContent>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-sm text-muted-foreground">
-                  $2,450 of $4,000 spent
+                  ${totalSpent.toFixed(2)} of ${monthlyLimit.toFixed(2)} spent
                 </span>
-                <span className="text-sm font-medium text-foreground">61%</span>
+                <span className="text-sm font-medium text-foreground">{budgetPercent.toFixed(0)}%</span>
               </div>
               <div className="h-3 rounded-full bg-secondary overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-budget-caution transition-all duration-500"
-                  style={{ width: "61%" }}
+                  className={`h-full rounded-full transition-all duration-500 ${
+                    budgetPercent > 80 ? "bg-destructive" : budgetPercent > 60 ? "bg-warning" : "bg-primary"
+                  }`}
+                  style={{ width: `${budgetPercent}%` }}
                 />
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                You're on track! $1,550 remaining for 5 more days.
+                {budgetLeft > 0
+                  ? `$${budgetLeft.toFixed(2)} remaining this month.`
+                  : "You've exceeded your budget!"}
               </p>
             </CardContent>
           </Card>
@@ -207,36 +278,35 @@ const Dashboard = () => {
             <Card>
               <CardHeader className="flex-row items-center justify-between pb-2">
                 <CardTitle className="text-lg">Recent Transactions</CardTitle>
-                <Button variant="ghost" size="sm">
-                  View All
-                </Button>
               </CardHeader>
               <CardContent className="space-y-3">
-                {recentTransactions.map((tx, index) => (
-                  <div
-                    key={index}
-                    className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center">
-                        <tx.icon className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="font-medium text-foreground text-sm">
-                          {tx.category}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{tx.date}</p>
-                      </div>
-                    </div>
-                    <span
-                      className={`font-semibold ${
-                        tx.amount > 0 ? "text-success" : "text-foreground"
-                      }`}
+                {expensesLoading ? (
+                  <p className="text-muted-foreground text-sm">Loading...</p>
+                ) : recentTransactions.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">No transactions yet. Add your first expense!</p>
+                ) : (
+                  recentTransactions.map((tx, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
                     >
-                      {tx.amount > 0 ? "+" : ""}${Math.abs(tx.amount).toFixed(2)}
-                    </span>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center">
+                          <tx.icon className="w-5 h-5 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground text-sm">
+                            {tx.description || tx.category}
+                          </p>
+                          <p className="text-xs text-muted-foreground">{tx.date}</p>
+                        </div>
+                      </div>
+                      <span className="font-semibold text-foreground">
+                        ${Math.abs(tx.amount).toFixed(2)}
+                      </span>
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
 
@@ -246,22 +316,26 @@ const Dashboard = () => {
                 <CardTitle className="text-lg">Spending by Category</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {categories.map((cat, index) => (
-                  <div key={index}>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm text-foreground">{cat.name}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {cat.percent}%
-                      </span>
+                {categoryBreakdown.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">No category data yet.</p>
+                ) : (
+                  categoryBreakdown.map((cat, index) => (
+                    <div key={index}>
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm text-foreground">{cat.name}</span>
+                        <span className="text-sm text-muted-foreground">
+                          {cat.percent}%
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${cat.percent}%`, backgroundColor: cat.color }}
+                        />
+                      </div>
                     </div>
-                    <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${cat.color} transition-all duration-500`}
-                        style={{ width: `${cat.percent}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </CardContent>
             </Card>
           </div>
@@ -275,23 +349,17 @@ const Dashboard = () => {
                     Quick Add Expense
                   </h3>
                   <p className="text-primary-foreground/80 text-sm">
-                    Use voice or tap to add expenses in seconds
+                    Tap to add expenses in seconds
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Button
                     variant="glass"
                     className="bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground border-primary-foreground/20"
-                  >
-                    <Mic className="w-4 h-4 mr-2" />
-                    Voice Input
-                  </Button>
-                  <Button
-                    variant="glass"
-                    className="bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground border-primary-foreground/20"
+                    onClick={() => setAddExpenseOpen(true)}
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    Manual
+                    Add Expense
                   </Button>
                 </div>
               </div>
@@ -307,6 +375,9 @@ const Dashboard = () => {
           onClick={() => setSidebarOpen(false)}
         />
       )}
+
+      {/* Add Expense Modal */}
+      <AddExpenseModal open={addExpenseOpen} onOpenChange={setAddExpenseOpen} />
     </div>
   );
 };
