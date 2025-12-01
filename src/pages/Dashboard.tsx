@@ -27,6 +27,7 @@ import { useExpenses, useCategories, useBudgetLimits, useBankAccounts } from "@/
 import { AddExpenseModal } from "@/components/AddExpenseModal";
 import { AddRecurringExpenseModal } from "@/components/AddRecurringExpenseModal";
 import { RecurringExpensesList } from "@/components/RecurringExpensesList";
+import { VoiceExpenseInput } from "@/components/VoiceExpenseInput";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -347,29 +348,18 @@ const Dashboard = () => {
             </Card>
           </div>
 
-          {/* Quick Add */}
+          {/* Voice Quick Add */}
           <Card className="gradient-primary text-primary-foreground">
             <CardContent className="p-6">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-display text-xl font-bold mb-1">
-                    Quick Add Expense
-                  </h3>
-                  <p className="text-primary-foreground/80 text-sm">
-                    Tap to add expenses in seconds
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="glass"
-                    className="bg-primary-foreground/10 hover:bg-primary-foreground/20 text-primary-foreground border-primary-foreground/20"
-                    onClick={() => setAddExpenseOpen(true)}
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Expense
-                  </Button>
-                </div>
+              <div className="mb-4">
+                <h3 className="font-display text-xl font-bold mb-1">
+                  Quick Add Expense
+                </h3>
+                <p className="text-primary-foreground/80 text-sm">
+                  Speak or type naturally: "800 petrol from HDFC yesterday"
+                </p>
               </div>
+              <VoiceExpenseInput />
             </CardContent>
           </Card>
         </main>
