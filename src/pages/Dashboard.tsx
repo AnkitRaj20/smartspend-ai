@@ -21,13 +21,18 @@ import {
   X,
   Folder,
   Repeat,
+  Edit2,
+  Building2,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useExpenses, useCategories, useBudgetLimits, useBankAccounts } from "@/hooks/useExpenses";
+import { useExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
 import { AddExpenseModal } from "@/components/AddExpenseModal";
 import { AddRecurringExpenseModal } from "@/components/AddRecurringExpenseModal";
 import { RecurringExpensesList } from "@/components/RecurringExpensesList";
 import { VoiceExpenseInput } from "@/components/VoiceExpenseInput";
+import { EditBudgetModal } from "@/components/EditBudgetModal";
+import { EditExpenseModal } from "@/components/EditExpenseModal";
+import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -42,6 +47,10 @@ const Dashboard = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
   const [addRecurringOpen, setAddRecurringOpen] = useState(false);
+  const [editBudgetOpen, setEditBudgetOpen] = useState(false);
+  const [editExpenseOpen, setEditExpenseOpen] = useState(false);
+  const [manageAccountsOpen, setManageAccountsOpen] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const { user, signOut, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -127,6 +136,7 @@ const Dashboard = () => {
     const category = categories.find((c) => c.id === exp.category_id);
     const IconComponent = iconMap[category?.icon?.toLowerCase() || "folder"] || Folder;
     return {
+      id: exp.id,
       category: category?.name || "Uncategorized",
       icon: IconComponent,
       amount: -Number(exp.amount),
@@ -252,8 +262,11 @@ const Dashboard = () => {
 
           {/* Budget Progress */}
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader className="flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg">Monthly Budget</CardTitle>
+              <Button variant="ghost" size="icon-sm" onClick={() => setEditBudgetOpen(true)}>
+                <Edit2 className="w-4 h-4" />
+              </Button>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between mb-2">
@@ -278,6 +291,28 @@ const Dashboard = () => {
             </CardContent>
           </Card>
 
+          {/* Bank Accounts */}
+          <Card>
+            <CardHeader className="flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg">Bank Accounts</CardTitle>
+              <Button variant="ghost" size="icon-sm" onClick={() => setManageAccountsOpen(true)}>
+                <Building2 className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {bankAccounts.map((acc) => (
+                  <div key={acc.id} className="p-3 rounded-xl bg-secondary/50">
+                    <p className="text-sm font-medium text-foreground">{acc.name}</p>
+                    <p className="text-lg font-bold text-foreground">
+                      ${Number(acc.current_balance || 0).toFixed(2)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Recurring Expenses */}
           <RecurringExpensesList onAddNew={() => setAddRecurringOpen(true)} />
 
@@ -296,7 +331,14 @@ const Dashboard = () => {
                   recentTransactions.map((tx, index) => (
                     <div
                       key={index}
-                      className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors"
+                      className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer"
+                      onClick={() => {
+                        const exp = expenses.find((e) => e.id === tx.id);
+                        if (exp) {
+                          setSelectedExpense(exp);
+                          setEditExpenseOpen(true);
+                        }
+                      }}
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center">
@@ -373,9 +415,16 @@ const Dashboard = () => {
         />
       )}
 
-      {/* Add Expense Modal */}
+      {/* Modals */}
       <AddExpenseModal open={addExpenseOpen} onOpenChange={setAddExpenseOpen} />
       <AddRecurringExpenseModal open={addRecurringOpen} onOpenChange={setAddRecurringOpen} />
+      <EditBudgetModal open={editBudgetOpen} onOpenChange={setEditBudgetOpen} />
+      <EditExpenseModal
+        open={editExpenseOpen}
+        onOpenChange={setEditExpenseOpen}
+        expense={selectedExpense}
+      />
+      <ManageAccountsModal open={manageAccountsOpen} onOpenChange={setManageAccountsOpen} />
     </div>
   );
 };
