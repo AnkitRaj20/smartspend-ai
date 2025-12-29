@@ -23,6 +23,7 @@ import {
   Repeat,
   Edit2,
   Building2,
+  BarChart3,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
@@ -33,6 +34,7 @@ import { VoiceExpenseInput } from "@/components/VoiceExpenseInput";
 import { EditBudgetModal } from "@/components/EditBudgetModal";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { ManageAccountsModal } from "@/components/ManageAccountsModal";
+import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -176,6 +178,7 @@ const Dashboard = () => {
           <nav className="flex-1 p-4 space-y-2">
             <NavItem icon={Home} label="Dashboard" active />
             <NavItem icon={CreditCard} label="Expenses" />
+            <NavItem icon={BarChart3} label="Analytics" />
             <NavItem icon={Repeat} label="Recurring" />
             <NavItem icon={TrendingUp} label="Investments" />
             <NavItem icon={Target} label="Budgets" />
@@ -312,6 +315,9 @@ const Dashboard = () => {
               </div>
             </CardContent>
           </Card>
+
+          {/* Expense Analytics */}
+          <ExpenseAnalytics />
 
           {/* Recurring Expenses */}
           <RecurringExpensesList onAddNew={() => setAddRecurringOpen(true)} />
