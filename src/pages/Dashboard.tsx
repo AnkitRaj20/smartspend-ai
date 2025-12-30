@@ -176,13 +176,13 @@ const Dashboard = () => {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 space-y-2">
-            <NavItem icon={Home} label="Dashboard" active />
-            <NavItem icon={CreditCard} label="Expenses" />
-            <NavItem icon={BarChart3} label="Analytics" />
-            <NavItem icon={Repeat} label="Recurring" />
-            <NavItem icon={TrendingUp} label="Investments" />
-            <NavItem icon={Target} label="Budgets" />
-            <NavItem icon={Bell} label="Alerts" />
+            <NavItem icon={Home} label="Dashboard" active href="/dashboard" />
+            <NavItem icon={CreditCard} label="Transactions" href="/transactions" />
+            <NavItem icon={BarChart3} label="Analytics" href="/dashboard" />
+            <NavItem icon={Repeat} label="Recurring" href="/dashboard" />
+            <NavItem icon={TrendingUp} label="Investments" href="/dashboard" />
+            <NavItem icon={Target} label="Budgets" href="/dashboard" />
+            <NavItem icon={Bell} label="Alerts" href="/dashboard" />
           </nav>
 
           {/* Bottom */}
@@ -327,6 +327,9 @@ const Dashboard = () => {
             <Card>
               <CardHeader className="flex-row items-center justify-between pb-2">
                 <CardTitle className="text-lg">Recent Transactions</CardTitle>
+                <Link to="/transactions">
+                  <Button variant="ghost" size="sm">View All</Button>
+                </Link>
               </CardHeader>
               <CardContent className="space-y-3">
                 {expensesLoading ? (
@@ -439,21 +442,31 @@ const NavItem = ({
   icon: Icon,
   label,
   active = false,
+  href,
 }: {
   icon: React.ElementType;
   label: string;
   active?: boolean;
-}) => (
-  <button
-    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-      active
-        ? "bg-primary/10 text-primary"
-        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-    }`}
-  >
-    <Icon className="w-5 h-5" />
-    {label}
-  </button>
-);
+  href?: string;
+}) => {
+  const content = (
+    <span
+      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+        active
+          ? "bg-primary/10 text-primary"
+          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+      }`}
+    >
+      <Icon className="w-5 h-5" />
+      {label}
+    </span>
+  );
+
+  if (href) {
+    return <Link to={href}>{content}</Link>;
+  }
+
+  return <button className="w-full">{content}</button>;
+};
 
 export default Dashboard;
