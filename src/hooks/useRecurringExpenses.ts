@@ -2,16 +2,20 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
+export type FrequencyType = "daily" | "weekly" | "monthly" | "weekdays_5" | "weekdays_6";
+export type TransactionType = "expense" | "income";
+
 export interface RecurringExpense {
   id: string;
   amount: number;
   description: string | null;
   category_id: string | null;
   bank_account_id: string | null;
-  frequency: "daily" | "weekly" | "monthly";
+  frequency: FrequencyType;
   next_due_date: string;
   is_active: boolean;
   created_at: string;
+  type: TransactionType;
   categories?: { name: string; icon: string; color: string } | null;
   bank_accounts?: { name: string } | null;
 }
@@ -44,8 +48,9 @@ export const useAddRecurringExpense = () => {
       description?: string;
       category_id?: string;
       bank_account_id?: string;
-      frequency: "daily" | "weekly" | "monthly";
+      frequency: FrequencyType;
       next_due_date?: string;
+      type?: TransactionType;
     }) => {
       const { data, error } = await supabase
         .from("recurring_expenses")

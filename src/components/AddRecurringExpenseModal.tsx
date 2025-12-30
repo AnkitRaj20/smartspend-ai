@@ -4,22 +4,28 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAddRecurringExpense } from "@/hooks/useRecurringExpenses";
 import { useCategories, useBankAccounts } from "@/hooks/useExpenses";
 import { toast } from "sonner";
+import { TrendingDown, TrendingUp } from "lucide-react";
 
 interface AddRecurringExpenseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+type FrequencyType = "daily" | "weekly" | "monthly" | "weekdays_5" | "weekdays_6";
+type TransactionType = "expense" | "income";
+
 export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExpenseModalProps) => {
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [bankAccountId, setBankAccountId] = useState("");
-  const [frequency, setFrequency] = useState<"daily" | "weekly" | "monthly">("monthly");
+  const [frequency, setFrequency] = useState<FrequencyType>("monthly");
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const [type, setType] = useState<TransactionType>("expense");
 
   const { data: categories } = useCategories();
   const { data: bankAccounts } = useBankAccounts();
@@ -40,111 +46,155 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
         bank_account_id: bankAccountId || undefined,
         frequency,
         next_due_date: startDate,
+        type,
       });
-      toast.success("Recurring expense added!");
+      toast.success(type === "expense" ? "Recurring expense added!" : "Recurring income added!");
       onOpenChange(false);
-      setAmount("");
-      setDescription("");
-      setCategoryId("");
-      setBankAccountId("");
-      setFrequency("monthly");
-      setStartDate(new Date().toISOString().split("T")[0]);
+      resetForm();
     } catch (error) {
-      toast.error("Failed to add recurring expense");
+      toast.error("Failed to add recurring transaction");
     }
   };
+
+  const resetForm = () => {
+    setAmount("");
+    setDescription("");
+    setCategoryId("");
+    setBankAccountId("");
+    setFrequency("monthly");
+    setStartDate(new Date().toISOString().split("T")[0]);
+    setType("expense");
+  };
+
+  const frequencyOptions = [
+    { value: "daily", label: "Daily" },
+    { value: "weekdays_5", label: "Weekdays (Mon-Fri)" },
+    { value: "weekdays_6", label: "6 Days (Mon-Sat)" },
+    { value: "weekly", label: "Weekly" },
+    { value: "monthly", label: "Monthly" },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add Recurring Expense</DialogTitle>
+          <DialogTitle>Add Recurring Transaction</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="amount">Amount (₹)</Label>
-            <Input
-              id="amount"
-              type="number"
-              step="0.01"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
-          </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
-            <Input
-              id="description"
-              placeholder="e.g., Netflix subscription"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+        <Tabs value={type} onValueChange={(v) => setType(v as TransactionType)} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="expense" className="flex items-center gap-2">
+              <TrendingDown className="h-4 w-4" />
+              Expense
+            </TabsTrigger>
+            <TabsTrigger value="income" className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4" />
+              Income
+            </TabsTrigger>
+          </TabsList>
 
-          <div className="space-y-2">
-            <Label>Frequency</Label>
-            <Select value={frequency} onValueChange={(v) => setFrequency(v as typeof frequency)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="daily">Daily</SelectItem>
-                <SelectItem value="weekly">Weekly</SelectItem>
-                <SelectItem value="monthly">Monthly</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <TabsContent value={type} className="mt-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="amount">Amount (₹)</Label>
+                <Input
+                  id="amount"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="startDate">Start Date</Label>
-            <Input
-              id="startDate"
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              required
-            />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Input
+                  id="description"
+                  placeholder={type === "expense" ? "e.g., Netflix subscription" : "e.g., Monthly salary"}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
 
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Select value={categoryId} onValueChange={setCategoryId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories?.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <div className="space-y-2">
+                <Label>Frequency</Label>
+                <Select value={frequency} onValueChange={(v) => setFrequency(v as FrequencyType)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {frequencyOptions.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {frequency === "weekdays_5" && (
+                  <p className="text-xs text-muted-foreground">Runs Monday through Friday only</p>
+                )}
+                {frequency === "weekdays_6" && (
+                  <p className="text-xs text-muted-foreground">Runs Monday through Saturday only</p>
+                )}
+              </div>
 
-          <div className="space-y-2">
-            <Label>Bank Account</Label>
-            <Select value={bankAccountId} onValueChange={setBankAccountId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select account" />
-              </SelectTrigger>
-              <SelectContent>
-                {bankAccounts?.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="startDate">Start Date</Label>
+                <Input
+                  id="startDate"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  required
+                />
+              </div>
 
-          <Button type="submit" className="w-full" disabled={addRecurring.isPending}>
-            {addRecurring.isPending ? "Adding..." : "Add Recurring Expense"}
-          </Button>
-        </form>
+              {type === "expense" && (
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories?.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label>Bank Account</Label>
+                <Select value={bankAccountId} onValueChange={setBankAccountId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {bankAccounts?.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button type="submit" className="w-full" disabled={addRecurring.isPending}>
+                {addRecurring.isPending
+                  ? "Adding..."
+                  : type === "expense"
+                  ? "Add Recurring Expense"
+                  : "Add Recurring Income"}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
