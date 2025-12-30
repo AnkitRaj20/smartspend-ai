@@ -187,6 +187,7 @@ export type Database = {
           id: string
           is_active: boolean | null
           next_due_date: string
+          type: string
           user_id: string
         }
         Insert: {
@@ -199,6 +200,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           next_due_date?: string
+          type?: string
           user_id: string
         }
         Update: {
@@ -211,6 +213,7 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           next_due_date?: string
+          type?: string
           user_id?: string
         }
         Relationships: [
