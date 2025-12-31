@@ -146,6 +146,188 @@ export type Database = {
           },
         ]
       }
+      group_expense_splits: {
+        Row: {
+          amount: number
+          expense_id: string
+          id: string
+          is_settled: boolean
+          settled_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          expense_id: string
+          id?: string
+          is_settled?: boolean
+          settled_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          expense_id?: string
+          id?: string
+          is_settled?: boolean
+          settled_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_expense_splits_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "group_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_expenses: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          date: string
+          description: string
+          group_id: string
+          id: string
+          paid_by: string
+          split_type: Database["public"]["Enums"]["split_type"]
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by: string
+          date?: string
+          description: string
+          group_id: string
+          id?: string
+          paid_by: string
+          split_type?: Database["public"]["Enums"]["split_type"]
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          date?: string
+          description?: string
+          group_id?: string
+          id?: string
+          paid_by?: string
+          split_type?: Database["public"]["Enums"]["split_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_expenses_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          nickname: string | null
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          nickname?: string | null
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          nickname?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_settlements: {
+        Row: {
+          amount: number
+          created_at: string
+          group_id: string
+          id: string
+          note: string | null
+          paid_by: string
+          paid_to: string
+          record_in_personal: boolean
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          group_id: string
+          id?: string
+          note?: string | null
+          paid_by: string
+          paid_to: string
+          record_in_personal?: boolean
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          group_id?: string
+          id?: string
+          note?: string | null
+          paid_by?: string
+          paid_to?: string
+          record_in_personal?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_settlements_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          image_url: string | null
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -238,10 +420,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_group_balances: {
+        Args: { _group_id: string }
+        Returns: {
+          balance: number
+          user_id: string
+        }[]
+      }
+      is_group_member: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       process_recurring_expenses: { Args: never; Returns: number }
     }
     Enums: {
-      [_ in never]: never
+      split_type: "equal" | "unequal" | "percentage"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -368,6 +561,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      split_type: ["equal", "unequal", "percentage"],
+    },
   },
 } as const

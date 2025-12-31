@@ -24,6 +24,7 @@ import {
   Edit2,
   Building2,
   BarChart3,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
@@ -178,6 +179,7 @@ const Dashboard = () => {
           <nav className="flex-1 p-4 space-y-2">
             <NavItem icon={Home} label="Dashboard" active href="/dashboard" />
             <NavItem icon={CreditCard} label="Transactions" href="/transactions" />
+            <NavItem icon={Users} label="Groups" href="/groups" />
             <NavItem icon={BarChart3} label="Analytics" href="/dashboard" />
             <NavItem icon={Repeat} label="Recurring" href="/dashboard" />
             <NavItem icon={TrendingUp} label="Investments" href="/dashboard" />
