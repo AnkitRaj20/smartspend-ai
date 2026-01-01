@@ -17,15 +17,17 @@ interface AddMemberModalProps {
 }
 
 export function AddMemberModal({ open, onOpenChange, groupId }: AddMemberModalProps) {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const addMember = useAddGroupMember();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!name.trim() || !email.trim()) return;
 
     try {
-      await addMember.mutateAsync({ groupId, email: email.trim() });
+      await addMember.mutateAsync({ groupId, name: name.trim(), email: email.trim() });
+      setName("");
       setEmail("");
       onOpenChange(false);
     } catch (error) {
@@ -41,24 +43,35 @@ export function AddMemberModal({ open, onOpenChange, groupId }: AddMemberModalPr
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="member-email">Member's Email</Label>
+            <Label htmlFor="member-name">Name</Label>
+            <Input
+              id="member-name"
+              type="text"
+              placeholder="John Doe"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="member-email">Email</Label>
             <Input
               id="member-email"
               type="email"
-              placeholder="friend@example.com"
+              placeholder="john@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
             />
             <p className="text-xs text-muted-foreground">
-              The user must have a SpendWise account with this email.
+              Members don't need to have an account to be added.
             </p>
           </div>
           <div className="flex gap-3 justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={addMember.isPending || !email.trim()}>
+            <Button type="submit" disabled={addMember.isPending || !name.trim() || !email.trim()}>
               {addMember.isPending ? "Adding..." : "Add Member"}
             </Button>
           </div>

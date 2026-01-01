@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useRecordSettlement, useGroupMembers, GroupMember } from "@/hooks/useGroups";
+import { useRecordSettlement, useGroupMembers, getMemberDisplayName } from "@/hooks/useGroups";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface SettleUpModalProps {
@@ -24,7 +24,7 @@ interface SettleUpModalProps {
   onOpenChange: (open: boolean) => void;
   groupId: string;
   suggestedAmount?: number;
-  suggestedTo?: string;
+  suggestedToMemberId?: string;
 }
 
 export function SettleUpModal({
@@ -32,24 +32,34 @@ export function SettleUpModal({
   onOpenChange,
   groupId,
   suggestedAmount,
-  suggestedTo,
+  suggestedToMemberId,
 }: SettleUpModalProps) {
   const { user } = useAuth();
   const { data: members = [] } = useGroupMembers(groupId);
   const recordSettlement = useRecordSettlement();
 
-  const [paidTo, setPaidTo] = useState(suggestedTo || "");
+  const [paidToMemberId, setPaidToMemberId] = useState(suggestedToMemberId || "");
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
   const [note, setNote] = useState("");
   const [recordInPersonal, setRecordInPersonal] = useState(false);
 
+  // Find current user's member record
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
+
+  // Update values when suggestions change
+  useEffect(() => {
+    if (suggestedToMemberId) setPaidToMemberId(suggestedToMemberId);
+    if (suggestedAmount) setAmount(suggestedAmount.toString());
+  }, [suggestedToMemberId, suggestedAmount]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!paidTo || !amount) return;
+    if (!paidToMemberId || !amount || !currentUserMember) return;
 
     await recordSettlement.mutateAsync({
       groupId,
-      paidTo,
+      paidByMemberId: currentUserMember.id,
+      paidToMemberId,
       amount: parseFloat(amount),
       note: note.trim() || undefined,
       recordInPersonal,
@@ -58,11 +68,7 @@ export function SettleUpModal({
     onOpenChange(false);
   };
 
-  const getMemberName = (member: GroupMember) => {
-    return member.nickname || member.profile?.full_name || member.profile?.email || "Unknown";
-  };
-
-  const otherMembers = members.filter((m) => m.user_id !== user?.id);
+  const otherMembers = members.filter((m) => m.id !== currentUserMember?.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -73,14 +79,14 @@ export function SettleUpModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label>Pay to</Label>
-            <Select value={paidTo} onValueChange={setPaidTo}>
+            <Select value={paidToMemberId} onValueChange={setPaidToMemberId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select member" />
               </SelectTrigger>
               <SelectContent>
                 {otherMembers.map((member) => (
-                  <SelectItem key={member.user_id} value={member.user_id}>
-                    {getMemberName(member)}
+                  <SelectItem key={member.id} value={member.id}>
+                    {getMemberDisplayName(member)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -125,7 +131,7 @@ export function SettleUpModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={recordSettlement.isPending || !paidTo || !amount}>
+            <Button type="submit" disabled={recordSettlement.isPending || !paidToMemberId || !amount}>
               {recordSettlement.isPending ? "Recording..." : "Record Payment"}
             </Button>
           </div>

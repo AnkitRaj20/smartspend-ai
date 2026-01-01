@@ -1,5 +1,5 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroupExpenses, useGroupMembers, useDeleteGroupExpense, GroupMember } from "@/hooks/useGroups";
+import { useGroupExpenses, useGroupMembers, useDeleteGroupExpense, getMemberDisplayName } from "@/hooks/useGroups";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trash2, Receipt } from "lucide-react";
@@ -25,12 +25,8 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
   const { data: members = [] } = useGroupMembers(groupId);
   const deleteExpense = useDeleteGroupExpense();
 
-  const getMemberName = (member: GroupMember | undefined) => {
-    if (!member) return "Unknown";
-    return member.nickname || member.profile?.full_name || member.profile?.email || "Unknown";
-  };
-
-  const getMemberById = (userId: string) => members.find((m) => m.user_id === userId);
+  const getMemberById = (memberId: string) => members.find((m) => m.id === memberId);
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
 
   const handleDelete = async (expenseId: string) => {
     await deleteExpense.mutateAsync({ expenseId, groupId });
@@ -74,8 +70,9 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
         ) : (
           <div className="space-y-3">
             {expenses.map((expense) => {
-              const payer = getMemberById(expense.paid_by);
+              const payer = getMemberById(expense.paid_by_member_id);
               const isCreator = expense.created_by === user?.id;
+              const isPayerMe = expense.paid_by_member_id === currentUserMember?.id;
 
               return (
                 <div
@@ -92,7 +89,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                       <span>
                         Paid by{" "}
                         <span className="font-medium">
-                          {expense.paid_by === user?.id ? "You" : getMemberName(payer)}
+                          {isPayerMe ? "You" : payer ? getMemberDisplayName(payer) : "Unknown"}
                         </span>
                       </span>
                       <span>•</span>

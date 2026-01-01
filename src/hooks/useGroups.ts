@@ -18,13 +18,11 @@ export interface Group {
 export interface GroupMember {
   id: string;
   group_id: string;
-  user_id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
   nickname: string | null;
   joined_at: string;
-  profile?: {
-    full_name: string | null;
-    email: string | null;
-  };
 }
 
 export interface GroupExpense {
@@ -32,33 +30,35 @@ export interface GroupExpense {
   group_id: string;
   description: string;
   amount: number;
-  paid_by: string;
+  paid_by_member_id: string;
   split_type: SplitType;
   date: string;
   created_by: string;
   created_at: string;
-  payer_name?: string;
 }
 
 export interface GroupExpenseSplit {
   id: string;
   expense_id: string;
-  user_id: string;
+  member_id: string;
   amount: number;
   is_settled: boolean;
   settled_at: string | null;
 }
 
 export interface GroupBalance {
-  user_id: string;
+  member_id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
   balance: number;
 }
 
 export interface GroupSettlement {
   id: string;
   group_id: string;
-  paid_by: string;
-  paid_to: string;
+  paid_by_member_id: string;
+  paid_to_member_id: string;
   amount: number;
   note: string | null;
   record_in_personal: boolean;
@@ -106,7 +106,7 @@ export function useGroup(groupId: string | undefined) {
   });
 }
 
-// Fetch group members with profiles
+// Fetch group members
 export function useGroupMembers(groupId: string | undefined) {
   const { user } = useAuth();
 
@@ -117,18 +117,12 @@ export function useGroupMembers(groupId: string | undefined) {
 
       const { data, error } = await supabase
         .from("group_members")
-        .select(`
-          *,
-          profile:profiles(full_name, email)
-        `)
+        .select("*")
         .eq("group_id", groupId);
 
       if (error) throw error;
       
-      return data.map((m: any) => ({
-        ...m,
-        profile: m.profile || { full_name: null, email: null }
-      })) as GroupMember[];
+      return data as GroupMember[];
     },
     enabled: !!user && !!groupId,
   });
@@ -237,10 +231,19 @@ export function useCreateGroup() {
 
       if (groupError) throw groupError;
 
-      // Add the creator as a member
+      // Fetch user profile for name/email
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      // Add the creator as a member with name/email
       const { error: memberError } = await supabase.from("group_members").insert({
         group_id: group.id,
         user_id: user.id,
+        name: profile?.full_name || null,
+        email: profile?.email || user.email || null,
       });
 
       if (memberError) throw memberError;
@@ -257,34 +260,40 @@ export function useCreateGroup() {
   });
 }
 
-// Add member to group by email
+// Add member to group by name and email (no account required)
 export function useAddGroupMember() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ groupId, email }: { groupId: string; email: string }) => {
-      // Find user by email in profiles
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
+    mutationFn: async ({ groupId, name, email }: { groupId: string; name: string; email: string }) => {
+      // Check if member with this email already exists in the group
+      const { data: existing } = await supabase
+        .from("group_members")
         .select("id")
+        .eq("group_id", groupId)
         .eq("email", email)
         .maybeSingle();
 
-      if (profileError) throw profileError;
-      if (!profile) throw new Error("User not found with this email");
+      if (existing) {
+        throw new Error("A member with this email is already in the group");
+      }
+
+      // Check if this email belongs to a registered user
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .eq("email", email)
+        .maybeSingle();
 
       // Add as member
       const { error } = await supabase.from("group_members").insert({
         group_id: groupId,
-        user_id: profile.id,
+        user_id: profile?.id || null,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
       });
 
-      if (error) {
-        if (error.code === "23505") {
-          throw new Error("User is already a member of this group");
-        }
-        throw error;
-      }
+      if (error) throw error;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-members", variables.groupId] });
@@ -329,10 +338,10 @@ export function useAddGroupExpense() {
       groupId: string;
       description: string;
       amount: number;
-      paidBy: string;
+      paidByMemberId: string;
       splitType: SplitType;
       date: string;
-      splits: { userId: string; amount: number }[];
+      splits: { memberId: string; amount: number }[];
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -343,7 +352,7 @@ export function useAddGroupExpense() {
           group_id: data.groupId,
           description: data.description,
           amount: data.amount,
-          paid_by: data.paidBy,
+          paid_by_member_id: data.paidByMemberId,
           split_type: data.splitType,
           date: data.date,
           created_by: user.id,
@@ -356,7 +365,7 @@ export function useAddGroupExpense() {
       // Create splits
       const splitsToInsert = data.splits.map((s) => ({
         expense_id: expense.id,
-        user_id: s.userId,
+        member_id: s.memberId,
         amount: s.amount,
       }));
 
@@ -411,7 +420,8 @@ export function useRecordSettlement() {
   return useMutation({
     mutationFn: async (data: {
       groupId: string;
-      paidTo: string;
+      paidByMemberId: string;
+      paidToMemberId: string;
       amount: number;
       note?: string;
       recordInPersonal?: boolean;
@@ -420,8 +430,8 @@ export function useRecordSettlement() {
 
       const { error } = await supabase.from("group_settlements").insert({
         group_id: data.groupId,
-        paid_by: user.id,
-        paid_to: data.paidTo,
+        paid_by_member_id: data.paidByMemberId,
+        paid_to_member_id: data.paidToMemberId,
         amount: data.amount,
         note: data.note || null,
         record_in_personal: data.recordInPersonal || false,
@@ -457,4 +467,12 @@ export function useDeleteGroup() {
       toast.error("Failed to delete group: " + error.message);
     },
   });
+}
+
+// Helper function to get member display name
+export function getMemberDisplayName(member: GroupMember | GroupBalance): string {
+  if ('nickname' in member && member.nickname) return member.nickname;
+  if (member.name) return member.name;
+  if (member.email) return member.email;
+  return "Unknown";
 }

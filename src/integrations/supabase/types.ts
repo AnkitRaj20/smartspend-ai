@@ -152,24 +152,24 @@ export type Database = {
           expense_id: string
           id: string
           is_settled: boolean
+          member_id: string
           settled_at: string | null
-          user_id: string
         }
         Insert: {
           amount: number
           expense_id: string
           id?: string
           is_settled?: boolean
+          member_id: string
           settled_at?: string | null
-          user_id: string
         }
         Update: {
           amount?: number
           expense_id?: string
           id?: string
           is_settled?: boolean
+          member_id?: string
           settled_at?: string | null
-          user_id?: string
         }
         Relationships: [
           {
@@ -190,7 +190,7 @@ export type Database = {
           description: string
           group_id: string
           id: string
-          paid_by: string
+          paid_by_member_id: string
           split_type: Database["public"]["Enums"]["split_type"]
         }
         Insert: {
@@ -201,7 +201,7 @@ export type Database = {
           description: string
           group_id: string
           id?: string
-          paid_by: string
+          paid_by_member_id: string
           split_type?: Database["public"]["Enums"]["split_type"]
         }
         Update: {
@@ -212,7 +212,7 @@ export type Database = {
           description?: string
           group_id?: string
           id?: string
-          paid_by?: string
+          paid_by_member_id?: string
           split_type?: Database["public"]["Enums"]["split_type"]
         }
         Relationships: [
@@ -227,25 +227,31 @@ export type Database = {
       }
       group_members: {
         Row: {
+          email: string | null
           group_id: string
           id: string
           joined_at: string
+          name: string | null
           nickname: string | null
-          user_id: string
+          user_id: string | null
         }
         Insert: {
+          email?: string | null
           group_id: string
           id?: string
           joined_at?: string
+          name?: string | null
           nickname?: string | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          email?: string | null
           group_id?: string
           id?: string
           joined_at?: string
+          name?: string | null
           nickname?: string | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -264,8 +270,8 @@ export type Database = {
           group_id: string
           id: string
           note: string | null
-          paid_by: string
-          paid_to: string
+          paid_by_member_id: string
+          paid_to_member_id: string
           record_in_personal: boolean
         }
         Insert: {
@@ -274,8 +280,8 @@ export type Database = {
           group_id: string
           id?: string
           note?: string | null
-          paid_by: string
-          paid_to: string
+          paid_by_member_id: string
+          paid_to_member_id: string
           record_in_personal?: boolean
         }
         Update: {
@@ -284,8 +290,8 @@ export type Database = {
           group_id?: string
           id?: string
           note?: string | null
-          paid_by?: string
-          paid_to?: string
+          paid_by_member_id?: string
+          paid_to_member_id?: string
           record_in_personal?: boolean
         }
         Relationships: [
@@ -424,6 +430,9 @@ export type Database = {
         Args: { _group_id: string }
         Returns: {
           balance: number
+          email: string
+          member_id: string
+          name: string
           user_id: string
         }[]
       }
