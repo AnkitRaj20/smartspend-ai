@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember } from "@/hooks/useGroups";
+import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberDisplayName } from "@/hooks/useGroups";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface AddGroupExpenseModalProps {
@@ -32,60 +32,63 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [paidBy, setPaidBy] = useState("");
+  const [paidByMemberId, setPaidByMemberId] = useState("");
   const [splitType, setSplitType] = useState<SplitType>("equal");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, string>>({});
+
+  // Find current user's member record
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
 
   // Reset form when modal opens
   useEffect(() => {
     if (open) {
       setDescription("");
       setAmount("");
-      setPaidBy(user?.id || "");
+      setPaidByMemberId(currentUserMember?.id || "");
       setSplitType("equal");
       setDate(new Date().toISOString().split("T")[0]);
-      setSelectedMembers(members.map((m) => m.user_id));
+      setSelectedMembers(members.map((m) => m.id));
       setCustomSplits({});
     }
-  }, [open, members, user?.id]);
+  }, [open, members, currentUserMember?.id]);
 
-  const handleMemberToggle = (userId: string, checked: boolean) => {
+  const handleMemberToggle = (memberId: string, checked: boolean) => {
     if (checked) {
-      setSelectedMembers((prev) => [...prev, userId]);
+      setSelectedMembers((prev) => [...prev, memberId]);
     } else {
-      setSelectedMembers((prev) => prev.filter((id) => id !== userId));
+      setSelectedMembers((prev) => prev.filter((id) => id !== memberId));
     }
   };
 
-  const handleCustomSplitChange = (userId: string, value: string) => {
-    setCustomSplits((prev) => ({ ...prev, [userId]: value }));
+  const handleCustomSplitChange = (memberId: string, value: string) => {
+    setCustomSplits((prev) => ({ ...prev, [memberId]: value }));
   };
 
-  const calculateSplits = (): { userId: string; amount: number }[] => {
+  const calculateSplits = (): { memberId: string; amount: number }[] => {
     const totalAmount = parseFloat(amount) || 0;
     
     if (splitType === "equal") {
       const splitAmount = totalAmount / selectedMembers.length;
-      return selectedMembers.map((userId) => ({
-        userId,
+      return selectedMembers.map((memberId) => ({
+        memberId,
         amount: parseFloat(splitAmount.toFixed(2)),
       }));
     }
 
     if (splitType === "unequal") {
-      return selectedMembers.map((userId) => ({
-        userId,
-        amount: parseFloat(customSplits[userId] || "0"),
+      return selectedMembers.map((memberId) => ({
+        memberId,
+        amount: parseFloat(customSplits[memberId] || "0"),
       }));
     }
 
     if (splitType === "percentage") {
-      return selectedMembers.map((userId) => {
-        const percentage = parseFloat(customSplits[userId] || "0");
+      return selectedMembers.map((memberId) => {
+        const percentage = parseFloat(customSplits[memberId] || "0");
         return {
-          userId,
+          memberId,
           amount: parseFloat(((totalAmount * percentage) / 100).toFixed(2)),
         };
       });
@@ -96,7 +99,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!description.trim() || !amount || !paidBy || selectedMembers.length === 0) return;
+    if (!description.trim() || !amount || !paidByMemberId || selectedMembers.length === 0) return;
 
     const splits = calculateSplits();
 
@@ -104,7 +107,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       groupId,
       description: description.trim(),
       amount: parseFloat(amount),
-      paidBy,
+      paidByMemberId,
       splitType,
       date,
       splits,
@@ -113,12 +116,8 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
     onOpenChange(false);
   };
 
-  const getMemberName = (member: GroupMember) => {
-    return member.nickname || member.profile?.full_name || member.profile?.email || "Unknown";
-  };
-
-  const totalCustomAmount = selectedMembers.reduce((sum, userId) => {
-    return sum + (parseFloat(customSplits[userId] || "0") || 0);
+  const totalCustomAmount = selectedMembers.reduce((sum, memberId) => {
+    return sum + (parseFloat(customSplits[memberId] || "0") || 0);
   }, 0);
 
   const isValidSplit = () => {
@@ -177,14 +176,14 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
           <div className="space-y-2">
             <Label>Paid by</Label>
-            <Select value={paidBy} onValueChange={setPaidBy}>
+            <Select value={paidByMemberId} onValueChange={setPaidByMemberId}>
               <SelectTrigger>
                 <SelectValue placeholder="Select who paid" />
               </SelectTrigger>
               <SelectContent>
                 {members.map((member) => (
-                  <SelectItem key={member.user_id} value={member.user_id}>
-                    {getMemberName(member)} {member.user_id === user?.id && "(You)"}
+                  <SelectItem key={member.id} value={member.id}>
+                    {getMemberDisplayName(member)} {member.user_id === user?.id && "(You)"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -209,21 +208,21 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
             <Label>Split among</Label>
             <div className="border border-border rounded-lg p-3 space-y-3 max-h-48 overflow-y-auto">
               {members.map((member) => (
-                <div key={member.user_id} className="flex items-center gap-3">
+                <div key={member.id} className="flex items-center gap-3">
                   <Checkbox
-                    id={`member-${member.user_id}`}
-                    checked={selectedMembers.includes(member.user_id)}
+                    id={`member-${member.id}`}
+                    checked={selectedMembers.includes(member.id)}
                     onCheckedChange={(checked) =>
-                      handleMemberToggle(member.user_id, checked as boolean)
+                      handleMemberToggle(member.id, checked as boolean)
                     }
                   />
                   <label
-                    htmlFor={`member-${member.user_id}`}
+                    htmlFor={`member-${member.id}`}
                     className="flex-1 text-sm font-medium cursor-pointer"
                   >
-                    {getMemberName(member)} {member.user_id === user?.id && "(You)"}
+                    {getMemberDisplayName(member)} {member.user_id === user?.id && "(You)"}
                   </label>
-                  {splitType !== "equal" && selectedMembers.includes(member.user_id) && (
+                  {splitType !== "equal" && selectedMembers.includes(member.id) && (
                     <div className="flex items-center gap-1">
                       {splitType === "percentage" && <span className="text-sm text-muted-foreground">%</span>}
                       {splitType === "unequal" && <span className="text-sm text-muted-foreground">$</span>}
@@ -232,8 +231,8 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
                         step={splitType === "percentage" ? "1" : "0.01"}
                         className="w-20 h-8 text-sm"
                         placeholder="0"
-                        value={customSplits[member.user_id] || ""}
-                        onChange={(e) => handleCustomSplitChange(member.user_id, e.target.value)}
+                        value={customSplits[member.id] || ""}
+                        onChange={(e) => handleCustomSplitChange(member.id, e.target.value)}
                       />
                     </div>
                   )}
@@ -268,7 +267,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
                 addExpense.isPending ||
                 !description.trim() ||
                 !amount ||
-                !paidBy ||
+                !paidByMemberId ||
                 selectedMembers.length === 0 ||
                 !isValidSplit()
               }

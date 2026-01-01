@@ -1,12 +1,12 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroupBalances, useGroupMembers, GroupMember } from "@/hooks/useGroups";
+import { useGroupBalances, useGroupMembers, GroupMember, GroupBalance, getMemberDisplayName } from "@/hooks/useGroups";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, TrendingUp, TrendingDown, CheckCircle2 } from "lucide-react";
 
 interface GroupBalanceSummaryProps {
   groupId: string;
-  onSettleUp: (amount: number, toUserId: string) => void;
+  onSettleUp: (amount: number, toMemberId: string) => void;
 }
 
 export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummaryProps) {
@@ -14,12 +14,12 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
   const { data: balances = [], isLoading: balancesLoading } = useGroupBalances(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
 
-  const getMemberName = (member: GroupMember | undefined) => {
-    if (!member) return "Unknown";
-    return member.nickname || member.profile?.full_name || member.profile?.email || "Unknown";
-  };
+  // Find current user's member record
+  const currentUserMember = members.find((m) => m.user_id === user?.id);
 
-  const getMemberById = (userId: string) => members.find((m) => m.user_id === userId);
+  const getBalanceDisplayName = (balance: GroupBalance) => {
+    return balance.name || balance.email || "Unknown";
+  };
 
   // Calculate who owes whom (simplified debts)
   const calculateDebts = () => {
@@ -49,8 +49,8 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
 
       if (settleAmount > 0.01) {
         debts.push({
-          from: debtor.user_id,
-          to: creditor.user_id,
+          from: debtor.member_id,
+          to: creditor.member_id,
           amount: settleAmount,
         });
 
@@ -66,8 +66,10 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
   };
 
   const debts = calculateDebts();
-  const myBalance = balances.find((b) => b.user_id === user?.id);
+  const myBalance = balances.find((b) => b.member_id === currentUserMember?.id);
   const myBalanceAmount = Number(myBalance?.balance || 0);
+
+  const getBalanceById = (memberId: string) => balances.find((b) => b.member_id === memberId);
 
   if (balancesLoading) {
     return (
@@ -128,9 +130,9 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
             <p className="text-sm font-medium text-muted-foreground">Settlements needed</p>
             <div className="space-y-2">
               {debts.map((debt, index) => {
-                const fromMember = getMemberById(debt.from);
-                const toMember = getMemberById(debt.to);
-                const isMyDebt = debt.from === user?.id;
+                const fromBalance = getBalanceById(debt.from);
+                const toBalance = getBalanceById(debt.to);
+                const isMyDebt = debt.from === currentUserMember?.id;
 
                 return (
                   <div
@@ -139,11 +141,11 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
                   >
                     <div className="flex items-center gap-2 text-sm">
                       <span className={isMyDebt ? "font-medium text-foreground" : "text-muted-foreground"}>
-                        {debt.from === user?.id ? "You" : getMemberName(fromMember)}
+                        {debt.from === currentUserMember?.id ? "You" : getBalanceDisplayName(fromBalance!)}
                       </span>
                       <ArrowRight className="w-4 h-4 text-muted-foreground" />
-                      <span className={!isMyDebt && debt.to === user?.id ? "font-medium text-foreground" : "text-muted-foreground"}>
-                        {debt.to === user?.id ? "You" : getMemberName(toMember)}
+                      <span className={!isMyDebt && debt.to === currentUserMember?.id ? "font-medium text-foreground" : "text-muted-foreground"}>
+                        {debt.to === currentUserMember?.id ? "You" : getBalanceDisplayName(toBalance!)}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -177,12 +179,12 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
           <p className="text-sm font-medium text-muted-foreground mb-2">All members</p>
           <div className="space-y-1">
             {balances.map((balance) => {
-              const member = getMemberById(balance.user_id);
               const amount = Number(balance.balance);
+              const isMe = balance.member_id === currentUserMember?.id;
               return (
-                <div key={balance.user_id} className="flex items-center justify-between text-sm py-1">
+                <div key={balance.member_id} className="flex items-center justify-between text-sm py-1">
                   <span className="text-muted-foreground">
-                    {balance.user_id === user?.id ? "You" : getMemberName(member)}
+                    {isMe ? "You" : getBalanceDisplayName(balance)}
                   </span>
                   <span
                     className={`font-medium ${

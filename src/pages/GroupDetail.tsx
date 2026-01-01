@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, Plus, UserPlus, Users, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, GroupMember } from "@/hooks/useGroups";
+import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, getMemberDisplayName } from "@/hooks/useGroups";
 import { AddMemberModal } from "@/components/groups/AddMemberModal";
 import { AddGroupExpenseModal } from "@/components/groups/AddGroupExpenseModal";
 import { SettleUpModal } from "@/components/groups/SettleUpModal";
@@ -36,7 +36,7 @@ export default function GroupDetail() {
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
   const [settleUpOpen, setSettleUpOpen] = useState(false);
   const [settleAmount, setSettleAmount] = useState<number>();
-  const [settleTo, setSettleTo] = useState<string>();
+  const [settleToMemberId, setSettleToMemberId] = useState<string>();
 
   if (!user) {
     navigate("/login");
@@ -60,20 +60,17 @@ export default function GroupDetail() {
   }
 
   const isCreator = group.created_by === user.id;
+  const currentUserMember = members.find((m) => m.user_id === user.id);
 
   const handleDeleteGroup = async () => {
     await deleteGroup.mutateAsync(group.id);
     navigate("/groups");
   };
 
-  const handleSettleUp = (amount: number, toUserId: string) => {
+  const handleSettleUp = (amount: number, toMemberId: string) => {
     setSettleAmount(amount);
-    setSettleTo(toUserId);
+    setSettleToMemberId(toMemberId);
     setSettleUpOpen(true);
-  };
-
-  const getMemberName = (member: GroupMember) => {
-    return member.nickname || member.profile?.full_name || member.profile?.email || "Unknown";
   };
 
   return (
@@ -123,53 +120,56 @@ export default function GroupDetail() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center justify-between p-3 rounded-xl bg-secondary/50"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-sm font-medium text-primary">
-                        {getMemberName(member).charAt(0).toUpperCase()}
-                      </span>
+              {members.map((member) => {
+                const isMe = member.user_id === user.id;
+                return (
+                  <div
+                    key={member.id}
+                    className="flex items-center justify-between p-3 rounded-xl bg-secondary/50"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                        <span className="text-sm font-medium text-primary">
+                          {getMemberDisplayName(member).charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="font-medium text-foreground">
+                          {getMemberDisplayName(member)} {isMe && "(You)"}
+                        </p>
+                        {member.email && (
+                          <p className="text-xs text-muted-foreground">{member.email}</p>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-foreground">
-                        {getMemberName(member)} {member.user_id === user.id && "(You)"}
-                      </p>
-                      {member.profile?.email && (
-                        <p className="text-xs text-muted-foreground">{member.profile.email}</p>
-                      )}
-                    </div>
+                    {isCreator && !isMe && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon-sm">
+                            <Trash2 className="w-4 h-4 text-muted-foreground" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This will remove {getMemberDisplayName(member)} from the group.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
+                            >
+                              Remove
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
                   </div>
-                  {isCreator && member.user_id !== user.id && (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon-sm">
-                          <Trash2 className="w-4 h-4 text-muted-foreground" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Remove member?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This will remove {getMemberName(member)} from the group.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
-                          >
-                            Remove
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </CardContent>
         </Card>
@@ -216,7 +216,7 @@ export default function GroupDetail() {
         onOpenChange={setSettleUpOpen}
         groupId={group.id}
         suggestedAmount={settleAmount}
-        suggestedTo={settleTo}
+        suggestedToMemberId={settleToMemberId}
       />
     </div>
   );
