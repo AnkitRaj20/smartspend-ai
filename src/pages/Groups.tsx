@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Wallet, Plus, Users, ArrowLeft, ChevronRight } from "lucide-react";
+import { Plus, Users, ArrowLeft, ChevronRight, Archive } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGroups } from "@/hooks/useGroups";
 import { CreateGroupModal } from "@/components/groups/CreateGroupModal";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function Groups() {
   const { user } = useAuth();
@@ -17,6 +19,41 @@ export default function Groups() {
     navigate("/login");
     return null;
   }
+
+  const activeGroups = groups.filter(g => !g.is_archived);
+  const archivedGroups = groups.filter(g => g.is_archived);
+
+  const GroupCard = ({ group, isArchived = false }: { group: typeof groups[0], isArchived?: boolean }) => (
+    <Link key={group.id} to={`/groups/${group.id}`}>
+      <Card className={`hover:shadow-md transition-shadow cursor-pointer ${isArchived ? 'opacity-70' : ''}`}>
+        <CardContent className="p-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${isArchived ? 'bg-muted' : 'bg-primary/10'}`}>
+              {isArchived ? (
+                <Archive className="w-6 h-6 text-muted-foreground" />
+              ) : (
+                <Users className="w-6 h-6 text-primary" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-medium text-foreground">{group.name}</h3>
+                {isArchived && (
+                  <Badge variant="secondary" className="text-xs">Archived</Badge>
+                )}
+              </div>
+              {group.description && (
+                <p className="text-sm text-muted-foreground line-clamp-1">
+                  {group.description}
+                </p>
+              )}
+            </div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-muted-foreground" />
+        </CardContent>
+      </Card>
+    </Link>
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -64,30 +101,60 @@ export default function Groups() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-3">
-            {groups.map((group) => (
-              <Link key={group.id} to={`/groups/${group.id}`}>
-                <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                  <CardContent className="p-4 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                        <Users className="w-6 h-6 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-medium text-foreground">{group.name}</h3>
-                        {group.description && (
-                          <p className="text-sm text-muted-foreground line-clamp-1">
-                            {group.description}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          <Tabs defaultValue="active" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="active">
+                Active ({activeGroups.length})
+              </TabsTrigger>
+              <TabsTrigger value="archived">
+                Archived ({archivedGroups.length})
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="active">
+              {activeGroups.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center">
+                    <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-display text-lg font-semibold mb-2">No active groups</h3>
+                    <p className="text-muted-foreground mb-4">
+                      All your groups are archived. Create a new group or restore an archived one.
+                    </p>
+                    <Button onClick={() => setCreateModalOpen(true)}>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Create Group
+                    </Button>
                   </CardContent>
                 </Card>
-              </Link>
-            ))}
-          </div>
+              ) : (
+                <div className="grid gap-3">
+                  {activeGroups.map((group) => (
+                    <GroupCard key={group.id} group={group} />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+            
+            <TabsContent value="archived">
+              {archivedGroups.length === 0 ? (
+                <Card>
+                  <CardContent className="p-8 text-center">
+                    <Archive className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="font-display text-lg font-semibold mb-2">No archived groups</h3>
+                    <p className="text-muted-foreground">
+                      Groups you archive will appear here.
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-3">
+                  {archivedGroups.map((group) => (
+                    <GroupCard key={group.id} group={group} isArchived />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         )}
       </main>
 

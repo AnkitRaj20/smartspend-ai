@@ -2,14 +2,15 @@ import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Plus, UserPlus, Users, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, getMemberDisplayName } from "@/hooks/useGroups";
+import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, useArchiveGroup, useUnarchiveGroup, getMemberDisplayName } from "@/hooks/useGroups";
 import { AddMemberModal } from "@/components/groups/AddMemberModal";
 import { AddGroupExpenseModal } from "@/components/groups/AddGroupExpenseModal";
 import { SettleUpModal } from "@/components/groups/SettleUpModal";
 import { GroupBalanceSummary } from "@/components/groups/GroupBalanceSummary";
 import { GroupExpensesList } from "@/components/groups/GroupExpensesList";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,6 +32,8 @@ export default function GroupDetail() {
   const { data: members = [] } = useGroupMembers(groupId);
   const deleteGroup = useDeleteGroup();
   const removeMember = useRemoveGroupMember();
+  const archiveGroup = useArchiveGroup();
+  const unarchiveGroup = useUnarchiveGroup();
 
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
@@ -73,6 +76,16 @@ export default function GroupDetail() {
     setSettleUpOpen(true);
   };
 
+  const handleArchive = async () => {
+    await archiveGroup.mutateAsync(group.id);
+  };
+
+  const handleUnarchive = async () => {
+    await unarchiveGroup.mutateAsync(group.id);
+  };
+    setSettleUpOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -85,7 +98,12 @@ export default function GroupDetail() {
               </Button>
             </Link>
             <div>
-              <h1 className="font-display text-xl font-bold">{group.name}</h1>
+              <div className="flex items-center gap-2">
+                <h1 className="font-display text-xl font-bold">{group.name}</h1>
+                {group.is_archived && (
+                  <Badge variant="secondary" className="text-xs">Archived</Badge>
+                )}
+              </div>
               <p className="text-sm text-muted-foreground">{members.length} members</p>
             </div>
           </div>
@@ -173,6 +191,35 @@ export default function GroupDetail() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Archive/Unarchive Group */}
+        {isCreator && (
+          <Card>
+            <CardContent className="p-4 flex items-center justify-between">
+              <div>
+                <p className="font-medium text-foreground">
+                  {group.is_archived ? "Restore Group" : "Archive Group"}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {group.is_archived 
+                    ? "Move this group back to active groups."
+                    : "Archive this group to hide it from your main list."}
+                </p>
+              </div>
+              {group.is_archived ? (
+                <Button variant="outline" size="sm" onClick={handleUnarchive}>
+                  <ArchiveRestore className="w-4 h-4 mr-1" />
+                  Restore
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={handleArchive}>
+                  <Archive className="w-4 h-4 mr-1" />
+                  Archive
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Delete Group */}
         {isCreator && (
