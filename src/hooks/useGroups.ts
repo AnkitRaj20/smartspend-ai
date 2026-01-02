@@ -13,6 +13,7 @@ export interface Group {
   created_by: string;
   created_at: string;
   updated_at: string;
+  is_archived: boolean;
 }
 
 export interface GroupMember {
@@ -412,6 +413,68 @@ export function useDeleteGroupExpense() {
   });
 }
 
+// Update group expense
+export function useUpdateGroupExpense() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (data: {
+      expenseId: string;
+      groupId: string;
+      description: string;
+      amount: number;
+      paidByMemberId: string;
+      splitType: SplitType;
+      date: string;
+      splits: { memberId: string; amount: number }[];
+    }) => {
+      // Update the expense
+      const { error: expenseError } = await supabase
+        .from("group_expenses")
+        .update({
+          description: data.description,
+          amount: data.amount,
+          paid_by_member_id: data.paidByMemberId,
+          split_type: data.splitType,
+          date: data.date,
+        })
+        .eq("id", data.expenseId);
+
+      if (expenseError) throw expenseError;
+
+      // Delete existing splits
+      const { error: deleteError } = await supabase
+        .from("group_expense_splits")
+        .delete()
+        .eq("expense_id", data.expenseId);
+
+      if (deleteError) throw deleteError;
+
+      // Create new splits
+      const splitsToInsert = data.splits.map((s) => ({
+        expense_id: data.expenseId,
+        member_id: s.memberId,
+        amount: s.amount,
+      }));
+
+      const { error: splitsError } = await supabase
+        .from("group_expense_splits")
+        .insert(splitsToInsert);
+
+      if (splitsError) throw splitsError;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["group-expenses", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["expense-splits", variables.expenseId] });
+      toast.success("Expense updated!");
+    },
+    onError: (error) => {
+      toast.error("Failed to update expense: " + error.message);
+    },
+  });
+}
+
 // Record a settlement
 export function useRecordSettlement() {
   const { user } = useAuth();
@@ -465,6 +528,50 @@ export function useDeleteGroup() {
     },
     onError: (error) => {
       toast.error("Failed to delete group: " + error.message);
+    },
+  });
+}
+
+// Archive a group
+export function useArchiveGroup() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (groupId: string) => {
+      const { error } = await supabase
+        .from("groups")
+        .update({ is_archived: true })
+        .eq("id", groupId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["groups"] });
+      toast.success("Group archived");
+    },
+    onError: (error) => {
+      toast.error("Failed to archive group: " + error.message);
+    },
+  });
+}
+
+// Unarchive a group
+export function useUnarchiveGroup() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (groupId: string) => {
+      const { error } = await supabase
+        .from("groups")
+        .update({ is_archived: false })
+        .eq("id", groupId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["groups"] });
+      toast.success("Group restored");
+    },
+    onError: (error) => {
+      toast.error("Failed to restore group: " + error.message);
     },
   });
 }

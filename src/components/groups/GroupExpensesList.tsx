@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroupExpenses, useGroupMembers, useDeleteGroupExpense, getMemberDisplayName } from "@/hooks/useGroups";
+import { useGroupExpenses, useGroupMembers, useDeleteGroupExpense, getMemberDisplayName, GroupExpense } from "@/hooks/useGroups";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, Receipt } from "lucide-react";
+import { Trash2, Receipt, Pencil } from "lucide-react";
+import { EditGroupExpenseModal } from "./EditGroupExpenseModal";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +26,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
   const { data: expenses = [], isLoading } = useGroupExpenses(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
   const deleteExpense = useDeleteGroupExpense();
+  const [editingExpense, setEditingExpense] = useState<GroupExpense | null>(null);
 
   const getMemberById = (memberId: string) => members.find((m) => m.id === memberId);
   const currentUserMember = members.find((m) => m.user_id === user?.id);
@@ -103,27 +106,36 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                       ${Number(expense.amount).toFixed(2)}
                     </span>
                     {isCreator && (
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon-sm">
-                            <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete expense?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This will remove the expense and update everyone's balance.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(expense.id)}>
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon-sm"
+                          onClick={() => setEditingExpense(expense)}
+                        >
+                          <Pencil className="w-4 h-4 text-muted-foreground hover:text-primary" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon-sm">
+                              <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete expense?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will remove the expense and update everyone's balance.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDelete(expense.id)}>
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -132,6 +144,15 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
           </div>
         )}
       </CardContent>
+
+      {editingExpense && (
+        <EditGroupExpenseModal
+          open={!!editingExpense}
+          onOpenChange={(open) => !open && setEditingExpense(null)}
+          groupId={groupId}
+          expense={editingExpense}
+        />
+      )}
     </Card>
   );
 }
