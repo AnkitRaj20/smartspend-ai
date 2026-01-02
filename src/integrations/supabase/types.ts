@@ -179,6 +179,13 @@ export type Database = {
             referencedRelation: "group_expenses"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "group_expense_splits_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "group_members"
+            referencedColumns: ["id"]
+          },
         ]
       }
       group_expenses: {
@@ -307,6 +314,20 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_settlements_paid_by_member_id_fkey"
+            columns: ["paid_by_member_id"]
+            isOneToOne: false
+            referencedRelation: "group_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_settlements_paid_to_member_id_fkey"
+            columns: ["paid_to_member_id"]
+            isOneToOne: false
+            referencedRelation: "group_members"
             referencedColumns: ["id"]
           },
         ]
