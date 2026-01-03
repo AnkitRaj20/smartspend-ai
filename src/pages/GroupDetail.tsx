@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore, Share2, BarChart3, Upload } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, useArchiveGroup, useUnarchiveGroup, getMemberDisplayName } from "@/hooks/useGroups";
 import { AddMemberModal } from "@/components/groups/AddMemberModal";
@@ -10,7 +10,11 @@ import { AddGroupExpenseModal } from "@/components/groups/AddGroupExpenseModal";
 import { SettleUpModal } from "@/components/groups/SettleUpModal";
 import { GroupBalanceSummary } from "@/components/groups/GroupBalanceSummary";
 import { GroupExpensesList } from "@/components/groups/GroupExpensesList";
+import { ShareInviteModal } from "@/components/groups/ShareInviteModal";
+import { GroupAnalytics } from "@/components/groups/GroupAnalytics";
+import { ImportExpensesModal } from "@/components/groups/ImportExpensesModal";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +42,8 @@ export default function GroupDetail() {
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [addExpenseOpen, setAddExpenseOpen] = useState(false);
   const [settleUpOpen, setSettleUpOpen] = useState(false);
+  const [shareInviteOpen, setShareInviteOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [settleAmount, setSettleAmount] = useState<number>();
   const [settleToMemberId, setSettleToMemberId] = useState<string>();
 
@@ -106,6 +112,9 @@ export default function GroupDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon-sm" onClick={() => setShareInviteOpen(true)}>
+              <Share2 className="w-4 h-4" />
+            </Button>
             <Button variant="outline" size="sm" onClick={() => setAddMemberOpen(true)}>
               <UserPlus className="w-4 h-4 mr-1" />
               <span className="hidden sm:inline">Add</span>
@@ -123,8 +132,30 @@ export default function GroupDetail() {
         {/* Balance Summary */}
         <GroupBalanceSummary groupId={group.id} onSettleUp={handleSettleUp} />
 
-        {/* Expenses List */}
-        <GroupExpensesList groupId={group.id} />
+        {/* Tabs for Transactions and Analytics */}
+        <Tabs defaultValue="transactions" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-4">
+            <TabsTrigger value="transactions">Transactions</TabsTrigger>
+            <TabsTrigger value="analytics">
+              <BarChart3 className="w-4 h-4 mr-1" />
+              Analytics
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="transactions" className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                <Upload className="w-4 h-4 mr-1" />
+                Import
+              </Button>
+            </div>
+            <GroupExpensesList groupId={group.id} />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <GroupAnalytics groupId={group.id} />
+          </TabsContent>
+        </Tabs>
 
         {/* Members */}
         <Card>
@@ -262,6 +293,17 @@ export default function GroupDetail() {
         groupId={group.id}
         suggestedAmount={settleAmount}
         suggestedToMemberId={settleToMemberId}
+      />
+      <ShareInviteModal
+        open={shareInviteOpen}
+        onOpenChange={setShareInviteOpen}
+        inviteCode={group.invite_code || ""}
+        groupName={group.name}
+      />
+      <ImportExpensesModal
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        groupId={group.id}
       />
     </div>
   );

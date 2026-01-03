@@ -339,6 +339,7 @@ export type Database = {
           description: string | null
           id: string
           image_url: string | null
+          invite_code: string
           is_archived: boolean
           name: string
           updated_at: string
@@ -349,6 +350,7 @@ export type Database = {
           description?: string | null
           id?: string
           image_url?: string | null
+          invite_code?: string
           is_archived?: boolean
           name: string
           updated_at?: string
@@ -359,6 +361,7 @@ export type Database = {
           description?: string | null
           id?: string
           image_url?: string | null
+          invite_code?: string
           is_archived?: boolean
           name?: string
           updated_at?: string
@@ -457,6 +460,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_invite_code: { Args: never; Returns: string }
       get_group_balances: {
         Args: { _group_id: string }
         Returns: {

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroupExpenses, useGroupMembers, useGroupSettlements, useDeleteGroupExpense, getMemberDisplayName, GroupExpense } from "@/hooks/useGroups";
+import { useGroupExpenses, useGroupMembers, useGroupSettlements, useDeleteGroupExpense, useDeleteSettlement, getMemberDisplayName, GroupExpense } from "@/hooks/useGroups";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, Receipt, Pencil, ArrowRightLeft, Download } from "lucide-react";
+import { Trash2, Receipt, Pencil, ArrowRightLeft, Download, Undo2 } from "lucide-react";
 import { EditGroupExpenseModal } from "./EditGroupExpenseModal";
 import {
   AlertDialog,
@@ -28,6 +28,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
   const { data: members = [] } = useGroupMembers(groupId);
   const { data: settlements = [] } = useGroupSettlements(groupId);
   const deleteExpense = useDeleteGroupExpense();
+  const deleteSettlement = useDeleteSettlement();
   const [editingExpense, setEditingExpense] = useState<GroupExpense | null>(null);
 
   const getMemberById = (memberId: string) => members.find((m) => m.id === memberId);
@@ -35,6 +36,10 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
 
   const handleDelete = async (expenseId: string) => {
     await deleteExpense.mutateAsync({ expenseId, groupId });
+  };
+
+  const handleUndoSettlement = async (settlementId: string) => {
+    await deleteSettlement.mutateAsync({ settlementId, groupId });
   };
 
   const exportToCSV = () => {
@@ -212,6 +217,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                   const receiver = getMemberById(settlement.paid_to_member_id);
                   const isPayerMe = settlement.paid_by_member_id === currentUserMember?.id;
                   const isReceiverMe = settlement.paid_to_member_id === currentUserMember?.id;
+                  const canUndo = isPayerMe || isReceiverMe;
 
                   return (
                     <div
@@ -232,9 +238,34 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                           <span>{new Date(settlement.created_at).toLocaleDateString()}</span>
                         </div>
                       </div>
-                      <span className="font-bold text-green-600">
-                        ${Number(settlement.amount).toFixed(2)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-green-600">
+                          ${Number(settlement.amount).toFixed(2)}
+                        </span>
+                        {canUndo && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon-sm">
+                                <Undo2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Undo settlement?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will remove this settlement and update the group balances.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleUndoSettlement(settlement.id)}>
+                                  Undo
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
