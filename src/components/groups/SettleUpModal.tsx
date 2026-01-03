@@ -56,6 +56,8 @@ export function SettleUpModal({
     e.preventDefault();
     if (!paidToMemberId || !amount || !currentUserMember) return;
 
+    const paidToMember = members.find((m) => m.id === paidToMemberId);
+
     await recordSettlement.mutateAsync({
       groupId,
       paidByMemberId: currentUserMember.id,
@@ -63,6 +65,7 @@ export function SettleUpModal({
       amount: parseFloat(amount),
       note: note.trim() || undefined,
       recordInPersonal,
+      paidToMemberName: paidToMember ? getMemberDisplayName(paidToMember) : undefined,
     });
 
     onOpenChange(false);

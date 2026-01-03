@@ -488,6 +488,7 @@ export function useRecordSettlement() {
       amount: number;
       note?: string;
       recordInPersonal?: boolean;
+      paidToMemberName?: string;
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -501,10 +502,27 @@ export function useRecordSettlement() {
       });
 
       if (error) throw error;
+
+      // Create personal expense if requested
+      if (data.recordInPersonal) {
+        const description = `Settlement to ${data.paidToMemberName || 'group member'}${data.note ? ` - ${data.note}` : ''}`;
+        const { error: expenseError } = await supabase.from("expenses").insert({
+          user_id: user.id,
+          amount: data.amount,
+          description,
+          date: new Date().toISOString().split('T')[0],
+        });
+
+        if (expenseError) {
+          console.error("Failed to create personal expense:", expenseError);
+          // Don't throw - settlement was recorded, just log the error
+        }
+      }
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-settlements", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
       toast.success("Settlement recorded!");
     },
     onError: (error) => {
