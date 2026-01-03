@@ -14,6 +14,7 @@ export interface Group {
   created_at: string;
   updated_at: string;
   is_archived: boolean;
+  invite_code: string;
 }
 
 export interface GroupMember {
@@ -527,6 +528,88 @@ export function useRecordSettlement() {
     },
     onError: (error) => {
       toast.error("Failed to record settlement: " + error.message);
+    },
+  });
+}
+
+// Delete a settlement (undo)
+export function useDeleteSettlement() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ settlementId, groupId }: { settlementId: string; groupId: string }) => {
+      const { error } = await supabase
+        .from("group_settlements")
+        .delete()
+        .eq("id", settlementId);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["group-settlements", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
+      toast.success("Settlement undone");
+    },
+    onError: (error) => {
+      toast.error("Failed to undo settlement: " + error.message);
+    },
+  });
+}
+
+// Join a group by invite code
+export function useJoinGroupByCode() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (inviteCode: string) => {
+      if (!user) throw new Error("Not authenticated");
+
+      // Find the group by invite code
+      const { data: group, error: groupError } = await supabase
+        .from("groups")
+        .select("id, name")
+        .eq("invite_code", inviteCode.toUpperCase())
+        .maybeSingle();
+
+      if (groupError) throw groupError;
+      if (!group) throw new Error("Invalid invite code");
+
+      // Check if already a member
+      const { data: existing } = await supabase
+        .from("group_members")
+        .select("id")
+        .eq("group_id", group.id)
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (existing) throw new Error("You are already a member of this group");
+
+      // Fetch user profile
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      // Add user as member
+      const { error: memberError } = await supabase.from("group_members").insert({
+        group_id: group.id,
+        user_id: user.id,
+        name: profile?.full_name || null,
+        email: profile?.email || user.email || null,
+      });
+
+      if (memberError) throw memberError;
+
+      return group;
+    },
+    onSuccess: (group) => {
+      queryClient.invalidateQueries({ queryKey: ["groups"] });
+      toast.success(`Joined "${group.name}" successfully!`);
+    },
+    onError: (error) => {
+      toast.error(error.message);
     },
   });
 }

@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Users, ArrowLeft, ChevronRight, Archive } from "lucide-react";
+import { Plus, Users, ArrowLeft, ChevronRight, Archive, UserPlus2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGroups } from "@/hooks/useGroups";
 import { CreateGroupModal } from "@/components/groups/CreateGroupModal";
+import { JoinGroupModal } from "@/components/groups/JoinGroupModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -14,6 +15,7 @@ export default function Groups() {
   const navigate = useNavigate();
   const { data: groups = [], isLoading } = useGroups();
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
 
   if (!user) {
     navigate("/login");
@@ -73,10 +75,16 @@ export default function Groups() {
               <h1 className="font-display text-xl font-bold">Groups</h1>
             </div>
           </div>
-          <Button onClick={() => setCreateModalOpen(true)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">New Group</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setJoinModalOpen(true)}>
+              <UserPlus2 className="w-4 h-4 sm:mr-2" />
+              <span className="hidden sm:inline">Join</span>
+            </Button>
+            <Button onClick={() => setCreateModalOpen(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">New Group</span>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -159,6 +167,7 @@ export default function Groups() {
       </main>
 
       <CreateGroupModal open={createModalOpen} onOpenChange={setCreateModalOpen} />
+      <JoinGroupModal open={joinModalOpen} onOpenChange={setJoinModalOpen} />
     </div>
   );
 }
