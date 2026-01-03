@@ -83,8 +83,6 @@ export default function GroupDetail() {
   const handleUnarchive = async () => {
     await unarchiveGroup.mutateAsync(group.id);
   };
-    setSettleUpOpen(true);
-  };
 
   return (
     <div className="min-h-screen bg-background">
