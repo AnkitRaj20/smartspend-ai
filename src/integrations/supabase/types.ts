@@ -460,6 +460,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_group_membership: {
+        Args: { _group_id: string; _user_id: string }
+        Returns: boolean
+      }
       generate_invite_code: { Args: never; Returns: string }
       get_group_balances: {
         Args: { _group_id: string }
@@ -469,6 +473,13 @@ export type Database = {
           member_id: string
           name: string
           user_id: string
+        }[]
+      }
+      get_group_by_invite_code: {
+        Args: { _invite_code: string }
+        Returns: {
+          id: string
+          name: string
         }[]
       }
       is_group_member: {
