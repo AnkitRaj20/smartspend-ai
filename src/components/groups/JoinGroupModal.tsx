@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -18,14 +19,19 @@ interface JoinGroupModalProps {
 export function JoinGroupModal({ open, onOpenChange }: JoinGroupModalProps) {
   const [inviteCode, setInviteCode] = useState("");
   const joinGroup = useJoinGroupByCode();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inviteCode.trim()) return;
 
-    await joinGroup.mutateAsync(inviteCode.trim().toUpperCase());
+    const group = await joinGroup.mutateAsync(inviteCode.trim().toUpperCase());
     setInviteCode("");
     onOpenChange(false);
+    // Navigate to the joined group
+    if (group?.id) {
+      navigate(`/groups/${group.id}`);
+    }
   };
 
   return (

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore, Share2, BarChart3, Upload } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore, Share2, BarChart3, Upload, Pencil } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, useArchiveGroup, useUnarchiveGroup, getMemberDisplayName } from "@/hooks/useGroups";
+import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, useArchiveGroup, useUnarchiveGroup, getMemberDisplayName, GroupMember } from "@/hooks/useGroups";
 import { AddMemberModal } from "@/components/groups/AddMemberModal";
 import { AddGroupExpenseModal } from "@/components/groups/AddGroupExpenseModal";
 import { SettleUpModal } from "@/components/groups/SettleUpModal";
@@ -13,6 +13,7 @@ import { GroupExpensesList } from "@/components/groups/GroupExpensesList";
 import { ShareInviteModal } from "@/components/groups/ShareInviteModal";
 import { GroupAnalytics } from "@/components/groups/GroupAnalytics";
 import { ImportExpensesModal } from "@/components/groups/ImportExpensesModal";
+import { EditMemberModal } from "@/components/groups/EditMemberModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -44,6 +45,8 @@ export default function GroupDetail() {
   const [settleUpOpen, setSettleUpOpen] = useState(false);
   const [shareInviteOpen, setShareInviteOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [editMemberOpen, setEditMemberOpen] = useState(false);
+  const [editingMember, setEditingMember] = useState<GroupMember | null>(null);
   const [settleAmount, setSettleAmount] = useState<number>();
   const [settleToMemberId, setSettleToMemberId] = useState<string>();
 
@@ -88,6 +91,11 @@ export default function GroupDetail() {
 
   const handleUnarchive = async () => {
     await unarchiveGroup.mutateAsync(group.id);
+  };
+
+  const handleEditMember = (member: GroupMember) => {
+    setEditingMember(member);
+    setEditMemberOpen(true);
   };
 
   return (
@@ -190,29 +198,38 @@ export default function GroupDetail() {
                       </div>
                     </div>
                     {isCreator && !isMe && (
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon-sm">
-                            <Trash2 className="w-4 h-4 text-muted-foreground" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Remove member?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This will remove {getMemberDisplayName(member)} from the group.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
-                            >
-                              Remove
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon-sm"
+                          onClick={() => handleEditMember(member)}
+                        >
+                          <Pencil className="w-4 h-4 text-muted-foreground" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon-sm">
+                              <Trash2 className="w-4 h-4 text-muted-foreground" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will remove {getMemberDisplayName(member)} from the group.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
+                              >
+                                Remove
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     )}
                   </div>
                 );
@@ -303,6 +320,12 @@ export default function GroupDetail() {
       <ImportExpensesModal
         open={importOpen}
         onOpenChange={setImportOpen}
+        groupId={group.id}
+      />
+      <EditMemberModal
+        open={editMemberOpen}
+        onOpenChange={setEditMemberOpen}
+        member={editingMember}
         groupId={group.id}
       />
     </div>

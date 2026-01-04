@@ -330,6 +330,29 @@ export function useRemoveGroupMember() {
   });
 }
 
+// Update group member
+export function useUpdateGroupMember() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ memberId, groupId, name, nickname }: { memberId: string; groupId: string; name: string; nickname: string | null }) => {
+      const { error } = await supabase
+        .from("group_members")
+        .update({ name, nickname })
+        .eq("id", memberId);
+
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["group-members", variables.groupId] });
+      toast.success("Member updated");
+    },
+    onError: (error) => {
+      toast.error("Failed to update member: " + error.message);
+    },
+  });
+}
+
 // Add group expense
 export function useAddGroupExpense() {
   const { user } = useAuth();
