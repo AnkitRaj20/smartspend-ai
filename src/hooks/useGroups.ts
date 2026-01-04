@@ -565,25 +565,21 @@ export function useJoinGroupByCode() {
     mutationFn: async (inviteCode: string) => {
       if (!user) throw new Error("Not authenticated");
 
-      // Find the group by invite code
-      const { data: group, error: groupError } = await supabase
-        .from("groups")
-        .select("id, name")
-        .eq("invite_code", inviteCode.toUpperCase())
-        .maybeSingle();
+      // Find the group by invite code using security definer function
+      const { data: groups, error: groupError } = await supabase
+        .rpc("get_group_by_invite_code", { _invite_code: inviteCode });
 
       if (groupError) throw groupError;
-      if (!group) throw new Error("Invalid invite code");
+      if (!groups || groups.length === 0) throw new Error("Invalid invite code");
+      
+      const group = groups[0];
 
-      // Check if already a member
-      const { data: existing } = await supabase
-        .from("group_members")
-        .select("id")
-        .eq("group_id", group.id)
-        .eq("user_id", user.id)
-        .maybeSingle();
+      // Check if already a member using security definer function
+      const { data: isMember, error: checkError } = await supabase
+        .rpc("check_group_membership", { _group_id: group.id, _user_id: user.id });
 
-      if (existing) throw new Error("You are already a member of this group");
+      if (checkError) throw checkError;
+      if (isMember) throw new Error("You are already a member of this group");
 
       // Fetch user profile
       const { data: profile } = await supabase
