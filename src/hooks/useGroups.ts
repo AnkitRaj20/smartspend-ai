@@ -574,7 +574,7 @@ export function useJoinGroupByCode() {
       
       const group = groups[0];
 
-      // Check if already a member using security definer function
+      // Check if already a member by user_id
       const { data: isMember, error: checkError } = await supabase
         .rpc("check_group_membership", { _group_id: group.id, _user_id: user.id });
 
@@ -588,15 +588,40 @@ export function useJoinGroupByCode() {
         .eq("id", user.id)
         .maybeSingle();
 
-      // Add user as member
-      const { error: memberError } = await supabase.from("group_members").insert({
-        group_id: group.id,
-        user_id: user.id,
-        name: profile?.full_name || null,
-        email: profile?.email || user.email || null,
-      });
+      const userEmail = (profile?.email || user.email || "").toLowerCase();
 
-      if (memberError) throw memberError;
+      // Check if member with same email already exists (added manually) - link instead of duplicate
+      const { data: existingByEmail, error: emailCheckError } = await supabase
+        .rpc("check_group_membership_by_email", { _group_id: group.id, _email: userEmail });
+
+      if (emailCheckError) {
+        console.error("Email check error:", emailCheckError);
+      }
+
+      const existingMember = existingByEmail?.[0];
+
+      if (existingMember?.member_id) {
+        // Update existing member record to link with this user
+        const { error: updateError } = await supabase
+          .from("group_members")
+          .update({ 
+            user_id: user.id,
+            name: profile?.full_name || existingMember.name,
+          })
+          .eq("id", existingMember.member_id);
+
+        if (updateError) throw updateError;
+      } else {
+        // Add user as new member
+        const { error: memberError } = await supabase.from("group_members").insert({
+          group_id: group.id,
+          user_id: user.id,
+          name: profile?.full_name || null,
+          email: userEmail,
+        });
+
+        if (memberError) throw memberError;
+      }
 
       return group;
     },

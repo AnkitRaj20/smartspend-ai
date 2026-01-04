@@ -464,6 +464,13 @@ export type Database = {
         Args: { _group_id: string; _user_id: string }
         Returns: boolean
       }
+      check_group_membership_by_email: {
+        Args: { _email: string; _group_id: string }
+        Returns: {
+          member_id: string
+          name: string
+        }[]
+      }
       generate_invite_code: { Args: never; Returns: string }
       get_group_balances: {
         Args: { _group_id: string }
