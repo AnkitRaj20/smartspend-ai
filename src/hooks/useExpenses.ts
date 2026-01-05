@@ -33,6 +33,31 @@ export const useExpenses = () => {
   });
 };
 
+// Get expenses for current month only (for budget calculation)
+export const useCurrentMonthExpenses = () => {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["expenses_current_month", user?.id],
+    queryFn: async () => {
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      
+      const { data, error } = await supabase
+        .from("expenses")
+        .select(`*, categories(name, icon, color), bank_accounts(name)`)
+        .eq("user_id", user!.id)
+        .gte("date", startOfMonth.toISOString().split('T')[0])
+        .lte("date", endOfMonth.toISOString().split('T')[0])
+        .order("date", { ascending: false });
+      if (error) throw error;
+      return data as Expense[];
+    },
+    enabled: !!user,
+  });
+};
+
 export const useAddExpense = () => {
   const queryClient = useQueryClient();
   const { user } = useAuth();

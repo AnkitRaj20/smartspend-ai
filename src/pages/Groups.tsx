@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Users, ArrowLeft, ChevronRight, Archive, UserPlus2 } from "lucide-react";
+import { Plus, Users, ChevronRight, Archive, UserPlus2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGroups } from "@/hooks/useGroups";
 import { CreateGroupModal } from "@/components/groups/CreateGroupModal";
 import { JoinGroupModal } from "@/components/groups/JoinGroupModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 
 export default function Groups() {
   const { user } = useAuth();
@@ -27,7 +28,7 @@ export default function Groups() {
 
   const GroupCard = ({ group, isArchived = false }: { group: typeof groups[0], isArchived?: boolean }) => (
     <Link key={group.id} to={`/groups/${group.id}`}>
-      <Card className={`hover:shadow-md transition-shadow cursor-pointer ${isArchived ? 'opacity-70' : ''}`}>
+      <Card className={`hover:shadow-md transition-shadow cursor-pointer border-border ${isArchived ? 'opacity-70' : ''}`}>
         <CardContent className="p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${isArchived ? 'bg-muted' : 'bg-primary/10'}`}>
@@ -58,22 +59,15 @@ export default function Groups() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
+    <AppSidebar>
       {/* Header */}
       <header className="sticky top-0 z-40 glass border-b border-border">
-        <div className="flex items-center justify-between p-4 max-w-4xl mx-auto">
-          <div className="flex items-center gap-3">
-            <Link to="/dashboard">
-              <Button variant="ghost" size="icon-sm">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center">
-                <Users className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <h1 className="font-display text-xl font-bold">Groups</h1>
+        <div className="flex items-center justify-between p-4">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Users className="w-5 h-5 text-primary" />
             </div>
+            <h1 className="font-display text-xl font-bold text-foreground">Groups</h1>
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setJoinModalOpen(true)}>
@@ -89,85 +83,93 @@ export default function Groups() {
       </header>
 
       {/* Content */}
-      <main className="p-4 max-w-4xl mx-auto space-y-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        ) : groups.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center">
-              <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-display text-lg font-semibold mb-2">No groups yet</h3>
-              <p className="text-muted-foreground mb-4">
-                Create your first group to start splitting expenses with friends.
-              </p>
-              <Button onClick={() => setCreateModalOpen(true)}>
-                <Plus className="w-4 h-4 mr-2" />
-                Create Group
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Tabs defaultValue="active" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-4">
-              <TabsTrigger value="active">
-                Active ({activeGroups.length})
-              </TabsTrigger>
-              <TabsTrigger value="archived">
-                Archived ({archivedGroups.length})
-              </TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="active">
-              {activeGroups.length === 0 ? (
-                <Card>
-                  <CardContent className="p-8 text-center">
-                    <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="font-display text-lg font-semibold mb-2">No active groups</h3>
-                    <p className="text-muted-foreground mb-4">
-                      All your groups are archived. Create a new group or restore an archived one.
-                    </p>
-                    <Button onClick={() => setCreateModalOpen(true)}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Create Group
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid gap-3">
-                  {activeGroups.map((group) => (
-                    <GroupCard key={group.id} group={group} />
-                  ))}
+      <main className="flex-1 p-4 md:p-6 overflow-auto">
+        <div className="max-w-4xl mx-auto space-y-4">
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : groups.length === 0 ? (
+            <Card className="border-border">
+              <CardContent className="p-8 text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                  <Users className="w-8 h-8 text-primary" />
                 </div>
-              )}
-            </TabsContent>
-            
-            <TabsContent value="archived">
-              {archivedGroups.length === 0 ? (
-                <Card>
-                  <CardContent className="p-8 text-center">
-                    <Archive className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="font-display text-lg font-semibold mb-2">No archived groups</h3>
-                    <p className="text-muted-foreground">
-                      Groups you archive will appear here.
-                    </p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="grid gap-3">
-                  {archivedGroups.map((group) => (
-                    <GroupCard key={group.id} group={group} isArchived />
-                  ))}
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
-        )}
+                <h3 className="font-display text-lg font-semibold mb-2 text-foreground">No groups yet</h3>
+                <p className="text-muted-foreground mb-4">
+                  Create your first group to start splitting expenses with friends.
+                </p>
+                <Button onClick={() => setCreateModalOpen(true)}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Group
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Tabs defaultValue="active" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="active">
+                  Active ({activeGroups.length})
+                </TabsTrigger>
+                <TabsTrigger value="archived">
+                  Archived ({archivedGroups.length})
+                </TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="active">
+                {activeGroups.length === 0 ? (
+                  <Card className="border-border">
+                    <CardContent className="p-8 text-center">
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                        <Users className="w-8 h-8 text-primary" />
+                      </div>
+                      <h3 className="font-display text-lg font-semibold mb-2 text-foreground">No active groups</h3>
+                      <p className="text-muted-foreground mb-4">
+                        All your groups are archived. Create a new group or restore an archived one.
+                      </p>
+                      <Button onClick={() => setCreateModalOpen(true)}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Create Group
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid gap-3">
+                    {activeGroups.map((group) => (
+                      <GroupCard key={group.id} group={group} />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="archived">
+                {archivedGroups.length === 0 ? (
+                  <Card className="border-border">
+                    <CardContent className="p-8 text-center">
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+                        <Archive className="w-8 h-8 text-muted-foreground" />
+                      </div>
+                      <h3 className="font-display text-lg font-semibold mb-2 text-foreground">No archived groups</h3>
+                      <p className="text-muted-foreground">
+                        Groups you archive will appear here.
+                      </p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid gap-3">
+                    {archivedGroups.map((group) => (
+                      <GroupCard key={group.id} group={group} isArchived />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
       </main>
 
       <CreateGroupModal open={createModalOpen} onOpenChange={setCreateModalOpen} />
       <JoinGroupModal open={joinModalOpen} onOpenChange={setJoinModalOpen} />
-    </div>
+    </AppSidebar>
   );
 }
