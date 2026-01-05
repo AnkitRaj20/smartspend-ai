@@ -16,6 +16,7 @@ import { ImportExpensesModal } from "@/components/groups/ImportExpensesModal";
 import { EditMemberModal } from "@/components/groups/EditMemberModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,22 +58,25 @@ export default function GroupDetail() {
 
   if (groupLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
+      <AppSidebar>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+        </div>
+      </AppSidebar>
     );
   }
 
   if (!group) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Group not found</p>
-      </div>
+      <AppSidebar>
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground">Group not found</p>
+        </div>
+      </AppSidebar>
     );
   }
 
   const isCreator = group.created_by === user.id;
-  const currentUserMember = members.find((m) => m.user_id === user.id);
 
   const handleDeleteGroup = async () => {
     await deleteGroup.mutateAsync(group.id);
@@ -99,10 +103,10 @@ export default function GroupDetail() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <AppSidebar>
       {/* Header */}
       <header className="sticky top-0 z-40 glass border-b border-border">
-        <div className="flex items-center justify-between p-4 max-w-4xl mx-auto">
+        <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <Link to="/groups">
               <Button variant="ghost" size="icon-sm">
@@ -111,7 +115,7 @@ export default function GroupDetail() {
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-display text-xl font-bold">{group.name}</h1>
+                <h1 className="font-display text-xl font-bold text-foreground">{group.name}</h1>
                 {group.is_archived && (
                   <Badge variant="secondary" className="text-xs">Archived</Badge>
                 )}
@@ -136,169 +140,171 @@ export default function GroupDetail() {
       </header>
 
       {/* Content */}
-      <main className="p-4 max-w-4xl mx-auto space-y-4">
-        {/* Balance Summary */}
-        <GroupBalanceSummary groupId={group.id} onSettleUp={handleSettleUp} />
+      <main className="flex-1 p-4 md:p-6 overflow-auto">
+        <div className="max-w-4xl mx-auto space-y-4">
+          {/* Balance Summary */}
+          <GroupBalanceSummary groupId={group.id} onSettleUp={handleSettleUp} />
 
-        {/* Tabs for Transactions and Analytics */}
-        <Tabs defaultValue="transactions" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
-            <TabsTrigger value="transactions">Transactions</TabsTrigger>
-            <TabsTrigger value="analytics">
-              <BarChart3 className="w-4 h-4 mr-1" />
-              Analytics
-            </TabsTrigger>
-          </TabsList>
+          {/* Tabs for Transactions and Analytics */}
+          <Tabs defaultValue="transactions" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="transactions">Transactions</TabsTrigger>
+              <TabsTrigger value="analytics">
+                <BarChart3 className="w-4 h-4 mr-1" />
+                Analytics
+              </TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="transactions" className="space-y-4">
-            <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
-                <Upload className="w-4 h-4 mr-1" />
-                Import
-              </Button>
-            </div>
-            <GroupExpensesList groupId={group.id} />
-          </TabsContent>
+            <TabsContent value="transactions" className="space-y-4">
+              <div className="flex justify-end">
+                <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+                  <Upload className="w-4 h-4 mr-1" />
+                  Import
+                </Button>
+              </div>
+              <GroupExpensesList groupId={group.id} />
+            </TabsContent>
 
-          <TabsContent value="analytics">
-            <GroupAnalytics groupId={group.id} />
-          </TabsContent>
-        </Tabs>
+            <TabsContent value="analytics">
+              <GroupAnalytics groupId={group.id} />
+            </TabsContent>
+          </Tabs>
 
-        {/* Members */}
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Users className="w-5 h-5" />
-              Members
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {members.map((member) => {
-                const isMe = member.user_id === user.id;
-                return (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between p-3 rounded-xl bg-secondary/50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-sm font-medium text-primary">
-                          {getMemberDisplayName(member).charAt(0).toUpperCase()}
-                        </span>
+          {/* Members */}
+          <Card className="border-border">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg flex items-center gap-2 text-foreground">
+                <Users className="w-5 h-5" />
+                Members
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {members.map((member) => {
+                  const isMe = member.user_id === user.id;
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex items-center justify-between p-3 rounded-xl bg-secondary/50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <span className="text-sm font-medium text-primary">
+                            {getMemberDisplayName(member).charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">
+                            {getMemberDisplayName(member)} {isMe && "(You)"}
+                          </p>
+                          {member.email && (
+                            <p className="text-xs text-muted-foreground">{member.email}</p>
+                          )}
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium text-foreground">
-                          {getMemberDisplayName(member)} {isMe && "(You)"}
-                        </p>
-                        {member.email && (
-                          <p className="text-xs text-muted-foreground">{member.email}</p>
-                        )}
-                      </div>
+                      {isCreator && !isMe && (
+                        <div className="flex items-center gap-1">
+                          <Button 
+                            variant="ghost" 
+                            size="icon-sm"
+                            onClick={() => handleEditMember(member)}
+                          >
+                            <Pencil className="w-4 h-4 text-muted-foreground" />
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon-sm">
+                                <Trash2 className="w-4 h-4 text-muted-foreground" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will remove {getMemberDisplayName(member)} from the group.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
+                                >
+                                  Remove
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      )}
                     </div>
-                    {isCreator && !isMe && (
-                      <div className="flex items-center gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="icon-sm"
-                          onClick={() => handleEditMember(member)}
-                        >
-                          <Pencil className="w-4 h-4 text-muted-foreground" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon-sm">
-                              <Trash2 className="w-4 h-4 text-muted-foreground" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Remove member?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This will remove {getMemberDisplayName(member)} from the group.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
-                              >
-                                Remove
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Archive/Unarchive Group */}
-        {isCreator && (
-          <Card>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="font-medium text-foreground">
-                  {group.is_archived ? "Restore Group" : "Archive Group"}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {group.is_archived 
-                    ? "Move this group back to active groups."
-                    : "Archive this group to hide it from your main list."}
-                </p>
+                  );
+                })}
               </div>
-              {group.is_archived ? (
-                <Button variant="outline" size="sm" onClick={handleUnarchive}>
-                  <ArchiveRestore className="w-4 h-4 mr-1" />
-                  Restore
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" onClick={handleArchive}>
-                  <Archive className="w-4 h-4 mr-1" />
-                  Archive
-                </Button>
-              )}
             </CardContent>
           </Card>
-        )}
 
-        {/* Delete Group */}
-        {isCreator && (
-          <Card className="border-destructive/50">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div>
-                <p className="font-medium text-foreground">Delete Group</p>
-                <p className="text-sm text-muted-foreground">
-                  Permanently delete this group and all expenses.
-                </p>
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm">
-                    Delete
+          {/* Archive/Unarchive Group */}
+          {isCreator && (
+            <Card className="border-border">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-foreground">
+                    {group.is_archived ? "Restore Group" : "Archive Group"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {group.is_archived 
+                      ? "Move this group back to active groups."
+                      : "Archive this group to hide it from your main list."}
+                  </p>
+                </div>
+                {group.is_archived ? (
+                  <Button variant="outline" size="sm" onClick={handleUnarchive}>
+                    <ArchiveRestore className="w-4 h-4 mr-1" />
+                    Restore
                   </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete group?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will permanently delete the group, all expenses, and settlement records.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleDeleteGroup}>Delete</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </CardContent>
-          </Card>
-        )}
+                ) : (
+                  <Button variant="outline" size="sm" onClick={handleArchive}>
+                    <Archive className="w-4 h-4 mr-1" />
+                    Archive
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Delete Group */}
+          {isCreator && (
+            <Card className="border-destructive/50">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-foreground">Delete Group</p>
+                  <p className="text-sm text-muted-foreground">
+                    Permanently delete this group and all expenses.
+                  </p>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm">
+                      Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete group?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete the group, all expenses, and settlement records.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDeleteGroup}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       </main>
 
       {/* Modals */}
@@ -328,6 +334,6 @@ export default function GroupDetail() {
         member={editingMember}
         groupId={group.id}
       />
-    </div>
+    </AppSidebar>
   );
 }
