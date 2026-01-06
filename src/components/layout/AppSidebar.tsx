@@ -22,11 +22,6 @@ const navItems = [
   { icon: Home, label: "Dashboard", href: "/dashboard" },
   { icon: CreditCard, label: "Transactions", href: "/transactions" },
   { icon: Users, label: "Groups", href: "/groups" },
-  { icon: BarChart3, label: "Analytics", href: "/dashboard" },
-  { icon: Repeat, label: "Recurring", href: "/dashboard" },
-  { icon: TrendingUp, label: "Investments", href: "/dashboard" },
-  { icon: Target, label: "Budgets", href: "/dashboard" },
-  { icon: Bell, label: "Alerts", href: "/dashboard" },
 ];
 
 interface AppSidebarProps {
