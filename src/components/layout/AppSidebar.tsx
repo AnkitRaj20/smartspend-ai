@@ -1,16 +1,10 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import {
   Wallet,
   Home,
   CreditCard,
   Users,
-  BarChart3,
-  Repeat,
-  TrendingUp,
-  Target,
-  Bell,
   Settings,
   LogOut,
   Menu,
