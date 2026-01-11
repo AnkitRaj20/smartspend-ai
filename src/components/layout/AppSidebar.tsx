@@ -9,8 +9,10 @@ import {
   LogOut,
   Menu,
   X,
+  Shield,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsAdmin } from "@/hooks/useAdmin";
 
 const navItems = [
   { icon: Home, label: "Dashboard", href: "/dashboard" },
@@ -27,6 +29,7 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
   const { signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAdmin } = useIsAdmin();
 
   const handleSignOut = async () => {
     await signOut();
@@ -88,6 +91,19 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
 
           {/* Bottom */}
           <div className="p-4 border-t border-border space-y-1">
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  location.pathname === "/admin"
+                    ? "bg-destructive text-destructive-foreground"
+                    : "text-destructive hover:bg-destructive/10"
+                }`}
+              >
+                <Shield className="w-5 h-5" />
+                Admin
+              </Link>
+            )}
             <Link
               to="/settings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
