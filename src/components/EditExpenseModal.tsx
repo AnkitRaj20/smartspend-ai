@@ -9,6 +9,7 @@ import { useUpdateExpense, useDeleteExpense } from "@/hooks/useExpenseActions";
 import { toast } from "@/hooks/use-toast";
 import { Expense } from "@/hooks/useExpenses";
 import { Trash2 } from "lucide-react";
+import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface EditExpenseModalProps {
   open: boolean;
@@ -42,9 +43,20 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
     e.preventDefault();
     if (!expense) return;
 
-    if (!amount || parseFloat(amount) <= 0) {
-      toast({ title: "Error", description: "Please enter a valid amount", variant: "destructive" });
+    // Validate amount
+    const amountValidation =validateAmount(amount);
+    if (!amountValidation.valid) {
+      toast({ title: "Validation Error", description: amountValidation.error, variant: "destructive" });
       return;
+    }
+
+    // Validate description length
+    if (description) {
+      const descValidation = validateTextLength(description, VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH, "Description");
+      if (!descValidation.valid) {
+        toast({ title: "Validation Error", description: descValidation.error, variant: "destructive" });
+        return;
+      }
     }
 
     try {
@@ -86,13 +98,19 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
             <Input
               id="amount"
               type="number"
+              min="0.01"
+              max="99999999.99"
               step="0.01"
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) => 
+                toast({ title: "Invalid Input", description: msg, variant: "destructive" })
+              )}
               className="text-2xl font-bold"
               required
             />
+            <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_AMOUNT.toLocaleString('en-IN')}</p>
           </div>
 
           <div className="space-y-2">
@@ -102,7 +120,9 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
               placeholder="What was this for?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
             />
+            <p className="text-xs text-muted-foreground">{description.length}/{VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH} characters</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
