@@ -9,15 +9,27 @@ import {
   LogOut,
   Menu,
   X,
+  BarChart3,
+  Repeat,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+
+// const navItems = [
+//   { icon: Home, label: "Dashboard", href: "/dashboard" },
+//   { icon: CreditCard, label: "Transactions", href: "/transactions" },
+//   { icon: Users, label: "Groups", href: "/groups" },
+// ];
 
 const navItems = [
   { icon: Home, label: "Dashboard", href: "/dashboard" },
   { icon: CreditCard, label: "Transactions", href: "/transactions" },
   { icon: Users, label: "Groups", href: "/groups" },
+  // { icon: BarChart3, label: "Analytics", href: "/dashboard" },
+  { icon: Repeat, label: "Recurring", href: "/recurring" },
+  // { icon: TrendingUp, label: "Investments", href: "/dashboard" },
+  // { icon: Target, label: "Budgets", href: "/dashboard" },
+  // { icon: Bell, label: "Alerts", href: "/dashboard" },
 ];
-
 interface AppSidebarProps {
   children: React.ReactNode;
 }
@@ -36,6 +48,9 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
   const isActive = (href: string) => {
     if (href === "/groups") {
       return location.pathname.startsWith("/groups");
+    }
+    if (href === "/recurring") {
+      return location.pathname === "/recurring";
     }
     return location.pathname === href;
   };

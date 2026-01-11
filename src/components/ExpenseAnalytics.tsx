@@ -113,7 +113,7 @@ export const ExpenseAnalytics = () => {
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Total Spent</p>
-            <p className="text-2xl font-bold text-foreground">${totalSpent.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-foreground">₹{totalSpent.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground">
               Last {timeRange === "week" ? "7 days" : timeRange === "month" ? "30 days" : "12 months"}
             </p>
@@ -122,7 +122,7 @@ export const ExpenseAnalytics = () => {
         <Card>
           <CardContent className="p-4">
             <p className="text-sm text-muted-foreground">Daily Average</p>
-            <p className="text-2xl font-bold text-foreground">${avgDaily.toFixed(2)}</p>
+            <p className="text-2xl font-bold text-foreground">₹{avgDaily.toFixed(2)}</p>
             <p className="text-xs text-muted-foreground">Per day</p>
           </CardContent>
         </Card>
@@ -149,7 +149,7 @@ export const ExpenseAnalytics = () => {
                       border: "1px solid hsl(var(--border))",
                       borderRadius: "8px",
                     }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, "Spent"]}
+                    formatter={(value: number) => [`₹${value.toFixed(2)}`, "Spent"]}
                   />
                   <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -192,7 +192,7 @@ export const ExpenseAnalytics = () => {
                         border: "1px solid hsl(var(--border))",
                         borderRadius: "8px",
                       }}
-                      formatter={(value: number) => [`$${value.toFixed(2)}`, "Spent"]}
+                      formatter={(value: number) => [`₹${value.toFixed(2)}`, "Spent"]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -211,7 +211,7 @@ export const ExpenseAnalytics = () => {
                     </div>
                     <div className="text-right">
                       <span className="text-sm font-medium text-foreground">
-                        ${cat.value.toFixed(2)}
+                        ₹{cat.value.toFixed(2)}
                       </span>
                       <span className="text-xs text-muted-foreground ml-2">
                         ({((cat.value / totalSpent) * 100).toFixed(0)}%)

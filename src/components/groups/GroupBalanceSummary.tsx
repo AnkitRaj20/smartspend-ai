@@ -117,9 +117,9 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
             }`}
           >
             {myBalanceAmount > 0.01
-              ? `You get $${myBalanceAmount.toFixed(2)}`
+              ? `You get ₹${myBalanceAmount.toFixed(2)}`
               : myBalanceAmount < -0.01
-              ? `You owe $${Math.abs(myBalanceAmount).toFixed(2)}`
+              ? `You owe ₹${Math.abs(myBalanceAmount).toFixed(2)}`
               : "You're settled up!"}
           </p>
         </div>
@@ -149,7 +149,7 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">${debt.amount.toFixed(2)}</span>
+                      <span className="font-semibold text-foreground">₹{debt.amount.toFixed(2)}</span>
                       {isMyDebt && (
                         <Button
                           size="sm"
@@ -192,10 +192,10 @@ export function GroupBalanceSummary({ groupId, onSettleUp }: GroupBalanceSummary
                     }`}
                   >
                     {amount > 0.01
-                      ? `+$${amount.toFixed(2)}`
+                      ? `+₹${amount.toFixed(2)}`
                       : amount < -0.01
-                      ? `-$${Math.abs(amount).toFixed(2)}`
-                      : "$0.00"}
+                      ? `-₹${Math.abs(amount).toFixed(2)}`
+                      : "₹0.00"}
                   </span>
                 </div>
               );

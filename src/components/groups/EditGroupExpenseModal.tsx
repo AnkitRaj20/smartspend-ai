@@ -235,8 +235,8 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
             </div>
             {splitType === "unequal" && (
               <p className="text-xs text-muted-foreground">
-                Sum: ${selectedMembers.reduce((acc, id) => acc + (parseFloat(customSplits[id]) || 0), 0).toFixed(2)} 
-                {" / "}${parseFloat(amount || "0").toFixed(2)}
+                Sum: ₹{selectedMembers.reduce((acc, id) => acc + (parseFloat(customSplits[id]) || 0), 0).toFixed(2)} 
+                {" / "}₹{parseFloat(amount || "0").toFixed(2)}
               </p>
             )}
             {splitType === "percentage" && (

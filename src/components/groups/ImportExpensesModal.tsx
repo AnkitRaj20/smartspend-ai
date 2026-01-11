@@ -257,7 +257,7 @@ ${csvContent}`;
                         {exp.date} • {getMemberNameById(exp.paidBy)}
                       </p>
                     </div>
-                    <span className="font-bold ml-2">${exp.amount.toFixed(2)}</span>
+                    <span className="font-bold ml-2">₹{exp.amount.toFixed(2)}</span>
                   </div>
                 ))}
               </div>

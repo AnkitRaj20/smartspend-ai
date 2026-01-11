@@ -241,12 +241,12 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
             </div>
             {splitType === "equal" && amount && selectedMembers.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Each person pays: ${(parseFloat(amount) / selectedMembers.length).toFixed(2)}
+                Each person pays: ₹{(parseFloat(amount) / selectedMembers.length).toFixed(2)}
               </p>
             )}
             {splitType === "unequal" && (
               <p className={`text-xs ${isValidSplit() ? "text-muted-foreground" : "text-destructive"}`}>
-                Total: ${totalCustomAmount.toFixed(2)} / ${parseFloat(amount || "0").toFixed(2)}
+                Total: ₹{totalCustomAmount.toFixed(2)} / ₹{parseFloat(amount || "0").toFixed(2)}
                 {!isValidSplit() && " (must match)"}
               </p>
             )}
