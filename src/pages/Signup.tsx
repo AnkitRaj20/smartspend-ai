@@ -34,7 +34,7 @@ const Signup = () => {
     if (error) {
       toast({ title: "Signup failed", description: error.message, variant: "destructive" });
     } else {
-      toast({ title: "Account created!", description: "Welcome to SpendWise" });
+      toast({ title: "Account created!", description: "Welcome to Finoryx" });
       navigate("/dashboard");
     }
     setLoading(false);
@@ -64,7 +64,7 @@ const Signup = () => {
               <Wallet className="w-5 h-5 text-primary-foreground" />
             </div>
             <span className="font-display font-bold text-2xl text-foreground">
-              Spend<span className="text-gradient">Wise</span>
+              Fino<span className="text-gradient">Ryx</span>
             </span>
           </Link>
 

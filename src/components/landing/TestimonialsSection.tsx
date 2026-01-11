@@ -12,7 +12,7 @@ const testimonials = [
     name: "Rahul Patel",
     role: "Freelance Designer",
     avatar: "RP",
-    content: "As a freelancer, tracking multiple income sources was chaos. SpendWise makes it effortless.",
+    content: "As a freelancer, tracking multiple income sources was chaos. Finoryx makes it effortless.",
     rating: 5,
   },
   {
