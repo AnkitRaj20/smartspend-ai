@@ -71,9 +71,9 @@ const HeroSection = () => {
             {/* Dashboard card */}
             <div className="relative glass-card p-6 sm:p-8 shadow-xl">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                <StatCard label="Monthly Spent" value="$2,450" trend="-12%" positive />
-                <StatCard label="Budget Left" value="$1,550" trend="38%" positive />
-                <StatCard label="Investments" value="$8,240" trend="+5.2%" positive />
+                <StatCard label="Monthly Spent" value="₹2,450" trend="-12%" positive />
+                <StatCard label="Budget Left" value="₹1,550" trend="38%" positive />
+                <StatCard label="Investments" value="₹8,240" trend="+5.2%" positive />
                 <StatCard label="Savings Goal" value="72%" trend="+8%" positive />
               </div>
               

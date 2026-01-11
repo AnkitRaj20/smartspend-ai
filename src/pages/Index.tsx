@@ -13,7 +13,7 @@ const Index = () => {
       <main>
         <HeroSection />
         <FeaturesSection />
-        <PricingSection />
+        {/* <PricingSection /> */}
         <TestimonialsSection />
         <CTASection />
       </main>
