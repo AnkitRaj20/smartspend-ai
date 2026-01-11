@@ -30,7 +30,7 @@ export const useUpdateBankAccount = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, ...account }: { id: string; name?: string; initial_balance?: number }) => {
+    mutationFn: async ({ id, ...account }: { id: string; name?: string; initial_balance?: number; current_balance?: number }) => {
       const { data, error } = await supabase
         .from("bank_accounts")
         .update(account)

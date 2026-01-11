@@ -23,6 +23,7 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
   const [newBalance, setNewBalance] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editBalance, setEditBalance] = useState("");
 
   const handleAdd = async () => {
     if (!newName.trim()) {
@@ -47,7 +48,11 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
     if (!editName.trim()) return;
 
     try {
-      await updateAccount.mutateAsync({ id, name: editName.trim() });
+      await updateAccount.mutateAsync({ 
+        id, 
+        name: editName.trim(),
+        current_balance: parseFloat(editBalance) || 0
+      });
       toast({ title: "Success", description: "Account updated" });
       setEditingId(null);
     } catch (error: any) {
@@ -64,9 +69,10 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
     }
   };
 
-  const startEdit = (id: string, name: string) => {
+  const startEdit = (id: string, name: string, balance: number) => {
     setEditingId(id);
     setEditName(name);
+    setEditBalance(balance.toString());
   };
 
   return (
@@ -114,9 +120,17 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                   {editingId === acc.id ? (
                     <div className="flex items-center gap-2 flex-1">
                       <Input
+                        placeholder="Account name"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
                         className="flex-1"
+                      />
+                      <Input
+                        placeholder="Balance"
+                        type="number"
+                        value={editBalance}
+                        onChange={(e) => setEditBalance(e.target.value)}
+                        className="w-28"
                       />
                       <Button size="icon" variant="ghost" onClick={() => handleUpdate(acc.id)}>
                         <Check className="w-4 h-4" />
@@ -137,7 +151,7 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => startEdit(acc.id, acc.name)}
+                          onClick={() => startEdit(acc.id, acc.name, Number(acc.current_balance || 0))}
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
