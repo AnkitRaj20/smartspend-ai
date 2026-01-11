@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useBudgetLimits } from "@/hooks/useExpenses";
 import { useUpdateBudget } from "@/hooks/useBudget";
 import { toast } from "@/hooks/use-toast";
+import { validateBudget, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface EditBudgetModalProps {
   open: boolean;
@@ -28,6 +29,24 @@ export const EditBudgetModal = ({ open, onOpenChange }: EditBudgetModalProps) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate monthly limit
+    if (monthlyLimit) {
+      const monthlyValidation = validateBudget(monthlyLimit);
+      if (!monthlyValidation.valid) {
+        toast({ title: "Validation Error", description: monthlyValidation.error, variant: "destructive" });
+        return;
+      }
+    }
+
+    // Validate weekly limit
+    if (weeklyLimit) {
+      const weeklyValidation = validateBudget(weeklyLimit);
+      if (!weeklyValidation.valid) {
+        toast({ title: "Validation Error", description: weeklyValidation.error, variant: "destructive" });
+        return;
+      }
+    }
 
     try {
       await updateBudget.mutateAsync({
@@ -53,12 +72,18 @@ export const EditBudgetModal = ({ open, onOpenChange }: EditBudgetModalProps) =>
             <Input
               id="monthly"
               type="number"
+              min="0.01"
+              max="99999999.99"
               step="0.01"
               placeholder="0.00"
               value={monthlyLimit}
               onChange={(e) => setMonthlyLimit(e.target.value)}
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_BUDGET, (msg) => 
+                toast({ title: "Invalid Input", description: msg, variant: "destructive" })
+              )}
               className="text-xl font-bold"
             />
+            <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_BUDGET.toLocaleString('en-IN')}</p>
           </div>
 
           <div className="space-y-2">
@@ -66,12 +91,18 @@ export const EditBudgetModal = ({ open, onOpenChange }: EditBudgetModalProps) =>
             <Input
               id="weekly"
               type="number"
+              min="0.01"
+              max="99999999.99"
               step="0.01"
               placeholder="0.00"
               value={weeklyLimit}
               onChange={(e) => setWeeklyLimit(e.target.value)}
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_BUDGET, (msg) => 
+                toast({ title: "Invalid Input", description: msg, variant: "destructive" })
+              )}
               className="text-xl font-bold"
             />
+            <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_BUDGET.toLocaleString('en-IN')}</p>
           </div>
 
           <Button type="submit" variant="hero" className="w-full" disabled={updateBudget.isPending}>

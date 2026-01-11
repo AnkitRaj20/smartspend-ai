@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { useGroupMembers, useExpenseSplits, GroupExpense, SplitType, getMemberDisplayName } from "@/hooks/useGroups";
 import { useUpdateGroupExpense } from "@/hooks/useGroups";
+import { VALIDATION_LIMITS } from "@/lib/validation";
 
 interface EditGroupExpenseModalProps {
   open: boolean;
@@ -151,6 +152,7 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="What was the expense for?"
+              maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
             />
           </div>
 
@@ -160,7 +162,8 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
               id="edit-amount"
               type="number"
               step="0.01"
-              min="0"
+              min="0.01"
+              max="99999999.99"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"

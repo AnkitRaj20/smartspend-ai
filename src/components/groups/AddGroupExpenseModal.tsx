@@ -18,6 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberDisplayName } from "@/hooks/useGroups";
 import { useAuth } from "@/contexts/AuthContext";
+import { VALIDATION_LIMITS } from "@/lib/validation";
 
 interface AddGroupExpenseModalProps {
   open: boolean;
@@ -145,6 +146,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
               placeholder="Dinner, Cab fare, etc."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
               required
             />
           </div>
@@ -155,6 +157,8 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
               <Input
                 id="expense-amount"
                 type="number"
+                min="0.01"
+                max="99999999.99"
                 step="0.01"
                 placeholder="0.00"
                 value={amount}
