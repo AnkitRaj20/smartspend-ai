@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,9 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Users, Activity, Shield, Settings, Database, Mail } from "lucide-react";
+import { Loader2, Users, Activity, Shield, Settings, Database, Mail, Pencil, Send } from "lucide-react";
 import { format } from "date-fns";
+import { SendEmailModal } from "@/components/admin/SendEmailModal";
+import { EditUserModal } from "@/components/admin/EditUserModal";
 
 const Admin = () => {
   const { user, loading: authLoading } = useAuth();
@@ -18,6 +21,10 @@ const Admin = () => {
   const { data: users, isLoading: usersLoading } = useAllUsers();
   const { data: auditLogs, isLoading: logsLoading } = useAuditLogs();
   const updateRole = useUpdateUserRole();
+  
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [editUserModalOpen, setEditUserModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<{ id: string; email: string | null; full_name: string | null } | null>(null);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -49,6 +56,11 @@ const Admin = () => {
 
   const handleRoleChange = (userId: string, role: AppRole) => {
     updateRole.mutate({ userId, role });
+  };
+
+  const handleEditUser = (u: { id: string; email: string | null; full_name: string | null }) => {
+    setSelectedUser(u);
+    setEditUserModalOpen(true);
   };
 
   const getRoleBadgeVariant = (role: string) => {
@@ -141,13 +153,21 @@ const Admin = () => {
             <TabsContent value="users">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5 text-primary" />
-                    All Users
-                  </CardTitle>
-                  <CardDescription>
-                    View and manage all registered users
-                  </CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-primary" />
+                        All Users
+                      </CardTitle>
+                      <CardDescription>
+                        View and manage all registered users
+                      </CardDescription>
+                    </div>
+                    <Button onClick={() => setEmailModalOpen(true)} className="gap-2">
+                      <Send className="h-4 w-4" />
+                      Send Email
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {usersLoading ? (
@@ -163,7 +183,7 @@ const Admin = () => {
                           <TableHead>Role</TableHead>
                           <TableHead>Plan</TableHead>
                           <TableHead>Joined</TableHead>
-                          {isSuperAdmin && <TableHead>Actions</TableHead>}
+                          <TableHead>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -191,8 +211,15 @@ const Admin = () => {
                                 ? format(new Date(u.created_at), "MMM d, yyyy")
                                 : "—"}
                             </TableCell>
-                            {isSuperAdmin && (
-                              <TableCell>
+                            <TableCell className="flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEditUser({ id: u.id, email: u.email, full_name: u.full_name })}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              {isSuperAdmin && (
                                 <Select
                                   value={u.app_role}
                                   onValueChange={(value) =>
@@ -209,8 +236,8 @@ const Admin = () => {
                                     <SelectItem value="super_admin">Super Admin</SelectItem>
                                   </SelectContent>
                                 </Select>
-                              </TableCell>
-                            )}
+                              )}
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -375,6 +402,18 @@ const Admin = () => {
           </Tabs>
         </div>
       </main>
+      
+      <SendEmailModal
+        open={emailModalOpen}
+        onOpenChange={setEmailModalOpen}
+        users={users || []}
+      />
+      
+      <EditUserModal
+        open={editUserModalOpen}
+        onOpenChange={setEditUserModalOpen}
+        user={selectedUser}
+      />
     </AppSidebar>
   );
 };
