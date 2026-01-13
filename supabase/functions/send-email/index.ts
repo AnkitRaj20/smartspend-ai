@@ -29,16 +29,28 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // Use anon key client with user's auth for user validation
-    const userClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    const jwt = authHeader.slice("Bearer ".length);
 
-    // Get user from token
-    const { data: userData, error: userError } = await userClient.auth.getUser();
-    
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error("Missing SUPABASE_URL or SUPABASE_ANON_KEY");
+      return new Response(JSON.stringify({ error: "Server misconfigured" }), {
+        status: 500,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
+    // User-scoped client (no persisted session in functions)
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false },
+    });
+
+    // Get user from provided JWT (critical: don't rely on session in edge runtime)
+    const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
+
     if (userError || !userData?.user) {
       console.error("Auth error:", userError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -49,22 +61,20 @@ const handler = async (req: Request): Promise<Response> => {
 
     const userId = userData.user.id;
 
-    // Use service role client for admin check to bypass RLS
-    const adminClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    // Check admin via SECURITY DEFINER function (avoids RLS recursion)
+    const { data: isAdmin, error: isAdminError } = await userClient.rpc("is_admin", {
+      _user_id: userId,
+    });
 
-    // Check if user is admin
-    const { data: roleData, error: roleError } = await adminClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .maybeSingle();
-    
-    console.log("Role check:", { userId, roleData, roleError });
+    if (isAdminError) {
+      console.error("is_admin RPC error:", isAdminError);
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
-    if (!roleData || (roleData.role !== "admin" && roleData.role !== "super_admin")) {
+    if (!isAdmin) {
       return new Response(JSON.stringify({ error: "Admin access required" }), {
         status: 403,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -73,8 +83,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     const { to, subject, html, text }: EmailRequest = await req.json();
 
-    const smtpPort = parseInt(Deno.env.get("SMTP_PORT") || "587");
-    
+    const rawSmtpPort = (Deno.env.get("SMTP_PORT") ?? "").trim();
+    let smtpPort = Number(rawSmtpPort);
+    if (!Number.isFinite(smtpPort)) smtpPort = 587;
+
     // Create SMTP client
     const client = new SMTPClient({
       connection: {
@@ -89,7 +101,7 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const recipients = Array.isArray(to) ? to : [to];
-    const results = [];
+    const results: Array<{ email: string; success: boolean; error?: string }> = [];
 
     for (const recipient of recipients) {
       try {
@@ -103,19 +115,34 @@ const handler = async (req: Request): Promise<Response> => {
         results.push({ email: recipient, success: true });
       } catch (emailError: any) {
         console.error(`Failed to send to ${recipient}:`, emailError);
-        results.push({ email: recipient, success: false, error: emailError.message });
+        results.push({
+          email: recipient,
+          success: false,
+          error: emailError?.message ?? "Unknown error",
+        });
       }
     }
 
-    await client.close();
+    // denomailer can throw on close if connection was never fully established; don't fail the request
+    try {
+      client.close();
+    } catch (closeError) {
+      console.warn("SMTP close failed:", closeError);
+    }
 
-    // Log the action
-    await adminClient.from("audit_logs").insert({
-      user_id: userId,
-      action: "send_email",
-      entity_type: "email",
-      details: { recipients: recipients.length, subject },
-    });
+    // Log the action (best-effort)
+    if (serviceRoleKey) {
+      const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+        auth: { persistSession: false },
+      });
+
+      await adminClient.from("audit_logs").insert({
+        user_id: userId,
+        action: "send_email",
+        entity_type: "email",
+        details: { recipients: recipients.length, subject },
+      });
+    }
 
     return new Response(JSON.stringify({ success: true, results }), {
       status: 200,
