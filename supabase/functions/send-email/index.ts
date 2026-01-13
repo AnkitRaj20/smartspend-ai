@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
-import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
+import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,53 +12,6 @@ interface EmailRequest {
   subject: string;
   html: string;
   text?: string;
-}
-
-const parsePort = (value: string | undefined, fallback: number) => {
-  const n = Number((value ?? "").trim());
-  return Number.isFinite(n) ? n : fallback;
-};
-
-async function sendViaSmtp(options: {
-  hostname: string;
-  port: number;
-  tls: boolean;
-  username: string;
-  password: string;
-  from: string;
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-}) {
-  const client = new SMTPClient({
-    connection: {
-      hostname: options.hostname,
-      port: options.port,
-      tls: options.tls,
-      auth: {
-        username: options.username,
-        password: options.password,
-      },
-    },
-  });
-
-  try {
-    await client.send({
-      from: options.from,
-      to: options.to,
-      subject: options.subject,
-      content: options.text,
-      html: options.html,
-    });
-  } finally {
-    // denomailer can throw on close if connection never fully established
-    try {
-      client.close();
-    } catch {
-      // ignore
-    }
-  }
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -90,12 +43,12 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    // User-scoped client (no persisted session in function runtime)
+    // User-scoped client
     const userClient = createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: false },
     });
 
-    // Get user from provided JWT (critical: don't rely on session)
+    // Get user from provided JWT
     const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
     if (userError || !userData?.user) {
       console.error("Auth error:", userError);
@@ -107,7 +60,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     const userId = userData.user.id;
 
-    // Check admin via SECURITY DEFINER function (avoids RLS recursion)
+    // Check admin via SECURITY DEFINER function
     const { data: isAdmin, error: isAdminError } = await userClient.rpc("is_admin", {
       _user_id: userId,
     });
@@ -129,63 +82,37 @@ const handler = async (req: Request): Promise<Response> => {
 
     const { to, subject, html, text }: EmailRequest = await req.json();
 
-    const smtpHost = (Deno.env.get("SMTP_HOST") ?? "").trim();
-    const smtpPort = parsePort(Deno.env.get("SMTP_PORT"), 587);
-    const smtpUser = (Deno.env.get("SMTP_USER") ?? "").trim();
-    const smtpPass = Deno.env.get("SMTP_PASS") ?? "";
-    const fromEmail = (Deno.env.get("SMTP_FROM_EMAIL") ?? "").trim();
-
-    if (!smtpHost || !smtpUser || !smtpPass || !fromEmail) {
-      return new Response(JSON.stringify({ error: "Email service not configured" }), {
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    if (!resendApiKey) {
+      return new Response(JSON.stringify({ error: "Email service not configured (missing RESEND_API_KEY)" }), {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
 
+    const resend = new Resend(resendApiKey);
     const recipients = Array.isArray(to) ? to : [to];
     const results: Array<{ email: string; success: boolean; error?: string }> = [];
 
     for (const recipient of recipients) {
-      const plainText = text || html.replace(/<[^>]*>/g, "");
       try {
-        // Attempt 1: standard behavior (implicit TLS only on 465)
-        await sendViaSmtp({
-          hostname: smtpHost,
-          port: smtpPort,
-          tls: smtpPort === 465,
-          username: smtpUser,
-          password: smtpPass,
-          from: fromEmail,
-          to: recipient,
+        const emailResponse = await resend.emails.send({
+          from: "Lovable <onboarding@resend.dev>",
+          to: [recipient],
           subject,
           html,
-          text: plainText,
+          text: text || html.replace(/<[^>]*>/g, ""),
         });
+
+        console.log("Email sent successfully to", recipient, emailResponse);
         results.push({ email: recipient, success: true });
-      } catch (e1: any) {
-        // Attempt 2: fallback to implicit TLS (some providers expect TLS even on non-465 ports)
-        try {
-          await sendViaSmtp({
-            hostname: smtpHost,
-            port: smtpPort,
-            tls: true,
-            username: smtpUser,
-            password: smtpPass,
-            from: fromEmail,
-            to: recipient,
-            subject,
-            html,
-            text: plainText,
-          });
-          results.push({ email: recipient, success: true });
-        } catch (e2: any) {
-          console.error(`Failed to send to ${recipient}:`, e2);
-          results.push({
-            email: recipient,
-            success: false,
-            error: e2?.message ?? e1?.message ?? "Unknown error",
-          });
-        }
+      } catch (e: any) {
+        console.error(`Failed to send to ${recipient}:`, e);
+        results.push({
+          email: recipient,
+          success: false,
+          error: e?.message ?? "Unknown error",
+        });
       }
     }
 
