@@ -29,16 +29,18 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    const supabase = createClient(
+    // Use anon key client with user's auth for user validation
+    const userClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
       { global: { headers: { Authorization: authHeader } } }
     );
 
     // Get user from token
-    const { data: userData, error: userError } = await supabase.auth.getUser();
+    const { data: userData, error: userError } = await userClient.auth.getUser();
     
     if (userError || !userData?.user) {
+      console.error("Auth error:", userError);
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -47,12 +49,20 @@ const handler = async (req: Request): Promise<Response> => {
 
     const userId = userData.user.id;
 
+    // Use service role client for admin check to bypass RLS
+    const adminClient = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    );
+
     // Check if user is admin
-    const { data: roleData } = await supabase
+    const { data: roleData, error: roleError } = await adminClient
       .from("user_roles")
       .select("role")
       .eq("user_id", userId)
       .maybeSingle();
+    
+    console.log("Role check:", { userId, roleData, roleError });
 
     if (!roleData || (roleData.role !== "admin" && roleData.role !== "super_admin")) {
       return new Response(JSON.stringify({ error: "Admin access required" }), {
@@ -100,7 +110,7 @@ const handler = async (req: Request): Promise<Response> => {
     await client.close();
 
     // Log the action
-    await supabase.from("audit_logs").insert({
+    await adminClient.from("audit_logs").insert({
       user_id: userId,
       action: "send_email",
       entity_type: "email",
