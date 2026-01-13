@@ -91,18 +91,25 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     const resend = new Resend(resendApiKey);
+    const from = Deno.env.get("RESEND_FROM") ?? "Lovable <onboarding@resend.dev>";
     const recipients = Array.isArray(to) ? to : [to];
     const results: Array<{ email: string; success: boolean; error?: string }> = [];
 
     for (const recipient of recipients) {
       try {
         const emailResponse = await resend.emails.send({
-          from: "Lovable <onboarding@resend.dev>",
+          from,
           to: [recipient],
           subject,
           html,
           text: text || html.replace(/<[^>]*>/g, ""),
         });
+
+        // Resend returns { data, error }. It may NOT throw on error.
+        const anyResponse = emailResponse as any;
+        if (anyResponse?.error) {
+          throw new Error(anyResponse.error.message ?? "Email provider error");
+        }
 
         console.log("Email sent successfully to", recipient, emailResponse);
         results.push({ email: recipient, success: true });
@@ -130,8 +137,10 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    return new Response(JSON.stringify({ success: true, results }), {
-      status: 200,
+    const hasFailures = results.some((r) => !r.success);
+
+    return new Response(JSON.stringify({ success: !hasFailures, results }), {
+      status: hasFailures ? 400 : 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: any) {
