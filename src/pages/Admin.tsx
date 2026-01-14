@@ -9,11 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Users, Activity, Shield, Settings, Database, Mail, Pencil, Send } from "lucide-react";
+import { Loader2, Users, Activity, Shield, Settings, Database, Mail, Pencil, Send, Zap } from "lucide-react";
 import { format } from "date-fns";
 import { SendEmailModal } from "@/components/admin/SendEmailModal";
 import { EditUserModal } from "@/components/admin/EditUserModal";
 import { EmailAuditDetails } from "@/components/admin/EmailAuditDetails";
+import { WorkflowMonitoring } from "@/components/admin/WorkflowMonitoring";
 
 const Admin = () => {
   const { user, loading: authLoading } = useAuth();
@@ -147,6 +148,10 @@ const Admin = () => {
               <TabsTrigger value="config" className="flex items-center gap-2">
                 <Settings className="h-4 w-4" />
                 Configuration
+              </TabsTrigger>
+              <TabsTrigger value="workflows" className="flex items-center gap-2">
+                <Zap className="h-4 w-4" />
+                Workflows
               </TabsTrigger>
             </TabsList>
 
@@ -409,6 +414,11 @@ const Admin = () => {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* Workflows Tab */}
+            <TabsContent value="workflows">
+              <WorkflowMonitoring auditLogs={auditLogs} />
             </TabsContent>
           </Tabs>
         </div>
