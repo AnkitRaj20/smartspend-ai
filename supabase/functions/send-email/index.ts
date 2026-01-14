@@ -93,9 +93,16 @@ const handler = async (req: Request): Promise<Response> => {
     const resend = new Resend(resendApiKey);
     const from = Deno.env.get("RESEND_FROM") ?? "Lovable <onboarding@resend.dev>";
     const recipients = Array.isArray(to) ? to : [to];
-    const results: Array<{ email: string; success: boolean; error?: string }> = [];
+    const results: Array<{
+      email: string;
+      success: boolean;
+      message_id?: string;
+      error?: string;
+      timestamp: string;
+    }> = [];
 
     for (const recipient of recipients) {
+      const timestamp = new Date().toISOString();
       try {
         const emailResponse = await resend.emails.send({
           from,
@@ -111,19 +118,30 @@ const handler = async (req: Request): Promise<Response> => {
           throw new Error(anyResponse.error.message ?? "Email provider error");
         }
 
+        const messageId = anyResponse?.data?.id ?? null;
         console.log("Email sent successfully to", recipient, emailResponse);
-        results.push({ email: recipient, success: true });
+        results.push({
+          email: recipient,
+          success: true,
+          message_id: messageId,
+          timestamp,
+        });
       } catch (e: any) {
         console.error(`Failed to send to ${recipient}:`, e);
         results.push({
           email: recipient,
           success: false,
           error: e?.message ?? "Unknown error",
+          timestamp,
         });
       }
     }
 
-    // Log the action (best-effort)
+    const hasFailures = results.some((r) => !r.success);
+    const successCount = results.filter((r) => r.success).length;
+    const failureCount = results.filter((r) => !r.success).length;
+
+    // Log the action with detailed results (best-effort)
     if (serviceRoleKey) {
       const adminClient = createClient(supabaseUrl, serviceRoleKey, {
         auth: { persistSession: false },
@@ -133,11 +151,18 @@ const handler = async (req: Request): Promise<Response> => {
         user_id: userId,
         action: "send_email",
         entity_type: "email",
-        details: { recipients: recipients.length, subject },
+        details: {
+          subject,
+          from,
+          recipients_count: recipients.length,
+          success_count: successCount,
+          failure_count: failureCount,
+          overall_success: !hasFailures,
+          sent_at: new Date().toISOString(),
+          results,
+        },
       });
     }
-
-    const hasFailures = results.some((r) => !r.success);
 
     return new Response(JSON.stringify({ success: !hasFailures, results }), {
       status: hasFailures ? 400 : 200,

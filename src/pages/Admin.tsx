@@ -13,6 +13,7 @@ import { Loader2, Users, Activity, Shield, Settings, Database, Mail, Pencil, Sen
 import { format } from "date-fns";
 import { SendEmailModal } from "@/components/admin/SendEmailModal";
 import { EditUserModal } from "@/components/admin/EditUserModal";
+import { EmailAuditDetails } from "@/components/admin/EmailAuditDetails";
 
 const Admin = () => {
   const { user, loading: authLoading } = useAuth();
@@ -282,14 +283,24 @@ const Admin = () => {
                               {format(new Date(log.created_at), "MMM d, yyyy HH:mm")}
                             </TableCell>
                             <TableCell>
-                              <Badge variant="outline">{log.action}</Badge>
+                              <Badge variant={log.action === "send_email" ? "default" : "outline"}>
+                                {log.action}
+                              </Badge>
                             </TableCell>
                             <TableCell>{log.entity_type}</TableCell>
                             <TableCell className="font-mono text-xs">
                               {log.entity_id ? log.entity_id.slice(0, 8) + "..." : "—"}
                             </TableCell>
-                            <TableCell className="max-w-xs truncate">
-                              {log.details ? JSON.stringify(log.details) : "—"}
+                            <TableCell className="max-w-md">
+                              {log.action === "send_email" && log.details ? (
+                                <EmailAuditDetails details={log.details as any} />
+                              ) : log.details ? (
+                                <span className="text-muted-foreground text-sm truncate block">
+                                  {JSON.stringify(log.details)}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}
