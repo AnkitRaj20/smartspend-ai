@@ -226,7 +226,7 @@ export function useCreateGroup() {
         .insert({
           name: data.name,
           description: data.description || null,
-          created_by: user.id,
+          // created_by: user.id,
         })
         .select()
         .single();
