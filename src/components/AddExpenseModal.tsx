@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCategories, useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
+import { useCategories, useBankAccounts } from "@/hooks/useExpenses";
+import { useOfflineSyncContext } from "@/contexts/OfflineSyncContext";
 import { toast } from "@/hooks/use-toast";
+import { WifiOff } from "lucide-react";
 
 interface AddExpenseModalProps {
   open: boolean;
@@ -18,10 +20,11 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: categories } = useCategories();
   const { data: accounts } = useBankAccounts();
-  const addExpense = useAddExpense();
+  const { addExpenseOffline, isOnline } = useOfflineSyncContext();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,23 +34,33 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
       return;
     }
 
+    setIsSubmitting(true);
     try {
-      await addExpense.mutateAsync({
+      const result = await addExpenseOffline({
         amount: parseFloat(amount),
-        description: description || undefined,
-        category_id: categoryId || undefined,
-        bank_account_id: accountId || undefined,
+        description: description || null,
+        category_id: categoryId || null,
+        bank_account_id: accountId || null,
         date,
       });
       
-      toast({ title: "Success", description: "Expense added successfully" });
-      onOpenChange(false);
-      setAmount("");
-      setDescription("");
-      setCategoryId("");
-      setAccountId("");
+      if (result.success) {
+        toast({ 
+          title: result.synced ? "Expense added" : "Saved offline", 
+          description: result.synced 
+            ? "Expense added successfully" 
+            : "Expense saved locally. Will sync when online.",
+        });
+        onOpenChange(false);
+        setAmount("");
+        setDescription("");
+        setCategoryId("");
+        setAccountId("");
+      }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -55,7 +68,15 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display">Add Expense</DialogTitle>
+          <DialogTitle className="font-display flex items-center gap-2">
+            Add Expense
+            {!isOnline && (
+              <span className="inline-flex items-center gap-1 text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                <WifiOff className="h-3 w-3" />
+                Offline
+              </span>
+            )}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -126,8 +147,8 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
             />
           </div>
 
-          <Button type="submit" variant="hero" className="w-full" disabled={addExpense.isPending}>
-            {addExpense.isPending ? "Adding..." : "Add Expense"}
+          <Button type="submit" variant="hero" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Adding..." : isOnline ? "Add Expense" : "Save Offline"}
           </Button>
         </form>
       </DialogContent>
