@@ -42,7 +42,7 @@ export function SettleUpModal({
   const [paidToMemberId, setPaidToMemberId] = useState(suggestedToMemberId || "");
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
   const [note, setNote] = useState("");
-  const [recordInPersonal, setRecordInPersonal] = useState(false);
+  const [recordInPersonal, setRecordInPersonal] = useState(true);
 
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);

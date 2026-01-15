@@ -38,6 +38,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, string>>({});
+  const [recordInPersonal, setRecordInPersonal] = useState(true);
 
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);
@@ -69,7 +70,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
   const calculateSplits = (): { memberId: string; amount: number }[] => {
     const totalAmount = parseFloat(amount) || 0;
-    
+
     if (splitType === "equal") {
       const splitAmount = totalAmount / selectedMembers.length;
       return selectedMembers.map((memberId) => ({
@@ -112,6 +113,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       splitType,
       date,
       splits,
+      recordInPersonal,
     });
 
     onOpenChange(false);
@@ -259,6 +261,17 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
                 Total: {totalCustomAmount}% {!isValidSplit() && "(must be 100%)"}
               </p>
             )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="record-personal"
+              checked={recordInPersonal}
+              onCheckedChange={(checked) => setRecordInPersonal(checked as boolean)}
+            />
+            <label htmlFor="record-personal" className="text-sm cursor-pointer">
+              Also record in my personal expenses
+            </label>
           </div>
 
           <div className="flex gap-3 justify-end">
