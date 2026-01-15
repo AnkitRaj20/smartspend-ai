@@ -5,8 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CategoryCombobox } from "@/components/CategoryCombobox";
 import { useAddRecurringExpense } from "@/hooks/useRecurringExpenses";
-import { useCategories, useBankAccounts } from "@/hooks/useExpenses";
+import { useBankAccounts } from "@/hooks/useExpenses";
 import { toast } from "sonner";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
@@ -28,7 +29,6 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
   const [type, setType] = useState<TransactionType>("expense");
 
-  const { data: categories } = useCategories();
   const { data: bankAccounts } = useBankAccounts();
   const addRecurring = useAddRecurringExpense();
 
@@ -173,18 +173,11 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
               {type === "expense" && (
                 <div className="space-y-2">
                   <Label>Category</Label>
-                  <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories?.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <CategoryCombobox 
+                    value={categoryId} 
+                    onValueChange={setCategoryId}
+                    placeholder="Select category"
+                  />
                 </div>
               )}
 

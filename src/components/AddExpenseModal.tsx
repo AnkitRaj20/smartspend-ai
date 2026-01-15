@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCategories, useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
+import { CategoryCombobox } from "@/components/CategoryCombobox";
+import { useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
 import { toast } from "@/hooks/use-toast";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
@@ -20,7 +21,6 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
 
-  const { data: categories } = useCategories();
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
 
@@ -105,18 +105,11 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select value={categoryId} onValueChange={setCategoryId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories?.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CategoryCombobox 
+                value={categoryId} 
+                onValueChange={setCategoryId}
+                placeholder="Select category"
+              />
             </div>
 
             <div className="space-y-2">
