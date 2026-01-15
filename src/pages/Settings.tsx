@@ -11,7 +11,9 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Bell, Palette, Shield, Save, Loader2 } from "lucide-react";
+import { User, Bell, Palette, Shield, Save, Loader2, Workflow } from "lucide-react";
+import { WorkflowPreferencesModal } from "@/components/WorkflowPreferencesModal";
+import { useWorkflowPreferences } from "@/hooks/useWorkflowPreferences";
 
 const Settings = () => {
   const { user } = useAuth();
@@ -149,7 +151,7 @@ const Settings = () => {
           </div>
 
           <Tabs defaultValue="profile" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+            <TabsList className="grid w-full grid-cols-4 lg:w-[500px]">
               <TabsTrigger value="profile" className="flex items-center gap-2">
                 <User className="h-4 w-4" />
                 Profile
@@ -158,9 +160,13 @@ const Settings = () => {
                 <Bell className="h-4 w-4" />
                 Notifications
               </TabsTrigger>
+              <TabsTrigger value="workflows" className="flex items-center gap-2">
+                <Workflow className="h-4 w-4" />
+                Workflows
+              </TabsTrigger>
               <TabsTrigger value="preferences" className="flex items-center gap-2">
                 <Palette className="h-4 w-4" />
-                Preferences
+                Display
               </TabsTrigger>
             </TabsList>
 
@@ -339,6 +345,11 @@ const Settings = () => {
               </Card>
             </TabsContent>
 
+            {/* Workflows Tab */}
+            <TabsContent value="workflows">
+              <WorkflowScheduleSettings />
+            </TabsContent>
+
             {/* Preferences Tab */}
             <TabsContent value="preferences">
               <Card>
@@ -418,5 +429,120 @@ const Settings = () => {
     </AppSidebar>
   );
 };
+
+// Workflow Schedule Settings Component
+function WorkflowScheduleSettings() {
+  const { preferences, isLoading, updatePreferences, isUpdating } = useWorkflowPreferences();
+  const [showModal, setShowModal] = useState(false);
+
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8">
+          <div className="flex items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Workflow className="h-5 w-5 text-primary" />
+            Workflow Schedule Settings
+          </CardTitle>
+          <CardDescription>
+            Configure when you receive automated emails and reports
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Weekly Summary */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-card">
+            <div className="space-y-1">
+              <Label className="text-base font-medium">Weekly Budget Summary</Label>
+              <p className="text-sm text-muted-foreground">
+                {preferences?.weekly_summary_enabled 
+                  ? `Every ${DAYS[preferences.weekly_summary_day]} at ${String(preferences.weekly_summary_hour).padStart(2, "0")}:00 UTC`
+                  : "Disabled"}
+              </p>
+            </div>
+            <Switch
+              checked={preferences?.weekly_summary_enabled ?? true}
+              onCheckedChange={(v) => updatePreferences({ weekly_summary_enabled: v })}
+              disabled={isUpdating}
+            />
+          </div>
+
+          {/* Monthly Report */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-card">
+            <div className="space-y-1">
+              <Label className="text-base font-medium">Monthly Spending Report</Label>
+              <p className="text-sm text-muted-foreground">
+                {preferences?.monthly_report_enabled 
+                  ? `Day ${preferences.monthly_report_day} of each month at ${String(preferences.monthly_report_hour).padStart(2, "0")}:00 UTC`
+                  : "Disabled"}
+              </p>
+            </div>
+            <Switch
+              checked={preferences?.monthly_report_enabled ?? true}
+              onCheckedChange={(v) => updatePreferences({ monthly_report_enabled: v })}
+              disabled={isUpdating}
+            />
+          </div>
+
+          {/* Budget Alerts */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-card">
+            <div className="space-y-1">
+              <Label className="text-base font-medium">Budget Alerts</Label>
+              <p className="text-sm text-muted-foreground">
+                {preferences?.budget_alert_enabled 
+                  ? `Alert when spending exceeds ${preferences.budget_alert_threshold}%`
+                  : "Disabled"}
+              </p>
+            </div>
+            <Switch
+              checked={preferences?.budget_alert_enabled ?? true}
+              onCheckedChange={(v) => updatePreferences({ budget_alert_enabled: v })}
+              disabled={isUpdating}
+            />
+          </div>
+
+          {/* Group Reminders */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-card">
+            <div className="space-y-1">
+              <Label className="text-base font-medium">Group Settlement Reminders</Label>
+              <p className="text-sm text-muted-foreground">
+                {preferences?.group_reminder_enabled 
+                  ? `Every ${DAYS[preferences.group_reminder_day]} at ${String(preferences.group_reminder_hour).padStart(2, "0")}:00 UTC`
+                  : "Disabled"}
+              </p>
+            </div>
+            <Switch
+              checked={preferences?.group_reminder_enabled ?? true}
+              onCheckedChange={(v) => updatePreferences({ group_reminder_enabled: v })}
+              disabled={isUpdating}
+            />
+          </div>
+
+          <Separator />
+
+          <div className="flex justify-end">
+            <Button onClick={() => setShowModal(true)}>
+              Configure Schedules
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <WorkflowPreferencesModal open={showModal} onOpenChange={setShowModal} />
+    </>
+  );
+}
 
 export default Settings;

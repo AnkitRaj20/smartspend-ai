@@ -75,9 +75,22 @@ async function processRecurringExpenses() {
   }
 }
 
-// Weekly on Mondays at 9:00 AM UTC - Send budget summaries
+// Helper to check if user should receive notification based on preferences
+async function getUserPreferences(userId: string) {
+  const { data } = await supabaseAdmin
+    .from("workflow_preferences")
+    .select("*")
+    .eq("user_id", userId)
+    .single();
+  return data;
+}
+
+// Weekly - Send budget summaries (respects user day/time preferences)
 async function sendWeeklyBudgetSummary() {
   console.log("[CRON] Sending weekly budget summaries...");
+  
+  const currentDay = new Date().getUTCDay(); // 0-6 (Sunday-Saturday)
+  const currentHour = new Date().getUTCHours();
   
   try {
     // Get all users with their budget limits and emails
@@ -88,10 +101,34 @@ async function sendWeeklyBudgetSummary() {
     if (usersError) throw usersError;
     
     let sentCount = 0;
-    const results: Array<{ email: string; success: boolean; error?: string }> = [];
+    let skippedCount = 0;
+    const results: Array<{ email: string; success: boolean; skipped?: boolean; reason?: string; error?: string }> = [];
     
     for (const user of users || []) {
       if (!user.email) continue;
+      
+      // Check user preferences
+      const prefs = await getUserPreferences(user.id);
+      
+      // Skip if disabled or not the right day/hour
+      if (prefs) {
+        if (!prefs.weekly_summary_enabled) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "disabled" });
+          skippedCount++;
+          continue;
+        }
+        // Only send if it's the user's preferred day and hour (with 1-hour tolerance)
+        if (prefs.weekly_summary_day !== currentDay) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "wrong_day" });
+          skippedCount++;
+          continue;
+        }
+        if (Math.abs(prefs.weekly_summary_hour - currentHour) > 1) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "wrong_hour" });
+          skippedCount++;
+          continue;
+        }
+      }
       
       // Get user's budget limit
       const { data: budget } = await supabaseAdmin
@@ -142,11 +179,12 @@ async function sendWeeklyBudgetSummary() {
     await logToAudit("cron_weekly_summary", "system", {
       total_users: users?.length || 0,
       emails_sent: sentCount,
+      skipped: skippedCount,
       results,
       executed_at: new Date().toISOString(),
     });
     
-    return { success: true, sent: sentCount };
+    return { success: true, sent: sentCount, skipped: skippedCount };
   } catch (error: unknown) {
     const err = error as Error;
     console.error("[CRON] Error sending weekly summaries:", err);
@@ -158,9 +196,12 @@ async function sendWeeklyBudgetSummary() {
   }
 }
 
-// Monthly on 1st at 9:00 AM UTC - Send monthly spending reports
+// Monthly - Send monthly spending reports (respects user day/hour preferences)
 async function sendMonthlySpendingReport() {
   console.log("[CRON] Sending monthly spending reports...");
+  
+  const currentDay = new Date().getUTCDate(); // 1-31
+  const currentHour = new Date().getUTCHours();
   
   try {
     const { data: users, error: usersError } = await supabaseAdmin
@@ -170,7 +211,8 @@ async function sendMonthlySpendingReport() {
     if (usersError) throw usersError;
     
     let sentCount = 0;
-    const results: Array<{ email: string; success: boolean; error?: string }> = [];
+    let skippedCount = 0;
+    const results: Array<{ email: string; success: boolean; skipped?: boolean; reason?: string; error?: string }> = [];
     
     // Get last month's date range
     const now = new Date();
@@ -179,6 +221,27 @@ async function sendMonthlySpendingReport() {
     
     for (const user of users || []) {
       if (!user.email) continue;
+      
+      // Check user preferences
+      const prefs = await getUserPreferences(user.id);
+      
+      if (prefs) {
+        if (!prefs.monthly_report_enabled) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "disabled" });
+          skippedCount++;
+          continue;
+        }
+        if (prefs.monthly_report_day !== currentDay) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "wrong_day" });
+          skippedCount++;
+          continue;
+        }
+        if (Math.abs(prefs.monthly_report_hour - currentHour) > 1) {
+          results.push({ email: user.email, success: true, skipped: true, reason: "wrong_hour" });
+          skippedCount++;
+          continue;
+        }
+      }
       
       // Get last month's expenses by category
       const { data: expenses } = await supabaseAdmin
@@ -228,11 +291,12 @@ async function sendMonthlySpendingReport() {
       month: lastMonthStart.toLocaleString("default", { month: "long", year: "numeric" }),
       total_users: users?.length || 0,
       emails_sent: sentCount,
+      skipped: skippedCount,
       results,
       executed_at: new Date().toISOString(),
     });
     
-    return { success: true, sent: sentCount };
+    return { success: true, sent: sentCount, skipped: skippedCount };
   } catch (error: unknown) {
     const err = error as Error;
     console.error("[CRON] Error sending monthly reports:", err);
@@ -244,9 +308,12 @@ async function sendMonthlySpendingReport() {
   }
 }
 
-// Weekly on Fridays at 10:00 AM UTC - Send group settlement reminders
+// Weekly - Send group settlement reminders (respects user day/hour preferences)
 async function sendGroupSettlementReminders() {
   console.log("[CRON] Sending group settlement reminders...");
+  
+  const currentDay = new Date().getUTCDay();
+  const currentHour = new Date().getUTCHours();
   
   try {
     // Get all groups with members who have negative balances
@@ -258,7 +325,8 @@ async function sendGroupSettlementReminders() {
     if (groupsError) throw groupsError;
     
     let remindersSent = 0;
-    const results: Array<{ group: string; member: string; success: boolean; error?: string }> = [];
+    let skippedCount = 0;
+    const results: Array<{ group: string; member: string; success: boolean; skipped?: boolean; reason?: string; error?: string }> = [];
     
     for (const group of groups || []) {
       // Get balances for this group
@@ -269,6 +337,28 @@ async function sendGroupSettlementReminders() {
       for (const member of balances || []) {
         // Only send to members with negative balance (they owe money)
         if (member.balance >= 0 || !member.email) continue;
+        
+        // Check user preferences if user is linked
+        if (member.user_id) {
+          const prefs = await getUserPreferences(member.user_id);
+          if (prefs) {
+            if (!prefs.group_reminder_enabled) {
+              results.push({ group: group.name, member: member.email, success: true, skipped: true, reason: "disabled" });
+              skippedCount++;
+              continue;
+            }
+            if (prefs.group_reminder_day !== currentDay) {
+              results.push({ group: group.name, member: member.email, success: true, skipped: true, reason: "wrong_day" });
+              skippedCount++;
+              continue;
+            }
+            if (Math.abs(prefs.group_reminder_hour - currentHour) > 1) {
+              results.push({ group: group.name, member: member.email, success: true, skipped: true, reason: "wrong_hour" });
+              skippedCount++;
+              continue;
+            }
+          }
+        }
         
         const { data: profile } = await supabaseAdmin
           .from("profiles")
@@ -301,11 +391,12 @@ async function sendGroupSettlementReminders() {
     await logToAudit("cron_settlement_reminder", "system", {
       groups_checked: groups?.length || 0,
       reminders_sent: remindersSent,
+      skipped: skippedCount,
       results,
       executed_at: new Date().toISOString(),
     });
     
-    return { success: true, sent: remindersSent };
+    return { success: true, sent: remindersSent, skipped: skippedCount };
   } catch (error: unknown) {
     const err = error as Error;
     console.error("[CRON] Error sending settlement reminders:", err);
@@ -321,13 +412,21 @@ async function sendGroupSettlementReminders() {
 // EVENT-DRIVEN FUNCTIONS
 // ============================================================
 
-// Budget alert when expense pushes spending over 80%
+// Budget alert when expense pushes spending over threshold (respects user preferences)
 async function handleBudgetAlert(event: InngestEvent) {
   console.log("[EVENT] Handling budget alert check...");
   
   const { userId, amount, expenseId } = event.data as { userId: string; amount: number; expenseId: string };
   
   try {
+    // Check user preferences first
+    const prefs = await getUserPreferences(userId);
+    if (prefs && !prefs.budget_alert_enabled) {
+      return { success: true, alerted: false, reason: "alerts_disabled" };
+    }
+    
+    const alertThreshold = prefs?.budget_alert_threshold ?? 80;
+    
     // Get user info
     const { data: profile } = await supabaseAdmin
       .from("profiles")
@@ -359,9 +458,9 @@ async function handleBudgetAlert(event: InngestEvent) {
     const totalSpent = expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
     const percentUsed = (totalSpent / budget.monthly_limit) * 100;
     
-    // Only alert if over 80%
-    if (percentUsed < 80) {
-      return { success: true, alerted: false, percent: percentUsed };
+    // Only alert if over user's threshold
+    if (percentUsed < alertThreshold) {
+      return { success: true, alerted: false, percent: percentUsed, threshold: alertThreshold };
     }
     
     // Send alert email
