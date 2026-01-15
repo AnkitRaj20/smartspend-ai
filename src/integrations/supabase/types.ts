@@ -509,6 +509,60 @@ export type Database = {
         }
         Relationships: []
       }
+      workflow_preferences: {
+        Row: {
+          budget_alert_enabled: boolean
+          budget_alert_threshold: number
+          created_at: string
+          group_reminder_day: number
+          group_reminder_enabled: boolean
+          group_reminder_hour: number
+          id: string
+          monthly_report_day: number
+          monthly_report_enabled: boolean
+          monthly_report_hour: number
+          updated_at: string
+          user_id: string
+          weekly_summary_day: number
+          weekly_summary_enabled: boolean
+          weekly_summary_hour: number
+        }
+        Insert: {
+          budget_alert_enabled?: boolean
+          budget_alert_threshold?: number
+          created_at?: string
+          group_reminder_day?: number
+          group_reminder_enabled?: boolean
+          group_reminder_hour?: number
+          id?: string
+          monthly_report_day?: number
+          monthly_report_enabled?: boolean
+          monthly_report_hour?: number
+          updated_at?: string
+          user_id: string
+          weekly_summary_day?: number
+          weekly_summary_enabled?: boolean
+          weekly_summary_hour?: number
+        }
+        Update: {
+          budget_alert_enabled?: boolean
+          budget_alert_threshold?: number
+          created_at?: string
+          group_reminder_day?: number
+          group_reminder_enabled?: boolean
+          group_reminder_hour?: number
+          id?: string
+          monthly_report_day?: number
+          monthly_report_enabled?: boolean
+          monthly_report_hour?: number
+          updated_at?: string
+          user_id?: string
+          weekly_summary_day?: number
+          weekly_summary_enabled?: boolean
+          weekly_summary_hour?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
