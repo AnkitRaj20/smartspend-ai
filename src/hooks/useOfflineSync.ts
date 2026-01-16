@@ -15,16 +15,25 @@ export interface PendingExpense {
   created_at: string;
 }
 
+export interface FailedExpense {
+  expense: PendingExpense;
+  error: string;
+  failedAt: string;
+  retryCount: number;
+}
+
 const STORAGE_KEY = "pending_expenses";
+const FAILED_STORAGE_KEY = "failed_expenses";
 
 export const useOfflineSync = () => {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [pendingExpenses, setPendingExpenses] = useState<PendingExpense[]>([]);
+  const [failedExpenses, setFailedExpenses] = useState<FailedExpense[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  // Load pending expenses from localStorage
+  // Load pending and failed expenses from localStorage
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -34,12 +43,25 @@ export const useOfflineSync = () => {
         console.error("Failed to parse pending expenses:", e);
       }
     }
+    const failedStored = localStorage.getItem(FAILED_STORAGE_KEY);
+    if (failedStored) {
+      try {
+        setFailedExpenses(JSON.parse(failedStored));
+      } catch (e) {
+        console.error("Failed to parse failed expenses:", e);
+      }
+    }
   }, []);
 
   // Save pending expenses to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(pendingExpenses));
   }, [pendingExpenses]);
+
+  // Save failed expenses to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem(FAILED_STORAGE_KEY, JSON.stringify(failedExpenses));
+  }, [failedExpenses]);
 
   // Online/offline detection
   useEffect(() => {
@@ -128,7 +150,7 @@ export const useOfflineSync = () => {
     if (!user || pendingExpenses.length === 0 || isSyncing) return;
 
     setIsSyncing(true);
-    const failedExpenses: PendingExpense[] = [];
+    const newlyFailed: FailedExpense[] = [];
     let syncedCount = 0;
 
     for (const expense of pendingExpenses) {
@@ -158,27 +180,128 @@ export const useOfflineSync = () => {
         }
 
         syncedCount++;
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to sync expense:", expense.id, error);
-        failedExpenses.push(expense);
+        const errorMessage = error?.message || error?.toString() || "Unknown error occurred";
+        
+        // Check if already in failed list
+        const existingFailed = failedExpenses.find(f => f.expense.id === expense.id);
+        newlyFailed.push({
+          expense,
+          error: errorMessage,
+          failedAt: new Date().toISOString(),
+          retryCount: existingFailed ? existingFailed.retryCount + 1 : 1,
+        });
       }
     }
 
-    setPendingExpenses(failedExpenses);
+    setPendingExpenses([]);
+    setFailedExpenses(prev => {
+      // Merge new failures with existing (update retry counts)
+      const updatedFailed = [...prev];
+      for (const failed of newlyFailed) {
+        const existingIndex = updatedFailed.findIndex(f => f.expense.id === failed.expense.id);
+        if (existingIndex >= 0) {
+          updatedFailed[existingIndex] = failed;
+        } else {
+          updatedFailed.push(failed);
+        }
+      }
+      return updatedFailed;
+    });
     setIsSyncing(false);
 
     if (syncedCount > 0) {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
-      
+    }
+
+    if (syncedCount > 0 || newlyFailed.length > 0) {
       toast({
-        title: "Sync complete",
-        description: `${syncedCount} expense(s) synced successfully${failedExpenses.length > 0 ? `. ${failedExpenses.length} failed.` : ""}`,
+        title: syncedCount > 0 ? "Sync complete" : "Sync failed",
+        description: syncedCount > 0 
+          ? `${syncedCount} expense(s) synced successfully${newlyFailed.length > 0 ? `. ${newlyFailed.length} failed.` : ""}`
+          : `${newlyFailed.length} expense(s) failed to sync. Tap to resolve.`,
+        variant: newlyFailed.length > 0 && syncedCount === 0 ? "destructive" : "default",
       });
     }
 
-    return { synced: syncedCount, failed: failedExpenses.length };
-  }, [user, pendingExpenses, isSyncing, queryClient]);
+    return { synced: syncedCount, failed: newlyFailed.length };
+  }, [user, pendingExpenses, failedExpenses, isSyncing, queryClient]);
+
+  // Retry a specific failed expense
+  const retryFailedExpense = useCallback(async (id: string) => {
+    const failedItem = failedExpenses.find(f => f.expense.id === id);
+    if (!failedItem || !user || isSyncing) return;
+
+    setIsSyncing(true);
+    const { expense } = failedItem;
+
+    try {
+      const { data, error } = await supabase
+        .from("expenses")
+        .insert({
+          amount: expense.amount,
+          description: expense.description,
+          category_id: expense.category_id,
+          bank_account_id: expense.bank_account_id,
+          date: expense.date,
+          user_id: user.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Remove from failed list
+      setFailedExpenses(prev => prev.filter(f => f.expense.id !== id));
+
+      // Trigger budget alert
+      if (data) {
+        sendInngestEvent("expense/created", {
+          userId: user.id,
+          amount: expense.amount,
+          expenseId: data.id,
+        }).catch(console.error);
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
+
+      toast({
+        title: "Expense synced",
+        description: "The expense was successfully saved.",
+      });
+    } catch (error: any) {
+      const errorMessage = error?.message || error?.toString() || "Unknown error occurred";
+      setFailedExpenses(prev => prev.map(f => 
+        f.expense.id === id 
+          ? { ...f, error: errorMessage, failedAt: new Date().toISOString(), retryCount: f.retryCount + 1 }
+          : f
+      ));
+      toast({
+        title: "Sync failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [user, failedExpenses, isSyncing, queryClient]);
+
+  // Update a failed expense before retrying
+  const updateFailedExpense = useCallback((id: string, updatedExpense: PendingExpense) => {
+    setFailedExpenses(prev => prev.map(f => 
+      f.expense.id === id 
+        ? { ...f, expense: updatedExpense }
+        : f
+    ));
+  }, []);
+
+  // Remove a failed expense
+  const removeFailedExpense = useCallback((id: string) => {
+    setFailedExpenses(prev => prev.filter(f => f.expense.id !== id));
+  }, []);
 
   // Remove a pending expense
   const removePendingExpense = useCallback((id: string) => {
@@ -190,14 +313,25 @@ export const useOfflineSync = () => {
     setPendingExpenses([]);
   }, []);
 
+  // Clear all failed expenses
+  const clearFailedExpenses = useCallback(() => {
+    setFailedExpenses([]);
+  }, []);
+
   return {
     isOnline,
     pendingExpenses,
+    failedExpenses,
     pendingCount: pendingExpenses.length,
+    failedCount: failedExpenses.length,
     isSyncing,
     addExpenseOffline,
     syncPendingExpenses,
+    retryFailedExpense,
+    updateFailedExpense,
     removePendingExpense,
+    removeFailedExpense,
     clearPendingExpenses,
+    clearFailedExpenses,
   };
 };

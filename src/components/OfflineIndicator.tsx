@@ -1,4 +1,4 @@
-import { WifiOff, Cloud, CloudOff, RefreshCw, Trash2 } from "lucide-react";
+import { WifiOff, Cloud, CloudOff, RefreshCw, Trash2, AlertTriangle } from "lucide-react";
 import { useOfflineSyncContext } from "@/contexts/OfflineSyncContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,15 +14,22 @@ export const OfflineIndicator = () => {
   const {
     isOnline,
     pendingExpenses,
+    failedExpenses,
     pendingCount,
+    failedCount,
     isSyncing,
     syncPendingExpenses,
     removePendingExpense,
+    removeFailedExpense,
+    retryFailedExpense,
     clearPendingExpenses,
+    clearFailedExpenses,
   } = useOfflineSyncContext();
 
-  // Don't show anything if online and no pending items
-  if (isOnline && pendingCount === 0) return null;
+  const totalCount = pendingCount + failedCount;
+
+  // Don't show anything if online and no pending/failed items
+  if (isOnline && totalCount === 0) return null;
 
   return (
     <Popover>
@@ -30,18 +37,20 @@ export const OfflineIndicator = () => {
         <Button
           variant="ghost"
           size="sm"
-          className={`gap-2 ${!isOnline ? "text-destructive" : "text-warning"}`}
+          className={`gap-2 ${!isOnline ? "text-destructive" : failedCount > 0 ? "text-destructive" : "text-warning"}`}
         >
           {!isOnline ? (
             <WifiOff className="h-4 w-4" />
+          ) : failedCount > 0 ? (
+            <AlertTriangle className="h-4 w-4" />
           ) : pendingCount > 0 ? (
             <CloudOff className="h-4 w-4" />
           ) : (
             <Cloud className="h-4 w-4" />
           )}
-          {pendingCount > 0 && (
-            <Badge variant="secondary" className="h-5 px-1.5 text-xs">
-              {pendingCount}
+          {totalCount > 0 && (
+            <Badge variant={failedCount > 0 ? "destructive" : "secondary"} className="h-5 px-1.5 text-xs">
+              {totalCount}
             </Badge>
           )}
         </Button>
@@ -74,51 +83,122 @@ export const OfflineIndicator = () => {
             )}
           </div>
 
-          {pendingCount > 0 ? (
+          {totalCount > 0 ? (
             <>
-              <div className="text-sm text-muted-foreground">
-                {pendingCount} expense{pendingCount > 1 ? "s" : ""} waiting to sync
-              </div>
-              
-              <ScrollArea className="h-[200px]">
-                <div className="space-y-2">
-                  {pendingExpenses.map((expense) => (
-                    <div
-                      key={expense.id}
-                      className="flex items-center justify-between p-2 rounded-md bg-muted/50"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate">
-                          ${expense.amount.toFixed(2)}
+              {/* Pending Expenses */}
+              {pendingCount > 0 && (
+                <div>
+                  <div className="text-sm text-muted-foreground mb-2">
+                    {pendingCount} expense{pendingCount > 1 ? "s" : ""} waiting to sync
+                  </div>
+                  
+                  <ScrollArea className="max-h-[120px]">
+                    <div className="space-y-2">
+                      {pendingExpenses.map((expense) => (
+                        <div
+                          key={expense.id}
+                          className="flex items-center justify-between p-2 rounded-md bg-muted/50"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm truncate">
+                              ${expense.amount.toFixed(2)}
+                            </div>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {expense.description || "No description"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {format(new Date(expense.created_at), "MMM d, h:mm a")}
+                            </div>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => removePendingExpense(expense.id)}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
                         </div>
-                        <div className="text-xs text-muted-foreground truncate">
-                          {expense.description || "No description"}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {format(new Date(expense.created_at), "MMM d, h:mm a")}
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => removePendingExpense(expense.id)}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                      ))}
                     </div>
-                  ))}
+                  </ScrollArea>
                 </div>
-              </ScrollArea>
+              )}
 
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full text-destructive"
-                onClick={clearPendingExpenses}
-              >
-                Clear All Pending
-              </Button>
+              {/* Failed Expenses */}
+              {failedCount > 0 && (
+                <div>
+                  <div className="text-sm text-destructive mb-2 flex items-center gap-1">
+                    <AlertTriangle className="h-3 w-3" />
+                    {failedCount} expense{failedCount > 1 ? "s" : ""} failed to sync
+                  </div>
+                  
+                  <ScrollArea className="max-h-[120px]">
+                    <div className="space-y-2">
+                      {failedExpenses.map(({ expense, error, retryCount }) => (
+                        <div
+                          key={expense.id}
+                          className="flex items-center justify-between p-2 rounded-md bg-destructive/10 border border-destructive/20"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm truncate">
+                              ${expense.amount.toFixed(2)}
+                            </div>
+                            <div className="text-xs text-destructive truncate">
+                              {error}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              Retries: {retryCount}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-primary"
+                              onClick={() => retryFailedExpense(expense.id)}
+                              disabled={isSyncing}
+                            >
+                              <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                              onClick={() => removeFailedExpense(expense.id)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                {pendingCount > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-destructive"
+                    onClick={clearPendingExpenses}
+                  >
+                    Clear Pending
+                  </Button>
+                )}
+                {failedCount > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-destructive"
+                    onClick={clearFailedExpenses}
+                  >
+                    Clear Failed
+                  </Button>
+                )}
+              </div>
             </>
           ) : (
             <div className="text-sm text-muted-foreground">
