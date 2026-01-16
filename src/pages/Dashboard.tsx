@@ -30,6 +30,7 @@ import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { PendingExpensesCard } from "@/components/PendingExpensesCard";
+import { NotificationBell } from "@/components/notifications";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -155,9 +156,7 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon-sm">
-              <Bell className="w-4 h-4" />
-            </Button>
+            <NotificationBell />
             <Button variant="hero" className="gap-2" onClick={() => setAddExpenseOpen(true)}>
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Expense</span>
