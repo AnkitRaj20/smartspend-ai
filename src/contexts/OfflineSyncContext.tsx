@@ -1,10 +1,12 @@
 import React, { createContext, useContext, ReactNode } from "react";
-import { useOfflineSync, PendingExpense } from "@/hooks/useOfflineSync";
+import { useOfflineSync, PendingExpense, FailedExpense } from "@/hooks/useOfflineSync";
 
 interface OfflineSyncContextType {
   isOnline: boolean;
   pendingExpenses: PendingExpense[];
+  failedExpenses: FailedExpense[];
   pendingCount: number;
+  failedCount: number;
   isSyncing: boolean;
   addExpenseOffline: (expense: Omit<PendingExpense, "id" | "created_at">) => Promise<{
     success: boolean;
@@ -13,8 +15,12 @@ interface OfflineSyncContextType {
     pending?: PendingExpense;
   }>;
   syncPendingExpenses: () => Promise<{ synced: number; failed: number } | undefined>;
+  retryFailedExpense: (id: string) => Promise<void>;
+  updateFailedExpense: (id: string, updatedExpense: PendingExpense) => void;
   removePendingExpense: (id: string) => void;
+  removeFailedExpense: (id: string) => void;
   clearPendingExpenses: () => void;
+  clearFailedExpenses: () => void;
 }
 
 const OfflineSyncContext = createContext<OfflineSyncContextType | undefined>(undefined);

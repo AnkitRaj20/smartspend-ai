@@ -29,6 +29,7 @@ import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { PendingExpensesCard } from "@/components/PendingExpensesCard";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -194,6 +195,9 @@ const Dashboard = () => {
             </Card>
           ))}
         </div>
+
+        {/* Pending Expenses (Offline Sync) */}
+        <PendingExpensesCard />
 
         {/* Budget Progress */}
         <Card>
