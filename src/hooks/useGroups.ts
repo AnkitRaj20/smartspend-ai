@@ -367,6 +367,7 @@ export function useAddGroupExpense() {
       splitType: SplitType;
       date: string;
       splits: { memberId: string; amount: number }[];
+      recordInPersonal?: boolean;
     }) => {
       if (!user) throw new Error("Not authenticated");
 
@@ -400,11 +401,40 @@ export function useAddGroupExpense() {
 
       if (splitsError) throw splitsError;
 
+      // Create personal expense if requested and user paid for it
+      if (data.recordInPersonal) {
+         const description = `${data.description} - (Group expense)`;
+        // Find the member who paid to check if it's the current user
+        const paidByMember = await supabase
+          .from("group_members")
+          .select("user_id")
+          .eq("id", data.paidByMemberId)
+          .maybeSingle();
+
+        // Only create personal expense if the current user paid for it
+        if (paidByMember?.data?.user_id === user.id) {
+          const { error: expenseError } = await supabase.from("expenses").insert({
+            user_id: user.id,
+            amount: data.amount,
+            description: description,
+            date: data.date,
+          });
+
+          if (expenseError) {
+            console.error("Failed to create personal expense:", expenseError);
+            // Don't throw - group expense was recorded, just log the error
+          }
+        }
+      }
+
       return expense;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-expenses", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
+      if (variables.recordInPersonal) {
+        queryClient.invalidateQueries({ queryKey: ["expenses"] });
+      }
       toast.success("Expense added!");
     },
     onError: (error) => {
