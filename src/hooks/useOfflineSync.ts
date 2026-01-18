@@ -68,9 +68,9 @@ export const useOfflineSync = () => {
     const handleOnline = () => {
       setIsOnline(true);
       toast({
-        title: "Back online",
+        title: "🌐 Back online",
         description: pendingExpenses.length > 0 
-          ? `Syncing ${pendingExpenses.length} pending expense(s)...`
+          ? `Starting sync of ${pendingExpenses.length} pending expense${pendingExpenses.length > 1 ? "s" : ""}...`
           : "You're connected to the internet",
       });
     };
@@ -217,13 +217,29 @@ export const useOfflineSync = () => {
     }
 
     if (syncedCount > 0 || newlyFailed.length > 0) {
-      toast({
-        title: syncedCount > 0 ? "Sync complete" : "Sync failed",
-        description: syncedCount > 0 
-          ? `${syncedCount} expense(s) synced successfully${newlyFailed.length > 0 ? `. ${newlyFailed.length} failed.` : ""}`
-          : `${newlyFailed.length} expense(s) failed to sync. Tap to resolve.`,
-        variant: newlyFailed.length > 0 && syncedCount === 0 ? "destructive" : "default",
-      });
+      // Show appropriate notification based on sync results
+      if (syncedCount > 0 && newlyFailed.length === 0) {
+        // All synced successfully - celebratory message
+        toast({
+          title: "✓ All synced!",
+          description: `Successfully synced ${syncedCount} expense${syncedCount > 1 ? "s" : ""}. Your data is up to date.`,
+          variant: "default",
+        });
+      } else if (syncedCount > 0 && newlyFailed.length > 0) {
+        // Partial success
+        toast({
+          title: "Partially synced",
+          description: `${syncedCount} expense${syncedCount > 1 ? "s" : ""} synced. ${newlyFailed.length} failed - check the sync indicator for details.`,
+          variant: "default",
+        });
+      } else {
+        // All failed
+        toast({
+          title: "Sync failed",
+          description: `${newlyFailed.length} expense${newlyFailed.length > 1 ? "s" : ""} failed to sync. Check the sync indicator to retry.`,
+          variant: "destructive",
+        });
+      }
     }
 
     return { synced: syncedCount, failed: newlyFailed.length };

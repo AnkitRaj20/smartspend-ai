@@ -49,7 +49,10 @@ export const OfflineIndicator = () => {
             <Cloud className="h-4 w-4" />
           )}
           {totalCount > 0 && (
-            <Badge variant={failedCount > 0 ? "destructive" : "secondary"} className="h-5 px-1.5 text-xs">
+            <Badge
+              variant={failedCount > 0 ? "destructive" : "secondary"}
+              className="h-5 px-1.5 text-xs font-semibold animate-in fade-in zoom-in duration-200"
+            >
               {totalCount}
             </Badge>
           )}
@@ -62,7 +65,7 @@ export const OfflineIndicator = () => {
               {!isOnline ? (
                 <>
                   <WifiOff className="h-4 w-4 text-destructive" />
-                  <span className="font-medium text-destructive">Offline</span>
+                  <span className="font-medium text-destructive">Offline Mode</span>
                 </>
               ) : (
                 <>
@@ -76,6 +79,7 @@ export const OfflineIndicator = () => {
                 size="sm"
                 onClick={() => syncPendingExpenses()}
                 disabled={isSyncing}
+                className="h-7"
               >
                 <RefreshCw className={`h-3 w-3 mr-1 ${isSyncing ? "animate-spin" : ""}`} />
                 {isSyncing ? "Syncing..." : "Sync Now"}
@@ -88,10 +92,10 @@ export const OfflineIndicator = () => {
               {/* Pending Expenses */}
               {pendingCount > 0 && (
                 <div>
-                  <div className="text-sm text-muted-foreground mb-2">
+                  <div className="text-sm font-medium text-muted-foreground mb-2">
                     {pendingCount} expense{pendingCount > 1 ? "s" : ""} waiting to sync
                   </div>
-                  
+
                   <ScrollArea className="max-h-[120px]">
                     <div className="space-y-2">
                       {pendingExpenses.map((expense) => (
@@ -101,7 +105,7 @@ export const OfflineIndicator = () => {
                         >
                           <div className="flex-1 min-w-0">
                             <div className="font-medium text-sm truncate">
-                              ${expense.amount.toFixed(2)}
+                              ₹{expense.amount.toFixed(2)}
                             </div>
                             <div className="text-xs text-muted-foreground truncate">
                               {expense.description || "No description"}
@@ -132,7 +136,7 @@ export const OfflineIndicator = () => {
                     <AlertTriangle className="h-3 w-3" />
                     {failedCount} expense{failedCount > 1 ? "s" : ""} failed to sync
                   </div>
-                  
+
                   <ScrollArea className="max-h-[120px]">
                     <div className="space-y-2">
                       {failedExpenses.map(({ expense, error, retryCount }) => (

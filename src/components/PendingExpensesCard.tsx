@@ -82,7 +82,7 @@ export const PendingExpensesCard = () => {
                     </div>
                     <div>
                       <p className="font-medium text-foreground text-sm">
-                        ${expense.amount.toFixed(2)}
+                        ₹{expense.amount.toFixed(2)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {expense.description || "No description"} • {new Date(expense.created_at).toLocaleString()}
@@ -120,7 +120,7 @@ export const PendingExpensesCard = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="font-medium text-foreground text-sm">
-                        ${expense.amount.toFixed(2)}
+                        ₹{expense.amount.toFixed(2)}
                       </p>
                       <p className="text-xs text-muted-foreground truncate">
                         {expense.description || "No description"}
