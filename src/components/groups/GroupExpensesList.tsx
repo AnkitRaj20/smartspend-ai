@@ -161,7 +161,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-foreground">
-                          ${Number(expense.amount).toFixed(2)}
+                          ₹{Number(expense.amount).toFixed(2)}
                         </span>
                         {isCreator && (
                           <div className="flex items-center gap-1">
@@ -240,7 +240,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-green-600">
-                          ${Number(settlement.amount).toFixed(2)}
+                          ₹{Number(settlement.amount).toFixed(2)}
                         </span>
                         {canUndo && (
                           <AlertDialog>

@@ -18,6 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberDisplayName } from "@/hooks/useGroups";
 import { useAuth } from "@/contexts/AuthContext";
+import { VALIDATION_LIMITS } from "@/lib/validation";
 
 interface AddGroupExpenseModalProps {
   open: boolean;
@@ -37,6 +38,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, string>>({});
+  const [recordInPersonal, setRecordInPersonal] = useState(true);
 
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);
@@ -68,7 +70,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
   const calculateSplits = (): { memberId: string; amount: number }[] => {
     const totalAmount = parseFloat(amount) || 0;
-    
+
     if (splitType === "equal") {
       const splitAmount = totalAmount / selectedMembers.length;
       return selectedMembers.map((memberId) => ({
@@ -111,6 +113,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       splitType,
       date,
       splits,
+      recordInPersonal,
     });
 
     onOpenChange(false);
@@ -145,6 +148,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
               placeholder="Dinner, Cab fare, etc."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
               required
             />
           </div>
@@ -155,6 +159,8 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
               <Input
                 id="expense-amount"
                 type="number"
+                min="0.01"
+                max="99999999.99"
                 step="0.01"
                 placeholder="0.00"
                 value={amount}
@@ -241,12 +247,12 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
             </div>
             {splitType === "equal" && amount && selectedMembers.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Each person pays: ${(parseFloat(amount) / selectedMembers.length).toFixed(2)}
+                Each person pays: ₹{(parseFloat(amount) / selectedMembers.length).toFixed(2)}
               </p>
             )}
             {splitType === "unequal" && (
               <p className={`text-xs ${isValidSplit() ? "text-muted-foreground" : "text-destructive"}`}>
-                Total: ${totalCustomAmount.toFixed(2)} / ${parseFloat(amount || "0").toFixed(2)}
+                Total: ₹{totalCustomAmount.toFixed(2)} / ₹{parseFloat(amount || "0").toFixed(2)}
                 {!isValidSplit() && " (must match)"}
               </p>
             )}
@@ -255,6 +261,17 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
                 Total: {totalCustomAmount}% {!isValidSplit() && "(must be 100%)"}
               </p>
             )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="record-personal"
+              checked={recordInPersonal}
+              onCheckedChange={(checked) => setRecordInPersonal(checked as boolean)}
+            />
+            <label htmlFor="record-personal" className="text-sm cursor-pointer">
+              Also record in my personal expenses
+            </label>
           </div>
 
           <div className="flex gap-3 justify-end">

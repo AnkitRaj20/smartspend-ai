@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useRecordSettlement, useGroupMembers, getMemberDisplayName } from "@/hooks/useGroups";
 import { useAuth } from "@/contexts/AuthContext";
+import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface SettleUpModalProps {
   open: boolean;
@@ -41,7 +42,7 @@ export function SettleUpModal({
   const [paidToMemberId, setPaidToMemberId] = useState(suggestedToMemberId || "");
   const [amount, setAmount] = useState(suggestedAmount?.toString() || "");
   const [note, setNote] = useState("");
-  const [recordInPersonal, setRecordInPersonal] = useState(false);
+  const [recordInPersonal, setRecordInPersonal] = useState(true);
 
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);
@@ -55,6 +56,22 @@ export function SettleUpModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!paidToMemberId || !amount || !currentUserMember) return;
+
+    // Validate amount
+    const amountValidation = validateAmount(amount);
+    if (!amountValidation.valid) {
+      alert(amountValidation.error);
+      return;
+    }
+
+    // Validate note length
+    if (note.trim()) {
+      const noteValidation = validateTextLength(note.trim(), VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH, "Note");
+      if (!noteValidation.valid) {
+        alert(noteValidation.error);
+        return;
+      }
+    }
 
     const paidToMember = members.find((m) => m.id === paidToMemberId);
 
@@ -101,12 +118,16 @@ export function SettleUpModal({
             <Input
               id="settle-amount"
               type="number"
+              min="0.01"
+              max="99999999.99"
               step="0.01"
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) => alert(msg))}
               required
             />
+            <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_AMOUNT.toLocaleString('en-IN')}</p>
           </div>
 
           <div className="space-y-2">
@@ -116,7 +137,9 @@ export function SettleUpModal({
               placeholder="e.g., Cash payment, UPI"
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
             />
+            <p className="text-xs text-muted-foreground">{note.length}/{VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH} characters</p>
           </div>
 
           <div className="flex items-center gap-2">

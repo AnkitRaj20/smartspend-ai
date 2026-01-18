@@ -102,7 +102,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
               <TrendingUp className="w-4 h-4" />
               <span className="text-xs">Total Spent</span>
             </div>
-            <p className="text-xl font-bold">${totalExpenses.toFixed(2)}</p>
+            <p className="text-xl font-bold">₹{totalExpenses.toFixed(2)}</p>
           </CardContent>
         </Card>
         <Card>
@@ -129,7 +129,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
               <BarChart3 className="w-4 h-4" />
               <span className="text-xs">Settled</span>
             </div>
-            <p className="text-xl font-bold">${totalSettlements.toFixed(2)}</p>
+            <p className="text-xl font-bold">₹{totalSettlements.toFixed(2)}</p>
           </CardContent>
         </Card>
       </div>
@@ -160,7 +160,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
                   ))}
                 </Pie>
                 <Tooltip 
-                  formatter={(value: number) => [`$${value.toFixed(2)}`, "Amount"]}
+                  formatter={(value: number) => [`₹${value.toFixed(2)}`, "Amount"]}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -176,8 +176,8 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={monthlyTrend}>
                 <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
-                <Tooltip formatter={(value: number) => [`$${value.toFixed(2)}`, "Total"]} />
+                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `\u20b9${v}`} />
+                <Tooltip formatter={(value: number) => [`₹${value.toFixed(2)}`, "Total"]} />
                 <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -198,7 +198,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
                 className="flex items-center justify-between p-2 rounded-lg bg-secondary/50"
               >
                 <span className="text-sm truncate flex-1">{expense.description}</span>
-                <span className="font-bold ml-2">${expense.amount.toFixed(2)}</span>
+                <span className="font-bold ml-2">₹{expense.amount.toFixed(2)}</span>
               </div>
             ))}
           </div>

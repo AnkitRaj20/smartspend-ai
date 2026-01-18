@@ -5,10 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CategoryCombobox } from "@/components/CategoryCombobox";
 import { useAddRecurringExpense } from "@/hooks/useRecurringExpenses";
-import { useCategories, useBankAccounts } from "@/hooks/useExpenses";
+import { useBankAccounts } from "@/hooks/useExpenses";
 import { toast } from "sonner";
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface AddRecurringExpenseModalProps {
   open: boolean;
@@ -27,15 +29,26 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
   const [type, setType] = useState<TransactionType>("expense");
 
-  const { data: categories } = useCategories();
   const { data: bankAccounts } = useBankAccounts();
   const addRecurring = useAddRecurringExpense();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || parseFloat(amount) <= 0) {
-      toast.error("Please enter a valid amount");
+    
+    // Validate amount
+    const amountValidation = validateAmount(amount);
+    if (!amountValidation.valid) {
+      toast.error(amountValidation.error);
       return;
+    }
+
+    // Validate description length
+    if (description) {
+      const descValidation = validateTextLength(description, VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH, "Description");
+      if (!descValidation.valid) {
+        toast.error(descValidation.error);
+        return;
+      }
     }
 
     try {
@@ -100,12 +113,16 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
                 <Input
                   id="amount"
                   type="number"
+                  min="0.01"
+                  max="99999999.99"
                   step="0.01"
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
+                  onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) => toast.error(msg))}
                   required
                 />
+                <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_AMOUNT.toLocaleString('en-IN')}</p>
               </div>
 
               <div className="space-y-2">
@@ -115,7 +132,9 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
                   placeholder={type === "expense" ? "e.g., Netflix subscription" : "e.g., Monthly salary"}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                  maxLength={VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH}
                 />
+                <p className="text-xs text-muted-foreground">{description.length}/{VALIDATION_LIMITS.MAX_DESCRIPTION_LENGTH} characters</p>
               </div>
 
               <div className="space-y-2">
@@ -154,18 +173,11 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
               {type === "expense" && (
                 <div className="space-y-2">
                   <Label>Category</Label>
-                  <Select value={categoryId} onValueChange={setCategoryId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories?.map((cat) => (
-                        <SelectItem key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <CategoryCombobox 
+                    value={categoryId} 
+                    onValueChange={setCategoryId}
+                    placeholder="Select category"
+                  />
                 </div>
               )}
 

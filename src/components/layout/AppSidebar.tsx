@@ -10,17 +10,29 @@ import {
   Menu,
   X,
   Shield,
+  BarChart3,
+  Repeat,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/useAdmin";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 
+// const navItems = [
+//   { icon: Home, label: "Dashboard", href: "/dashboard" },
+//   { icon: CreditCard, label: "Transactions", href: "/transactions" },
+//   { icon: Users, label: "Groups", href: "/groups" },
+// ];
+
 const navItems = [
   { icon: Home, label: "Dashboard", href: "/dashboard" },
   { icon: CreditCard, label: "Transactions", href: "/transactions" },
   { icon: Users, label: "Groups", href: "/groups" },
+  // { icon: BarChart3, label: "Analytics", href: "/dashboard" },
+  { icon: Repeat, label: "Recurring", href: "/recurring" },
+  // { icon: TrendingUp, label: "Investments", href: "/dashboard" },
+  // { icon: Target, label: "Budgets", href: "/dashboard" },
+  // { icon: Bell, label: "Alerts", href: "/dashboard" },
 ];
-
 interface AppSidebarProps {
   children: React.ReactNode;
 }
@@ -41,6 +53,9 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
     if (href === "/groups") {
       return location.pathname.startsWith("/groups");
     }
+    if (href === "/recurring") {
+      return location.pathname === "/recurring";
+    }
     return location.pathname === href;
   };
 
@@ -48,19 +63,19 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
     <div className="min-h-screen bg-background flex w-full">
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform duration-200 lg:translate-x-0 lg:static ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform duration-200 overflow-hidden ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col h-screen">
           {/* Logo */}
-          <div className="flex items-center justify-between p-4 border-b border-border">
+          <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
             <Link to="/" className="flex items-center gap-2">
               <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center shadow-soft">
                 <Wallet className="w-5 h-5 text-primary-foreground" />
               </div>
               <span className="font-display font-bold text-xl text-foreground">
-                Spend<span className="text-gradient">Wise</span>
+                Fino<span className="text-gradient">Ryx</span>
               </span>
             </Link>
             <button
@@ -72,7 +87,7 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-4 space-y-1">
+          <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
             {navItems.map((item) => (
               <Link
                 key={item.label}
@@ -105,6 +120,7 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
                 Admin
               </Link>
             )}
+          {/* <div className="p-4 border-t border-border space-y-1 flex-shrink-0"> */}
             <Link
               to="/settings"
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
@@ -125,10 +141,11 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
             </button>
           </div>
         </div>
+        {/* </div> */}
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 lg:ml-64">
         {/* Mobile header with menu button */}
         <header className="sticky top-0 z-40 glass border-b border-border lg:hidden">
           <div className="flex items-center justify-between p-4">
@@ -143,9 +160,9 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
         </header>
 
         {/* Desktop offline indicator */}
-        <div className="hidden lg:flex justify-end p-2 border-b border-border">
+        {/* <div className="hidden lg:flex justify-end p-2 border-b border-border">
           <OfflineIndicator />
-        </div>
+        </div> */}
 
         {children}
       </div>

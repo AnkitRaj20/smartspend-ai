@@ -7,6 +7,7 @@ import { useBankAccounts } from "@/hooks/useExpenses";
 import { useAddBankAccount, useUpdateBankAccount, useDeleteBankAccount } from "@/hooks/useBankAccounts";
 import { toast } from "@/hooks/use-toast";
 import { Plus, Trash2, Edit2, Check, X } from "lucide-react";
+import { validateBalance, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface ManageAccountsModalProps {
   open: boolean;
@@ -23,11 +24,28 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
   const [newBalance, setNewBalance] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editBalance, setEditBalance] = useState("");
 
   const handleAdd = async () => {
     if (!newName.trim()) {
       toast({ title: "Error", description: "Please enter an account name", variant: "destructive" });
       return;
+    }
+
+    // Validate name length
+    const nameValidation = validateTextLength(newName.trim(), VALIDATION_LIMITS.MAX_NAME_LENGTH, "Account name");
+    if (!nameValidation.valid) {
+      toast({ title: "Validation Error", description: nameValidation.error, variant: "destructive" });
+      return;
+    }
+
+    // Validate balance
+    if (newBalance) {
+      const balanceValidation = validateBalance(newBalance);
+      if (!balanceValidation.valid) {
+        toast({ title: "Validation Error", description: balanceValidation.error, variant: "destructive" });
+        return;
+      }
     }
 
     try {
@@ -46,8 +64,26 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
   const handleUpdate = async (id: string) => {
     if (!editName.trim()) return;
 
+    // Validate name length
+    const nameValidation = validateTextLength(editName.trim(), VALIDATION_LIMITS.MAX_NAME_LENGTH, "Account name");
+    if (!nameValidation.valid) {
+      toast({ title: "Validation Error", description: nameValidation.error, variant: "destructive" });
+      return;
+    }
+
+    // Validate balance
+    const balanceValidation = validateBalance(editBalance);
+    if (!balanceValidation.valid) {
+      toast({ title: "Validation Error", description: balanceValidation.error, variant: "destructive" });
+      return;
+    }
+
     try {
-      await updateAccount.mutateAsync({ id, name: editName.trim() });
+      await updateAccount.mutateAsync({ 
+        id, 
+        name: editName.trim(),
+        current_balance: parseFloat(editBalance) || 0
+      });
       toast({ title: "Success", description: "Account updated" });
       setEditingId(null);
     } catch (error: any) {
@@ -64,9 +100,10 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
     }
   };
 
-  const startEdit = (id: string, name: string) => {
+  const startEdit = (id: string, name: string, balance: number) => {
     setEditingId(id);
     setEditName(name);
+    setEditBalance(balance.toString());
   };
 
   return (
@@ -85,19 +122,27 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                 placeholder="Account name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
+                maxLength={VALIDATION_LIMITS.MAX_NAME_LENGTH}
                 className="flex-1"
               />
               <Input
                 placeholder="Balance"
                 type="number"
+                min="-999999999.99"
+                max="999999999.99"
+                step="0.01"
                 value={newBalance}
                 onChange={(e) => setNewBalance(e.target.value)}
+                onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_BALANCE, (msg) => 
+                  toast({ title: "Invalid Input", description: msg, variant: "destructive" })
+                )}
                 className="w-28"
               />
               <Button size="icon" onClick={handleAdd} disabled={addAccount.isPending}>
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground">Balance range: ₹{VALIDATION_LIMITS.MIN_BALANCE.toLocaleString('en-IN')} to ₹{VALIDATION_LIMITS.MAX_BALANCE.toLocaleString('en-IN')}</p>
           </div>
 
           {/* Existing accounts */}
@@ -114,9 +159,24 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                   {editingId === acc.id ? (
                     <div className="flex items-center gap-2 flex-1">
                       <Input
+                        placeholder="Account name"
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
+                        maxLength={VALIDATION_LIMITS.MAX_NAME_LENGTH}
                         className="flex-1"
+                      />
+                      <Input
+                        placeholder="Balance"
+                        type="number"
+                        min="-999999999.99"
+                        max="999999999.99"
+                        step="0.01"
+                        value={editBalance}
+                        onChange={(e) => setEditBalance(e.target.value)}
+                        onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_BALANCE, (msg) => 
+                          toast({ title: "Invalid Input", description: msg, variant: "destructive" })
+                        )}
+                        className="w-28"
                       />
                       <Button size="icon" variant="ghost" onClick={() => handleUpdate(acc.id)}>
                         <Check className="w-4 h-4" />
@@ -130,14 +190,14 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                       <div>
                         <p className="font-medium text-foreground">{acc.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Balance: ${Number(acc.current_balance || 0).toFixed(2)}
+                          Balance: \u20b9{Number(acc.current_balance || 0).toFixed(2)}
                         </p>
                       </div>
                       <div className="flex gap-1">
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => startEdit(acc.id, acc.name)}
+                          onClick={() => startEdit(acc.id, acc.name, Number(acc.current_balance || 0))}
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>

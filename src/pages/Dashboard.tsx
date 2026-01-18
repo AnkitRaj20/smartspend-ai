@@ -98,21 +98,21 @@ const Dashboard = () => {
   const stats = [
     {
       label: "This Month",
-      value: `$${monthlySpent.toFixed(2)}`,
+      value: `₹${monthlySpent.toFixed(2)}`,
       change: "-",
       positive: true,
       icon: TrendingDown,
     },
     {
       label: "Budget Left",
-      value: `$${budgetLeft.toFixed(2)}`,
+      value: `₹${budgetLeft.toFixed(2)}`,
       change: `${(100 - budgetPercent).toFixed(0)}%`,
       positive: budgetLeft > 0,
       icon: Target,
     },
     {
       label: "Total Balance",
-      value: `$${totalBalance.toFixed(2)}`,
+      value: `₹${totalBalance.toFixed(2)}`,
       change: "-",
       positive: true,
       icon: TrendingUp,
@@ -209,7 +209,7 @@ const Dashboard = () => {
           <CardContent>
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm text-muted-foreground">
-                ${monthlySpent.toFixed(2)} of ${monthlyLimit.toFixed(2)} spent
+                ₹{monthlySpent.toFixed(2)} of ₹{monthlyLimit.toFixed(2)} spent
               </span>
               <span className="text-sm font-medium text-foreground">{budgetPercent.toFixed(0)}%</span>
             </div>
@@ -223,7 +223,7 @@ const Dashboard = () => {
             </div>
             <p className="text-xs text-muted-foreground mt-2">
               {budgetLeft > 0
-                ? `$${budgetLeft.toFixed(2)} remaining this month.`
+                ? `₹${budgetLeft.toFixed(2)} remaining this month.`
                 : "You've exceeded your budget!"}
             </p>
           </CardContent>
@@ -243,7 +243,7 @@ const Dashboard = () => {
                 <div key={acc.id} className="p-3 rounded-xl bg-secondary/50">
                   <p className="text-sm font-medium text-foreground">{acc.name}</p>
                   <p className="text-lg font-bold text-foreground">
-                    ${Number(acc.current_balance || 0).toFixed(2)}
+                    ₹{Number(acc.current_balance || 0).toFixed(2)}
                   </p>
                 </div>
               ))}
@@ -296,7 +296,7 @@ const Dashboard = () => {
                       </div>
                     </div>
                     <span className="font-semibold text-foreground">
-                      ${Math.abs(tx.amount).toFixed(2)}
+                      ₹{Math.abs(tx.amount).toFixed(2)}
                     </span>
                   </div>
                 ))

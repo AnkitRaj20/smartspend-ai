@@ -102,6 +102,36 @@ export const useCategories = () => {
   });
 };
 
+export const useAddCategory = () => {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: async (category: {
+      name: string;
+      icon?: string;
+      color?: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("categories")
+        .insert({
+          user_id: user!.id,
+          name: category.name,
+          icon: category.icon || 'folder',
+          color: category.color || '#10b981',
+          is_default: false,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+    },
+  });
+};
+
 export const useBankAccounts = () => {
   const { user } = useAuth();
 

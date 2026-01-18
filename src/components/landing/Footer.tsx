@@ -13,7 +13,7 @@ const Footer = () => {
                 <Wallet className="w-5 h-5 text-primary-foreground" />
               </div>
               <span className="font-display font-bold text-xl text-foreground">
-                Spend<span className="text-gradient">Wise</span>
+                Fino<span className="text-gradient">Ryx</span>
               </span>
             </Link>
             <p className="text-sm text-muted-foreground">
@@ -91,7 +91,7 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} SpendWise. All rights reserved.
+            © {new Date().getFullYear()} Finoryx. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
