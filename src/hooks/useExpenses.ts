@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { expensesService, categoriesService, bankAccountsService, budgetService } from "@/services/dataService";
 import { useAuth } from "@/contexts/AuthContext";
 
 export interface Expense {
@@ -21,13 +21,7 @@ export const useExpenses = () => {
   return useQuery({
     queryKey: ["expenses", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("expenses")
-        .select(`*, categories(name, icon, color), bank_accounts(name)`)
-        .eq("user_id", user!.id)
-        .order("date", { ascending: false });
-      if (error) throw error;
-      return data as Expense[];
+      return await expensesService.getExpenses();
     },
     enabled: !!user,
   });
@@ -40,19 +34,7 @@ export const useCurrentMonthExpenses = () => {
   return useQuery({
     queryKey: ["expenses_current_month", user?.id],
     queryFn: async () => {
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      
-      const { data, error } = await supabase
-        .from("expenses")
-        .select(`*, categories(name, icon, color), bank_accounts(name)`)
-        .eq("user_id", user!.id)
-        .gte("date", startOfMonth.toISOString().split('T')[0])
-        .lte("date", endOfMonth.toISOString().split('T')[0])
-        .order("date", { ascending: false });
-      if (error) throw error;
-      return data as Expense[];
+      return await expensesService.getCurrentMonthExpenses();
     },
     enabled: !!user,
   });
@@ -70,13 +52,7 @@ export const useAddExpense = () => {
       bank_account_id?: string;
       date?: string;
     }) => {
-      const { data, error } = await supabase
-        .from("expenses")
-        .insert({ ...expense, user_id: user!.id })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await expensesService.createExpense(expense);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
@@ -91,12 +67,7 @@ export const useCategories = () => {
   return useQuery({
     queryKey: ["categories", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("*")
-        .eq("user_id", user!.id);
-      if (error) throw error;
-      return data;
+      return await categoriesService.getCategories();
     },
     enabled: !!user,
   });
@@ -112,19 +83,7 @@ export const useAddCategory = () => {
       icon?: string;
       color?: string;
     }) => {
-      const { data, error } = await supabase
-        .from("categories")
-        .insert({
-          user_id: user!.id,
-          name: category.name,
-          icon: category.icon || 'folder',
-          color: category.color || '#10b981',
-          is_default: false,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await categoriesService.createCategory(category);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
@@ -138,12 +97,7 @@ export const useBankAccounts = () => {
   return useQuery({
     queryKey: ["bank_accounts", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .select("*")
-        .eq("user_id", user!.id);
-      if (error) throw error;
-      return data;
+      return await bankAccountsService.getBankAccounts();
     },
     enabled: !!user,
   });
@@ -155,13 +109,7 @@ export const useBudgetLimits = () => {
   return useQuery({
     queryKey: ["budget_limits", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("budget_limits")
-        .select("*")
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return await budgetService.getBudget();
     },
     enabled: !!user,
   });

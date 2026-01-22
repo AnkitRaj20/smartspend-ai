@@ -37,7 +37,8 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
 
   const handleProcessNow = async () => {
     try {
-      const count = await processMutation.mutateAsync();
+      const result = await processMutation.mutateAsync();
+      const count = result?.count || 0;
       toast.success(`Processed ${count} recurring transaction(s)`);
     } catch {
       toast.error("Failed to process recurring transactions");
@@ -158,9 +159,8 @@ const TransactionItem = ({ item, frequencyLabel, onToggle, onDelete, isDeleting 
 
   return (
     <div
-      className={`flex items-center justify-between p-3 rounded-lg border ${
-        item.is_active ? "bg-card" : "bg-muted/50 opacity-60"
-      }`}
+      className={`flex items-center justify-between p-3 rounded-lg border ${item.is_active ? "bg-card" : "bg-muted/50 opacity-60"
+        }`}
     >
       <div className="flex-1">
         <div className="flex items-center gap-2">
