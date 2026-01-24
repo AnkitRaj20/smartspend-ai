@@ -1,13 +1,18 @@
 const bcrypt = require('bcrypt');
 const { query, getClient } = require('../config/database');
 const { generateTokens } = require('../config/auth');
+const {
+  sendWelcomeEmail,
+  sendVerificationEmail,
+  sendPasswordResetEmail
+} = require('../services/emailService');
 
 /**
  * Register a new user
  */
 const register = async (req, res, next) => {
   const client = await getClient();
-  
+
   try {
     const { email, password, fullName } = req.body;
 
@@ -28,7 +33,7 @@ const register = async (req, res, next) => {
 
     // Check if user already exists
     const existingUser = await query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
-    
+
     if (existingUser.rows.length > 0) {
       return res.status(409).json({
         success: false,
@@ -64,6 +69,21 @@ const register = async (req, res, next) => {
     );
 
     await client.query('COMMIT');
+
+    // Generate email verification token
+    const tokenResult = await query(
+      'SELECT generate_verification_token($1) as token',
+      [user.id]
+    );
+    const verificationToken = tokenResult.rows[0].token;
+
+    // Send verification email (async, don't wait)
+    sendVerificationEmail(user.email, fullName, verificationToken)
+      .catch(err => console.error('Failed to send verification email:', err));
+
+    // Send welcome email (async, don't wait)
+    sendWelcomeEmail(user.email, fullName)
+      .catch(err => console.error('Failed to send welcome email:', err));
 
     res.status(201).json({
       success: true,

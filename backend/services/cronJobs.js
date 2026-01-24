@@ -1,5 +1,6 @@
 const cron = require('node-cron');
 const { query } = require('../config/database');
+const { sendWeeklySummaryEmail } = require('./emailService');
 
 /**
  * Initialize and start all cron jobs
@@ -44,8 +45,95 @@ const initializeCronJobs = () => {
         }
     });
 
+    // Send weekly summary emails - runs every Monday at 9 AM
+    cron.schedule('0 9 * * 1', async () => {
+        try {
+            const timestamp = new Date().toISOString();
+            console.log(`\n📊 [${timestamp}] Sending weekly summary emails...`);
+
+            // Get all users who have weekly summary enabled
+            const usersResult = await query(
+                `SELECT u.id, u.email, u.full_name
+                 FROM users u
+                 JOIN notification_preferences np ON np.user_id = u.id
+                 WHERE np.weekly_summary = true AND np.email_verified = true`
+            );
+
+            let sentCount = 0;
+
+            for (const user of usersResult.rows) {
+                try {
+                    // Get last week's expenses
+                    const lastWeek = new Date();
+                    lastWeek.setDate(lastWeek.getDate() - 7);
+
+                    const expensesResult = await query(
+                        `SELECT 
+                            COUNT(*) as expense_count,
+                            COALESCE(SUM(amount), 0) as total_spent,
+                            category_id
+                         FROM expenses 
+                         WHERE user_id = $1 AND date >= $2
+                         GROUP BY category_id
+                         ORDER BY SUM(amount) DESC
+                         LIMIT 1`,
+                        [user.id, lastWeek.toISOString().split('T')[0]]
+                    );
+
+                    if (expensesResult.rows.length === 0) continue; // No expenses
+
+                    const data = expensesResult.rows[0];
+
+                    // Get category name
+                    let topCategory = 'General';
+                    if (data.category_id) {
+                        const catResult = await query(
+                            'SELECT name FROM categories WHERE id = $1',
+                            [data.category_id]
+                        );
+                        if (catResult.rows.length > 0) {
+                            topCategory = catResult.rows[0].name;
+                        }
+                    }
+
+                    // Get previous week's total for comparison
+                    const prevWeek = new Date(lastWeek);
+                    prevWeek.setDate(prevWeek.getDate() - 7);
+
+                    const prevResult = await query(
+                        `SELECT COALESCE(SUM(amount), 0) as prev_total
+                         FROM expenses
+                         WHERE user_id = $1 AND date >= $2 AND date < $3`,
+                        [user.id, prevWeek.toISOString().split('T')[0], lastWeek.toISOString().split('T')[0]]
+                    );
+
+                    const prevTotal = parseFloat(prevResult.rows[0].prev_total);
+                    const totalSpent = parseFloat(data.total_spent);
+                    const comparisonPercentage = prevTotal > 0 ? ((totalSpent - prevTotal) / prevTotal) * 100 : 0;
+
+                    await sendWeeklySummaryEmail(user.email, user.full_name, {
+                        totalSpent,
+                        expenseCount: parseInt(data.expense_count),
+                        topCategory,
+                        topCategoryAmount: totalSpent,
+                        comparisonPercentage: Math.round(comparisonPercentage),
+                    });
+
+                    sentCount++;
+                } catch (error) {
+                    console.error(`Failed to send weekly summary to ${user.email}:`, error.message);
+                }
+            }
+
+            console.log(`✅ [${timestamp}] Sent ${sentCount} weekly summary email(s)`);
+        } catch (error) {
+            console.error(`❌ [${new Date().toISOString()}] Error sending weekly summaries:`, error.message);
+        }
+    });
+
     console.log('✅ Cron jobs initialized successfully');
     console.log('   - Recurring expenses: Every hour (0 * * * *)');
+    console.log('   - Weekly summaries: Every Monday at 9 AM (0 9 * * 1)');
 };
 
 /**

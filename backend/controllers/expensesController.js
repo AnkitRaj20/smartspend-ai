@@ -1,4 +1,6 @@
 const { query } = require('../config/database');
+const { sendBudgetAlertEmail } = require('../services/emailService');
+const checkAndSendBudgetAlert = require('../services/budgetAlertService');
 
 /**
  * Get all expenses for current user
@@ -131,6 +133,12 @@ const createExpense = async (req, res, next) => {
         created_at: result.rows[0].created_at
       }
     });
+
+    // Check budget limits and send alerts if needed (async, don't wait)
+    if (category_id) {
+      checkAndSendBudgetAlert(req.user.id, req.user.email, req.user.full_name, category_id)
+        .catch(err => console.error('Failed to check budget alert:', err));
+    }
   } catch (error) {
     next(error);
   }
@@ -146,7 +154,7 @@ const updateExpense = async (req, res, next) => {
 
     // Check ownership
     const checkResult = await query('SELECT id FROM expenses WHERE id = $1 AND user_id = $2', [id, req.user.id]);
-    
+
     if (checkResult.rows.length === 0) {
       return res.status(404).json({
         success: false,

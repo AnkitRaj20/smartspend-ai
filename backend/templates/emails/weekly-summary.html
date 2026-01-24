@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Weekly Financial Summary</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; background-color: #f5f5f5;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 40px 20px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+          <!-- Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); padding: 40px 30px; text-align: center;">
+              <h1 style="margin: 0; color: #ffffff; font-size: 28px; font-weight: 600;">Your Weekly Summary 📊</h1>
+            </td>
+          </tr>
+          
+          <!-- Content -->
+          <tr>
+            <td style="padding: 40px 30px;">
+              <p style="margin: 0 0 30px; color: #333333; font-size: 16px; line-height: 1.6;">
+                Hi {{userName}},
+              </p>
+              
+              <p style="margin: 0 0 30px; color: #333333; font-size: 16px; line-height: 1.6;">
+                Here's your financial summary for this week:
+              </p>
+              
+              <!-- Stats Cards -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 30px;">
+                <tr>
+                  <td width="48%" style="padding: 20px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 8px;" >
+                    <p style="margin: 0 0 10px; color: rgba(255,255,255,0.9); font-size: 14px;">Total Spent</p>
+                    <p style="margin: 0; color: #ffffff; font-size: 32px; font-weight: 700;">${{totalSpent}}</p>
+                  </td>
+                  <td width="4%"></td>
+                  <td width="48%" style="padding: 20px; background-color: #f8f9fa; border-radius: 8px; border: 2px solid #e9ecef;">
+                    <p style="margin: 0 0 10px; color: #666666; font-size: 14px;">Transactions</p>
+                    <p style="margin: 0; color: #333333; font-size: 32px; font-weight: 700;">{{expenseCount}}</p>
+                  </td>
+                </tr>
+              </table>
+              
+              <!-- Top Category -->
+              <div style="margin: 0 0 30px; padding: 20px; background-color: #f8f9fa; border-radius: 8px;">
+                <p style="margin: 0 0 15px; color: #333333; font-size: 16px; font-weight: 600;">Top Spending Category</p>
+                <table width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td>
+                      <p style="margin: 0; color: #666666; font-size: 18px;">{{topCategory}}</p>
+                    </td>
+                    <td align="right">
+                      <p style="margin: 0; color: #333333; font-size: 18px; font-weight: 600;">${{topCategoryAmount}}</p>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+              
+              <!-- Comparison -->
+              <div style="margin: 0 0 30px; padding: 15px; background-color: #e7f3ff; border-left: 4px solid #2196f3; border-radius: 4px;">
+                <p style="margin: 0; color: #1976d2; font-size: 14px;">
+                  You spent <strong>{{comparisonText}}</strong> than last week
+                </p>
+              </div>
+              
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="padding: 20px 0;">
+                    <a href="{{dashboardUrl}}" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: #ffffff; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: 600;">
+                      View Full Report
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          
+          <!-- Footer -->
+          <tr>
+            <td style="background-color: #f8f9fa; padding: 30px; text-align: center; border-top: 1px solid #e9ecef;">
+              <p style="margin: 0 0 10px; color: #6c757d; font-size: 14px;">
+                {{appName}} - Smart Finance Management
+              </p>
+              <p style="margin: 0; color: #6c757d; font-size: 12px;">
+                You're receiving this because you have weekly summaries enabled.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

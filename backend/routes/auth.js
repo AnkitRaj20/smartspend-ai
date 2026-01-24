@@ -8,6 +8,11 @@ const {
   logout,
   getCurrentUser
 } = require('../controllers/authController');
+const {
+  verifyEmail,
+  requestPasswordReset,
+  resetPassword
+} = require('../controllers/emailAuthController');
 
 /**
  * @route   POST /api/auth/register
@@ -43,5 +48,26 @@ router.post('/logout', logout);
  * @access  Private
  */
 router.get('/me', authenticate, getCurrentUser);
+
+/**
+ * @route   POST /api/auth/verify-email
+ * @desc    Verify email with token
+ * @access  Public
+ */
+router.post('/verify-email', verifyEmail);
+
+/**
+ * @route   POST /api/auth/request-password-reset
+ * @desc    Request password reset email
+ * @access  Public
+ */
+router.post('/request-password-reset', requestPasswordReset);
+
+/**
+ * @route   POST /api/auth/reset-password
+ * @desc    Reset password with token
+ * @access  Public
+ */
+router.post('/reset-password', resetPassword);
 
 module.exports = router;
