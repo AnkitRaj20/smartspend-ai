@@ -35,8 +35,8 @@ app.use(cors({
 // app.use('/api/', limiter);
 
 // Razorpay webhook route (needs raw body, must be before body parser)
-// const { handleWebhook } = require('./controllers/subscriptionController');
-// app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleWebhook);
+const { handleWebhook } = require('./controllers/subscriptionController');
+app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleWebhook);
 
 // Body parsing middleware
 app.use(express.json());
@@ -64,7 +64,7 @@ app.get('/health', async (req, res) => {
 
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
-// app.use('/api/subscription', require('./routes/subscription'));
+app.use('/api/subscription', require('./routes/subscription'));
 app.use('/api/notifications', require('./routes/notifications'));
 app.use('/api/expenses', require('./routes/expenses'));
 app.use('/api/categories', require('./routes/categories'));

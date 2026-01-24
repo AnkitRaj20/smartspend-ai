@@ -24,12 +24,12 @@ const createSubscription = async (req, res) => {
         // Check if user already has Razorpay customer ID
         let customerId;
         const subResult = await query(
-            'SELECT stripe_customer_id FROM subscriptions WHERE user_id = $1 LIMIT 1',
+            'SELECT razorpay_customer_id FROM subscriptions WHERE user_id = $1 LIMIT 1',
             [userId]
         );
 
-        if (subResult.rows.length > 0 && subResult.rows[0].stripe_customer_id) {
-            customerId = subResult.rows[0].stripe_customer_id;
+        if (subResult.rows.length > 0 && subResult.rows[0].razorpay_customer_id) {
+            customerId = subResult.rows[0].razorpay_customer_id;
         } else {
             // Create new Razorpay customer
             const customer = await razorpay.customers.create({
@@ -80,7 +80,7 @@ const getCurrentSubscription = async (req, res) => {
             `SELECT 
         id, plan, status, current_period_start, current_period_end,
         trial_start, trial_end, cancel_at_period_end, canceled_at,
-        stripe_subscription_id as subscription_id
+        razorpay_subscription_id as subscription_id
        FROM subscriptions 
        WHERE user_id = $1 
        ORDER BY created_at DESC 
@@ -162,25 +162,25 @@ const cancelSubscription = async (req, res) => {
 
         // Get user's subscription
         const result = await query(
-            'SELECT stripe_subscription_id FROM subscriptions WHERE user_id = $1 AND status = $2',
+            'SELECT razorpay_subscription_id FROM subscriptions WHERE user_id = $1 AND status = $2',
             [userId, 'active']
         );
 
-        if (result.rows.length === 0 || !result.rows[0].stripe_subscription_id) {
+        if (result.rows.length === 0 || !result.rows[0].razorpay_subscription_id) {
             return res.status(404).json({
                 success: false,
                 message: 'No active subscription found',
             });
         }
 
-        const subscriptionId = result.rows[0].stripe_subscription_id;
+        const subscriptionId = result.rows[0].razorpay_subscription_id;
 
         // Cancel Razorpay subscription
         await razorpay.subscriptions.cancel(subscriptionId);
 
         // Update database
         await query(
-            'UPDATE subscriptions SET status = $1, canceled_at = NOW(), updated_at = NOW() WHERE stripe_subscription_id = $2',
+            'UPDATE subscriptions SET status = $1, canceled_at = NOW(), updated_at = NOW() WHERE razorpay_subscription_id = $2',
             ['canceled', subscriptionId]
         );
 
@@ -255,10 +255,10 @@ async function handleSubscriptionActivated(subscription) {
 
     await query(
         `INSERT INTO subscriptions 
-      (user_id, stripe_customer_id, stripe_subscription_id, plan, status, 
+      (user_id, razorpay_customer_id, razorpay_subscription_id, plan, status, 
        current_period_start, current_period_end)
      VALUES ($1, $2, $3, $4, $5, to_timestamp($6), to_timestamp($7))
-     ON CONFLICT (stripe_subscription_id) 
+     ON CONFLICT (razorpay_subscription_id) 
      DO UPDATE SET 
        status = EXCLUDED.status,
        updated_at = NOW()`,
@@ -284,7 +284,7 @@ async function handleSubscriptionCharged(payment, subscription) {
 
     // Get subscription from database
     const subResult = await query(
-        'SELECT id FROM subscriptions WHERE stripe_subscription_id = $1',
+        'SELECT id FROM subscriptions WHERE razorpay_subscription_id = $1',
         [subscription.id]
     );
 
@@ -293,10 +293,10 @@ async function handleSubscriptionCharged(payment, subscription) {
     // Save payment as invoice
     await query(
         `INSERT INTO invoices 
-      (user_id, subscription_id, stripe_invoice_id, amount_paid, 
+      (user_id, subscription_id, razorpay_invoice_id, amount_paid, 
        currency, status, paid_at)
      VALUES ($1, $2, $3, $4, $5, $6, to_timestamp($7))
-     ON CONFLICT (stripe_invoice_id) DO NOTHING`,
+     ON CONFLICT (razorpay_invoice_id) DO NOTHING`,
         [
             userId,
             subResult.rows[0].id,
@@ -318,7 +318,7 @@ async function handleSubscriptionCancelled(subscription) {
     await query(
         `UPDATE subscriptions 
      SET status = 'canceled', canceled_at = NOW(), updated_at = NOW()
-     WHERE stripe_subscription_id = $1`,
+     WHERE razorpay_subscription_id = $1`,
         [subscription.id]
     );
 

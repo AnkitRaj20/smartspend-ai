@@ -124,7 +124,7 @@ const checkResourceLimit = (resource) => {
  * Helper function to determine which plan is required for a feature
  */
 function getRequiredPlanForFeature(feature) {
-    const { PLANS } = require('../config/stripe');
+    const { PLANS } = require('../config/razorpay');
 
     for (const [planId, planConfig] of Object.entries(PLANS)) {
         if (planConfig.features[feature]) {
