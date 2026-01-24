@@ -221,10 +221,206 @@ const deleteExpense = async (req, res, next) => {
   }
 };
 
+/**
+ * Advanced search expenses with filters
+ */
+const searchExpenses = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const {
+      q, // text search
+      category_id,
+      account_id,
+      min_amount,
+      max_amount,
+      date_from,
+      date_to,
+      sort_by = 'date',
+      order = 'DESC',
+    } = req.query;
+
+    let whereConditions = ['e.user_id = $1'];
+    let params = [userId];
+    let paramIndex = 2;
+
+    // Text search in description
+    if (q) {
+      whereConditions.push(`e.description ILIKE $${paramIndex++}`);
+      params.push(`%${q}%`);
+    }
+
+    // Category filter
+    if (category_id) {
+      whereConditions.push(`e.category_id = $${paramIndex++}`);
+      params.push(category_id);
+    }
+
+    // Account filter
+    if (account_id) {
+      whereConditions.push(`e.bank_account_id = $${paramIndex++}`);
+      params.push(account_id);
+    }
+
+    // Amount range
+    if (min_amount) {
+      whereConditions.push(`e.amount >= $${paramIndex++}`);
+      params.push(parseFloat(min_amount));
+    }
+
+    if (max_amount) {
+      whereConditions.push(`e.amount <= $${paramIndex++}`);
+      params.push(parseFloat(max_amount));
+    }
+
+    // Date range
+    if (date_from) {
+      whereConditions.push(`e.date >= $${paramIndex++}`);
+      params.push(date_from);
+    }
+
+    if (date_to) {
+      whereConditions.push(`e.date <= $${paramIndex++}`);
+      params.push(date_to);
+    }
+
+    // Validate sort column
+    const allowedSortColumns = ['date', 'amount', 'description', 'created_at'];
+    const sortColumn = allowedSortColumns.includes(sort_by) ? sort_by : 'date';
+    const sortOrder = order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+
+    const result = await query(
+      `SELECT e.*, 
+              c.name as category_name, c.icon as category_icon, c.color as category_color,
+              ba.name as bank_account_name
+       FROM expenses e
+       LEFT JOIN categories c ON c.id = e.category_id
+       LEFT JOIN bank_accounts ba ON ba.id = e.bank_account_id
+       WHERE ${whereConditions.join(' AND ')}
+       ORDER BY e.${sortColumn} ${sortOrder}, e.created_at DESC`,
+      params
+    );
+
+    const expenses = result.rows.map((row) => ({
+      id: row.id,
+      amount: parseFloat(row.amount),
+      description: row.description,
+      date: row.date,
+      category_id: row.category_id,
+      bank_account_id: row.bank_account_id,
+      created_at: row.created_at,
+      categories: row.category_id
+        ? {
+          name: row.category_name,
+          icon: row.category_icon,
+          color: row.category_color,
+        }
+        : null,
+      bank_accounts: row.bank_account_id
+        ? {
+          name: row.bank_account_name,
+        }
+        : null,
+    }));
+
+    res.json({
+      success: true,
+      count: expenses.length,
+      data: expenses,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Bulk delete expenses
+ */
+const bulkDeleteExpenses = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { ids } = req.body;
+
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an array of expense IDs',
+      });
+    }
+
+    // Delete only user's expenses
+    const result = await query(
+      'DELETE FROM expenses WHERE user_id = $1 AND id = ANY($2::uuid[]) RETURNING id',
+      [userId, ids]
+    );
+
+    res.json({
+      success: true,
+      message: `Deleted ${result.rows.length} expenses`,
+      deleted: result.rows.length,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Bulk update expenses (category)
+ */
+const bulkUpdateExpenses = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { ids, category_id } = req.body;
+
+    if (!ids || !Array.isArray(ids) || ids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an array of expense IDs',
+      });
+    }
+
+    if (!category_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a category_id',
+      });
+    }
+
+    // Verify category belongs to user
+    const categoryCheck = await query(
+      'SELECT id FROM categories WHERE id = $1 AND user_id = $2',
+      [category_id, userId]
+    );
+
+    if (categoryCheck.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Category not found',
+      });
+    }
+
+    // Update only user's expenses
+    const result = await query(
+      'UPDATE expenses SET category_id = $1, updated_at = NOW() WHERE user_id = $2 AND id = ANY($3::uuid[]) RETURNING id',
+      [category_id, userId, ids]
+    );
+
+    res.json({
+      success: true,
+      message: `Updated ${result.rows.length} expenses`,
+      updated: result.rows.length,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getExpenses,
   getCurrentMonthExpenses,
   createExpense,
   updateExpense,
-  deleteExpense
+  deleteExpense,
+  searchExpenses,
+  bulkDeleteExpenses,
+  bulkUpdateExpenses,
 };

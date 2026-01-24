@@ -6,7 +6,10 @@ const {
   getCurrentMonthExpenses,
   createExpense,
   updateExpense,
-  deleteExpense
+  deleteExpense,
+  searchExpenses,
+  bulkDeleteExpenses,
+  bulkUpdateExpenses
 } = require('../controllers/expensesController');
 
 // All routes require authentication
@@ -46,5 +49,26 @@ router.put('/:id', updateExpense);
  * @access  Private
  */
 router.delete('/:id', deleteExpense);
+
+/**
+ * @route   GET /api/expenses/search
+ * @desc    Advanced search expenses with filters
+ * @access  Private
+ */
+router.get('/search', searchExpenses);
+
+/**
+ * @route   POST /api/expenses/bulk-delete
+ * @desc    Bulk delete expenses
+ * @access  Private
+ */
+router.post('/bulk-delete', bulkDeleteExpenses);
+
+/**
+ * @route   POST /api/expenses/bulk-update
+ * @desc    Bulk update expenses (category)
+ * @access  Private
+ */
+router.post('/bulk-update', bulkUpdateExpenses);
 
 module.exports = router;
