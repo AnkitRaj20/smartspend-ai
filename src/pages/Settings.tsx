@@ -21,6 +21,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import axios from 'axios';
+import { ThemeMode, applyTheme } from '@/lib/theme';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -42,8 +43,6 @@ interface UserProfile {
     plan: string;
     createdAt: string;
 }
-
-type ThemeMode = 'light' | 'dark' | 'system';
 
 export default function Settings() {
     const { user } = useAuth();
@@ -67,27 +66,8 @@ export default function Settings() {
     }, []);
 
     const loadThemePreference = () => {
-        const savedTheme = localStorage.getItem('theme') as ThemeMode || 'system';
+        const savedTheme = (localStorage.getItem('theme') as ThemeMode) || 'system';
         setTheme(savedTheme);
-        applyTheme(savedTheme);
-    };
-
-    const applyTheme = (mode: ThemeMode) => {
-        const root = document.documentElement;
-        
-        if (mode === 'dark') {
-            root.classList.add('dark');
-        } else if (mode === 'light') {
-            root.classList.remove('dark');
-        } else {
-            // System preference
-            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (prefersDark) {
-                root.classList.add('dark');
-            } else {
-                root.classList.remove('dark');
-            }
-        }
     };
 
     const handleThemeChange = (newTheme: ThemeMode) => {
