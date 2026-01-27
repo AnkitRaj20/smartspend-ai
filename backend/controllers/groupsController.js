@@ -340,6 +340,31 @@ const getGroupExpenses = async (req, res, next) => {
 };
 
 /**
+ * Get expense splits
+ */
+const getExpenseSplits = async (req, res, next) => {
+  try {
+    const { expenseId } = req.params;
+
+    const result = await query(
+      `SELECT ges.*, gm.name as member_name
+       FROM group_expense_splits ges
+       JOIN group_members gm ON gm.id = ges.member_id
+       WHERE ges.expense_id = $1
+       ORDER BY ges.amount DESC`,
+      [expenseId]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Create group expense
  */
 const createGroupExpense = async (req, res, next) => {
@@ -695,6 +720,7 @@ module.exports = {
   updateGroupMember,
   removeGroupMember,
   getGroupExpenses,
+  getExpenseSplits,
   createGroupExpense,
   updateGroupExpense,
   deleteGroupExpense,

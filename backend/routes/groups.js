@@ -12,6 +12,7 @@ const {
   updateGroupMember,
   removeGroupMember,
   getGroupExpenses,
+  getExpenseSplits,
   createGroupExpense,
   updateGroupExpense,
   deleteGroupExpense,
@@ -42,6 +43,9 @@ router.get('/:id/expenses', getGroupExpenses);
 router.post('/:id/expenses', createGroupExpense);
 router.put('/:id/expenses/:expenseId', updateGroupExpense);
 router.delete('/:id/expenses/:expenseId', deleteGroupExpense);
+
+// Get expense splits
+router.get('/expenses/:expenseId/splits', getExpenseSplits);
 
 // Group balance routes
 router.get('/:id/balances', getGroupBalances);

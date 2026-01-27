@@ -176,7 +176,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={monthlyTrend}>
                 <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `\u20b9${v}`} />
+                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `₹${v}`} />
                 <Tooltip formatter={(value: number) => [`₹${value.toFixed(2)}`, "Total"]} />
                 <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>

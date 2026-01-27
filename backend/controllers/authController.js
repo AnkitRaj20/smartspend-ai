@@ -258,23 +258,6 @@ const refreshToken = async (req, res, next) => {
       });
     }
 
-    // Verify token ID matches
-    if (decoded.tokenId) {
-      const tokenIdMatch = await client.query(
-        'SELECT id FROM refresh_tokens WHERE id = $1::uuid',
-        [decoded.tokenId]
-      );
-      
-      if (tokenIdMatch.rows.length === 0) {
-        await client.query('ROLLBACK');
-        return res.status(401).json({
-          success: false,
-          message: "Token ID mismatch",
-          code: 'INVALID_REFRESH_TOKEN'
-        });
-      }
-    }
-
     // Generate new tokens
     const tokens = generateTokens(tokenData.user_id, tokenData.email);
 

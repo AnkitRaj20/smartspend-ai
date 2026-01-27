@@ -190,7 +190,7 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                       <div>
                         <p className="font-medium text-foreground">{acc.name}</p>
                         <p className="text-sm text-muted-foreground">
-                          Balance: \u20b9{Number(acc.current_balance || 0).toFixed(2)}
+                          Balance: ₹{Number(acc.current_balance || 0).toFixed(2)}
                         </p>
                       </div>
                       <div className="flex gap-1">
