@@ -1,11 +1,14 @@
-const bcrypt = require('bcrypt');
-const { query, getClient } = require('../config/database');
-const { generateTokens } = require('../config/auth');
+const bcrypt = require("bcrypt");
+const { query, getClient } = require("../config/database");
+const { generateTokens } = require("../config/auth");
 const {
   sendWelcomeEmail,
   sendVerificationEmail,
-  sendPasswordResetEmail
-} = require('../services/emailService');
+  sendPasswordResetEmail,
+} = require("../services/emailService");
+const asyncHandler = require("../utils/asyncHandler.util");
+const  ApiResponse  = require("../utils/ApiResponse.util");
+const  ApiError  = require("../utils/ApiError.util");
 
 /**
  * Register a new user
@@ -20,24 +23,26 @@ const register = async (req, res, next) => {
     if (!email || !password || !fullName) {
       return res.status(400).json({
         success: false,
-        message: 'Email, password, and full name are required'
+        message: "Email, password, and full name are required",
       });
     }
 
     if (password.length < 6) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters long'
+        message: "Password must be at least 6 characters long",
       });
     }
 
     // Check if user already exists
-    const existingUser = await query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
+    const existingUser = await query("SELECT id FROM users WHERE email = $1", [
+      email.toLowerCase(),
+    ]);
 
     if (existingUser.rows.length > 0) {
       return res.status(409).json({
         success: false,
-        message: 'User with this email already exists'
+        message: "User with this email already exists",
       });
     }
 
@@ -46,14 +51,14 @@ const register = async (req, res, next) => {
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
     // Begin transaction
-    await client.query('BEGIN');
+    await client.query("BEGIN");
 
     // Create user
     const userResult = await client.query(
       `INSERT INTO users (email, password_hash, full_name, email_verified)
        VALUES ($1, $2, $3, $4)
        RETURNING id, email, full_name, created_at`,
-      [email.toLowerCase(), passwordHash, fullName, false]
+      [email.toLowerCase(), passwordHash, fullName, false],
     );
 
     const user = userResult.rows[0];
@@ -64,43 +69,45 @@ const register = async (req, res, next) => {
     // Store refresh token
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
     await client.query(
-      'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user.id, refreshToken, expiresAt]
+      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
+      [user.id, refreshToken, expiresAt],
     );
 
-    await client.query('COMMIT');
+    await client.query("COMMIT");
 
     // Generate email verification token
     const tokenResult = await query(
-      'SELECT generate_verification_token($1) as token',
-      [user.id]
+      "SELECT generate_verification_token($1) as token",
+      [user.id],
     );
     const verificationToken = tokenResult.rows[0].token;
 
     // Send verification email (async, don't wait)
-    sendVerificationEmail(user.email, fullName, verificationToken)
-      .catch(err => console.error('Failed to send verification email:', err));
+    sendVerificationEmail(user.email, fullName, verificationToken).catch(
+      (err) => console.error("Failed to send verification email:", err),
+    );
 
     // Send welcome email (async, don't wait)
-    sendWelcomeEmail(user.email, fullName)
-      .catch(err => console.error('Failed to send welcome email:', err));
+    sendWelcomeEmail(user.email, fullName).catch((err) =>
+      console.error("Failed to send welcome email:", err),
+    );
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
+      message: "User registered successfully",
       data: {
         user: {
           id: user.id,
           email: user.email,
           fullName: user.full_name,
-          createdAt: user.created_at
+          createdAt: user.created_at,
         },
         accessToken,
-        refreshToken
-      }
+        refreshToken,
+      },
     });
   } catch (error) {
-    await client.query('ROLLBACK');
+    await client.query("ROLLBACK");
     next(error);
   } finally {
     client.release();
@@ -118,20 +125,20 @@ const login = async (req, res, next) => {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Email and password are required'
+        message: "Email and password are required",
       });
     }
 
     // Find user
     const result = await query(
-      'SELECT id, email, password_hash, full_name FROM users WHERE email = $1',
-      [email.toLowerCase()]
+      "SELECT id, email, password_hash, full_name FROM users WHERE email = $1",
+      [email.toLowerCase()],
     );
 
     if (result.rows.length === 0) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: "Invalid email or password",
       });
     }
 
@@ -143,7 +150,7 @@ const login = async (req, res, next) => {
     if (!isValidPassword) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password'
+        message: "Invalid email or password",
       });
     }
 
@@ -153,22 +160,22 @@ const login = async (req, res, next) => {
     // Store refresh token
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await query(
-      'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user.id, refreshToken, expiresAt]
+      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
+      [user.id, refreshToken, expiresAt],
     );
 
     res.json({
       success: true,
-      message: 'Login successful',
+      message: "Login successful",
       data: {
         user: {
           id: user.id,
           email: user.email,
-          fullName: user.full_name
+          fullName: user.full_name,
         },
         accessToken,
-        refreshToken
-      }
+        refreshToken,
+      },
     });
   } catch (error) {
     next(error);
@@ -185,7 +192,7 @@ const refreshToken = async (req, res, next) => {
     if (!refreshToken) {
       return res.status(400).json({
         success: false,
-        message: 'Refresh token is required'
+        message: "Refresh token is required",
       });
     }
 
@@ -195,13 +202,13 @@ const refreshToken = async (req, res, next) => {
        FROM refresh_tokens rt
        JOIN users u ON u.id = rt.user_id
        WHERE rt.token = $1 AND rt.expires_at > NOW()`,
-      [refreshToken]
+      [refreshToken],
     );
 
     if (result.rows.length === 0) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid or expired refresh token'
+        message: "Invalid or expired refresh token",
       });
     }
 
@@ -213,16 +220,16 @@ const refreshToken = async (req, res, next) => {
     // Store new refresh token
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await query(
-      'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)',
-      [user_id, tokens.refreshToken, expiresAt]
+      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
+      [user_id, tokens.refreshToken, expiresAt],
     );
 
     // Delete old refresh token
-    await query('DELETE FROM refresh_tokens WHERE token = $1', [refreshToken]);
+    await query("DELETE FROM refresh_tokens WHERE token = $1", [refreshToken]);
 
     res.json({
       success: true,
-      data: tokens
+      data: tokens,
     });
   } catch (error) {
     next(error);
@@ -237,12 +244,14 @@ const logout = async (req, res, next) => {
     const { refreshToken } = req.body;
 
     if (refreshToken) {
-      await query('DELETE FROM refresh_tokens WHERE token = $1', [refreshToken]);
+      await query("DELETE FROM refresh_tokens WHERE token = $1", [
+        refreshToken,
+      ]);
     }
 
     res.json({
       success: true,
-      message: 'Logged out successfully'
+      message: "Logged out successfully",
     });
   } catch (error) {
     next(error);
@@ -260,13 +269,13 @@ const getCurrentUser = async (req, res, next) => {
        FROM users u
        LEFT JOIN profiles p ON p.id = u.id
        WHERE u.id = $1`,
-      [req.user.id]
+      [req.user.id],
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'User not found'
+        message: "User not found",
       });
     }
 
@@ -281,18 +290,42 @@ const getCurrentUser = async (req, res, next) => {
         emailVerified: user.email_verified,
         role: user.role,
         plan: user.plan,
-        createdAt: user.created_at
-      }
+        createdAt: user.created_at,
+      },
     });
   } catch (error) {
     next(error);
   }
 };
 
+const updateUser = asyncHandler(async (req, res) => {
+  const { fullName } = req.body;
+
+  if (!fullName) {
+    throw new ApiError(400, "Full name is required");
+  }
+
+  const result = await query(
+    "UPDATE users SET full_name = $1 WHERE id = $2 RETURNING *",
+    [fullName, req.user.id],
+  );
+
+  const data = {
+    id: result.rows[0].id,
+    email: result.rows[0].email,
+    fullName: result.rows[0].full_name,
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, data, "Profile updated succussfully"));
+});
+
 module.exports = {
   register,
   login,
   refreshToken,
   logout,
-  getCurrentUser
+  getCurrentUser,
+  updateUser
 };

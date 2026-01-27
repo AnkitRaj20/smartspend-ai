@@ -1,12 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Mail, CreditCard, Users, TrendingUp } from 'lucide-react';
+import { 
+    Bell, Mail, CreditCard, Users, TrendingUp, User, Shield, 
+    Moon, Sun, Monitor, Globe, Download, Trash2, Key, 
+    Smartphone, Eye, EyeOff, AlertTriangle, Save, 
+    Settings as SettingsIcon, Palette, Languages
+} from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { AppSidebar } from '@/components/layout/AppSidebar';
 import axios from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -21,17 +34,70 @@ interface NotificationPreferences {
     payment_receipts: boolean;
 }
 
+interface UserProfile {
+    id: string;
+    email: string;
+    fullName: string;
+    emailVerified: boolean;
+    plan: string;
+    createdAt: string;
+}
+
+type ThemeMode = 'light' | 'dark' | 'system';
+
 export default function Settings() {
+    const { user } = useAuth();
     const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
+    const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [theme, setTheme] = useState<ThemeMode>('system');
+    const [showPassword, setShowPassword] = useState(false);
+    const [formData, setFormData] = useState({
+        fullName: '',
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+    });
     const navigate = useNavigate();
 
     useEffect(() => {
-        fetchPreferences();
+        fetchUserData();
+        loadThemePreference();
     }, []);
 
-    const fetchPreferences = async () => {
+    const loadThemePreference = () => {
+        const savedTheme = localStorage.getItem('theme') as ThemeMode || 'system';
+        setTheme(savedTheme);
+        applyTheme(savedTheme);
+    };
+
+    const applyTheme = (mode: ThemeMode) => {
+        const root = document.documentElement;
+        
+        if (mode === 'dark') {
+            root.classList.add('dark');
+        } else if (mode === 'light') {
+            root.classList.remove('dark');
+        } else {
+            // System preference
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (prefersDark) {
+                root.classList.add('dark');
+            } else {
+                root.classList.remove('dark');
+            }
+        }
+    };
+
+    const handleThemeChange = (newTheme: ThemeMode) => {
+        setTheme(newTheme);
+        localStorage.setItem('theme', newTheme);
+        applyTheme(newTheme);
+        toast.success('Theme updated successfully');
+    };
+
+    const fetchUserData = async () => {
         try {
             const token = localStorage.getItem('accessToken');
             if (!token) {
@@ -39,14 +105,21 @@ export default function Settings() {
                 return;
             }
 
-            const response = await axios.get(`${API_URL}/notifications/preferences`, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
+            const [preferencesRes, profileRes] = await Promise.all([
+                axios.get(`${API_URL}/notifications/preferences`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+                axios.get(`${API_URL}/auth/me`, {
+                    headers: { Authorization: `Bearer ${token}` },
+                })
+            ]);
 
-            setPreferences(response.data.preferences);
-        } catch (error: any) {
-            console.error('Error fetching preferences:', error);
-            toast.error('Failed to load notification preferences');
+            setPreferences(preferencesRes.data.preferences);
+            setProfile(profileRes.data.data);
+            setFormData(prev => ({ ...prev, fullName: profileRes.data.data.fullName }));
+        } catch (error) {
+            console.error('Error fetching user data:', error);
+            toast.error('Failed to load settings');
         } finally {
             setLoading(false);
         }
@@ -69,183 +142,653 @@ export default function Settings() {
                 }
             );
 
-            toast.success('Preferences updated successfully');
-        } catch (error: any) {
+            toast.success('Notification preferences updated');
+        } catch (error) {
             console.error('Error updating preferences:', error);
             toast.error('Failed to update preferences');
-            // Revert on error
             setPreferences(preferences);
         } finally {
             setSaving(false);
         }
     };
 
+    const updateProfile = async () => {
+        if (!formData.fullName.trim()) {
+            toast.error('Full name is required');
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const token = localStorage.getItem('accessToken');
+            await axios.put(
+                `${API_URL}/auth/me`,
+                { fullName: formData.fullName },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            setProfile(prev => prev ? { ...prev, fullName: formData.fullName } : null);
+            toast.success('Profile updated successfully');
+        } catch (error) {
+            console.error('Error updating profile:', error);
+            toast.error('Failed to update profile');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const changePassword = async () => {
+        if (!formData.currentPassword || !formData.newPassword) {
+            toast.error('Please fill in all password fields');
+            return;
+        }
+
+        if (formData.newPassword !== formData.confirmPassword) {
+            toast.error('New passwords do not match');
+            return;
+        }
+
+        if (formData.newPassword.length < 6) {
+            toast.error('New password must be at least 6 characters');
+            return;
+        }
+
+        setSaving(true);
+        try {
+            const token = localStorage.getItem('accessToken');
+            await axios.put(
+                `${API_URL}/auth/change-password`,
+                {
+                    currentPassword: formData.currentPassword,
+                    newPassword: formData.newPassword
+                },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            setFormData(prev => ({
+                ...prev,
+                currentPassword: '',
+                newPassword: '',
+                confirmPassword: ''
+            }));
+            toast.success('Password changed successfully');
+        } catch (error) {
+            console.error('Error changing password:', error);
+            toast.error(error.response?.data?.message || 'Failed to change password');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const exportData = async () => {
+        try {
+            const token = localStorage.getItem('accessToken');
+            const response = await axios.get(`${API_URL}/export/all`, {
+                headers: { Authorization: `Bearer ${token}` },
+                responseType: 'blob'
+            });
+
+            const url = window.URL.createObjectURL(new Blob([response.data]));
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `smartspend-data-${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+            
+            toast.success('Data exported successfully');
+        } catch (error) {
+            console.error('Error exporting data:', error);
+            toast.error('Failed to export data');
+        }
+    };
+
+    const deleteAccount = async () => {
+        try {
+            const token = localStorage.getItem('accessToken');
+            await axios.delete(`${API_URL}/auth/account`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            
+            localStorage.clear();
+            toast.success('Account deleted successfully');
+            navigate('/login');
+        } catch (error) {
+            console.error('Error deleting account:', error);
+            toast.error('Failed to delete account');
+        }
+    };
+
     if (loading) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <p>Loading settings...</p>
-            </div>
+            <AppSidebar>
+                <div className="flex items-center justify-center min-h-screen">
+                    <div className="text-center space-y-4">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+                        <p className="text-muted-foreground">Loading settings...</p>
+                    </div>
+                </div>
+            </AppSidebar>
         );
     }
 
     return (
-        <div className="container mx-auto px-4 py-8 max-w-4xl">
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold">Settings</h1>
-                <p className="text-muted-foreground mt-2">
-                    Manage your notification preferences and account settings
-                </p>
+        <AppSidebar>
+            <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 max-w-6xl">
+                <div className="mb-6 sm:mb-8">
+                    <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
+                        <SettingsIcon className="h-6 w-6 sm:h-8 sm:w-8" />
+                        Settings
+                    </h1>
+                    <p className="text-sm sm:text-base text-muted-foreground mt-2">
+                        Manage your account, preferences, and application settings
+                    </p>
+                </div>
+
+                <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
+                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto">
+                        <TabsTrigger value="profile" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <User className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Profile</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="notifications" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <Bell className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Notifications</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="appearance" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <Palette className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Appearance</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="security" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <Shield className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Security</span>
+                        </TabsTrigger>
+                        {/* <TabsTrigger value="data" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Data</span>
+                        </TabsTrigger> */}
+                    </TabsList>
+
+                    {/* Profile Tab */}
+                    <TabsContent value="profile" className="space-y-4 sm:space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Profile Information
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Update your personal information and account details
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 sm:space-y-6">
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+                                    <Avatar className="h-16 w-16 sm:h-20 sm:w-20">
+                                        <AvatarImage src="" alt={profile?.fullName} />
+                                        <AvatarFallback className="text-base sm:text-lg">
+                                            {profile?.fullName?.split(' ').map(n => n[0]).join('').toUpperCase()}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div className="space-y-2 flex-1">
+                                        <h3 className="text-base sm:text-lg font-semibold">{profile?.fullName}</h3>
+                                        <p className="text-sm sm:text-base text-muted-foreground break-all">{profile?.email}</p>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <Badge variant={profile?.emailVerified ? 'default' : 'secondary'}>
+                                                {profile?.emailVerified ? 'Verified' : 'Unverified'}
+                                            </Badge>
+                                            <Badge variant="outline">
+                                                {profile?.plan?.toUpperCase() || 'FREE'}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Separator />
+
+                                <div className="grid gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="fullName">Full Name</Label>
+                                        <Input
+                                            id="fullName"
+                                            value={formData.fullName}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
+                                            placeholder="Enter your full name"
+                                        />
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                        <Label htmlFor="email">Email Address</Label>
+                                        <Input
+                                            id="email"
+                                            value={profile?.email || ''}
+                                            disabled
+                                            className="bg-muted"
+                                        />
+                                        <p className="text-xs text-muted-foreground">
+                                            Email cannot be changed. Contact support if needed.
+                                        </p>
+                                    </div>
+
+                                    <Button onClick={updateProfile} disabled={saving} className="w-full sm:w-fit">
+                                        <Save className="h-4 w-4 mr-2" />
+                                        {saving ? 'Saving...' : 'Save Changes'}
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Notifications Tab */}
+                    <TabsContent value="notifications" className="space-y-4 sm:space-y-6">
+                        {/* Email Verification Status */}
+                        {preferences && !preferences.email_verified && (
+                            <Card className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
+                                <CardHeader>
+                                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg text-yellow-900 dark:text-yellow-100">
+                                        <Mail className="h-4 w-4 sm:h-5 sm:w-5" />
+                                        Email Not Verified
+                                    </CardTitle>
+                                    <CardDescription className="text-xs sm:text-sm text-yellow-800 dark:text-yellow-200">
+                                        Please check your inbox and verify your email address to enable all notifications
+                                    </CardDescription>
+                                </CardHeader>
+                            </Card>
+                        )}
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Email Notifications
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Choose which emails you want to receive from us
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 sm:space-y-6">
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="budget-alerts" className="text-base font-medium">
+                                            Budget Alerts
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Get notified when you reach 80% and 100% of your budget limits
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="budget-alerts"
+                                        checked={preferences?.budget_alerts || false}
+                                        onCheckedChange={(checked) => updatePreference('budget_alerts', checked)}
+                                        disabled={saving || !preferences?.email_verified}
+                                    />
+                                </div>
+
+                                <Separator />
+
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5 flex-1">
+                                        <Label htmlFor="weekly-summary" className="text-sm sm:text-base font-medium flex items-center gap-2">
+                                            <TrendingUp className="h-4 w-4" />
+                                            Weekly Summary
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Receive a weekly report of your spending and financial insights
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="weekly-summary"
+                                        checked={preferences?.weekly_summary || false}
+                                        onCheckedChange={(checked) => updatePreference('weekly_summary', checked)}
+                                        disabled={saving || !preferences?.email_verified}
+                                    />
+                                </div>
+
+                                <Separator />
+
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5 flex-1">
+                                        <Label htmlFor="monthly-recap" className="text-sm sm:text-base font-medium">
+                                            Monthly Recap
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Get a comprehensive monthly financial report
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="monthly-recap"
+                                        checked={preferences?.monthly_recap || false}
+                                        onCheckedChange={(checked) => updatePreference('monthly_recap', checked)}
+                                        disabled={saving || !preferences?.email_verified}
+                                    />
+                                </div>
+
+                                <Separator />
+
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5 flex-1">
+                                        <Label htmlFor="group-updates" className="text-sm sm:text-base font-medium flex items-center gap-2">
+                                            <Users className="h-4 w-4" />
+                                            Group Updates
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Notifications about group expenses and settlements
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="group-updates"
+                                        checked={preferences?.group_updates || false}
+                                        onCheckedChange={(checked) => updatePreference('group_updates', checked)}
+                                        disabled={saving || !preferences?.email_verified}
+                                    />
+                                </div>
+
+                                <Separator />
+
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5 flex-1">
+                                        <Label htmlFor="payment-receipts" className="text-sm sm:text-base font-medium flex items-center gap-2">
+                                            <CreditCard className="h-4 w-4" />
+                                            Payment Receipts
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Receive receipts for subscription payments
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="payment-receipts"
+                                        checked={preferences?.payment_receipts || false}
+                                        onCheckedChange={(checked) => updatePreference('payment_receipts', checked)}
+                                        disabled={saving || !preferences?.email_verified}
+                                    />
+                                </div>
+
+                                <Separator />
+
+                                <div className="flex items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5 flex-1">
+                                        <Label htmlFor="marketing-emails" className="text-sm sm:text-base font-medium">
+                                            Marketing & Updates
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Product updates, tips, and promotional offers
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="marketing-emails"
+                                        checked={preferences?.marketing_emails || false}
+                                        onCheckedChange={(checked) => updatePreference('marketing_emails', checked)}
+                                        disabled={saving}
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Appearance Tab */}
+                    <TabsContent value="appearance" className="space-y-4 sm:space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Palette className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Theme Preferences
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Customize the appearance of your application
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4 sm:space-y-6">
+                                <div className="space-y-4">
+                                    <Label className="text-sm sm:text-base font-medium">Color Theme</Label>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                                        <div 
+                                            className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
+                                                theme === 'light' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                            }`}
+                                            onClick={() => handleThemeChange('light')}
+                                        >
+                                            <div className="flex items-center gap-2 sm:gap-3">
+                                                <Sun className="h-4 w-4 sm:h-5 sm:w-5" />
+                                                <div>
+                                                    <p className="text-sm sm:text-base font-medium">Light</p>
+                                                    <p className="text-xs sm:text-sm text-muted-foreground">Bright and clean</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div 
+                                            className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
+                                                theme === 'dark' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                            }`}
+                                            onClick={() => handleThemeChange('dark')}
+                                        >
+                                            <div className="flex items-center gap-2 sm:gap-3">
+                                                <Moon className="h-4 w-4 sm:h-5 sm:w-5" />
+                                                <div>
+                                                    <p className="text-sm sm:text-base font-medium">Dark</p>
+                                                    <p className="text-xs sm:text-sm text-muted-foreground">Easy on the eyes</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div 
+                                            className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
+                                                theme === 'system' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'
+                                            }`}
+                                            onClick={() => handleThemeChange('system')}
+                                        >
+                                            <div className="flex items-center gap-2 sm:gap-3">
+                                                <Monitor className="h-4 w-4 sm:h-5 sm:w-5" />
+                                                <div>
+                                                    <p className="text-sm sm:text-base font-medium">System</p>
+                                                    <p className="text-xs sm:text-sm text-muted-foreground">Follows device</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Separator />
+
+                                <div className="space-y-4">
+                                    <Label className="text-sm sm:text-base font-medium">Language & Region</Label>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <div className="space-y-2">
+                                            <Label htmlFor="language">Language</Label>
+                                            <Select defaultValue="en">
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="en">English</SelectItem>
+                                                    <SelectItem value="hi">हिन्दी</SelectItem>
+                                                    <SelectItem value="es">Español</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        
+                                        <div className="space-y-2">
+                                            <Label htmlFor="currency">Currency</Label>
+                                            <Select defaultValue="inr">
+                                                <SelectTrigger>
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="inr">₹ Indian Rupee</SelectItem>
+                                                    <SelectItem value="usd">$ US Dollar</SelectItem>
+                                                    <SelectItem value="eur">€ Euro</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Security Tab */}
+                    <TabsContent value="security" className="space-y-4 sm:space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Key className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Change Password
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Update your password to keep your account secure
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="currentPassword">Current Password</Label>
+                                    <div className="relative">
+                                        <Input
+                                            id="currentPassword"
+                                            type={showPassword ? 'text' : 'password'}
+                                            value={formData.currentPassword}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, currentPassword: e.target.value }))}
+                                            placeholder="Enter current password"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                        >
+                                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                        </Button>
+                                    </div>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                    <Label htmlFor="newPassword">New Password</Label>
+                                    <Input
+                                        id="newPassword"
+                                        type="password"
+                                        value={formData.newPassword}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, newPassword: e.target.value }))}
+                                        placeholder="Enter new password"
+                                    />
+                                </div>
+                                
+                                <div className="space-y-2">
+                                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                                    <Input
+                                        id="confirmPassword"
+                                        type="password"
+                                        value={formData.confirmPassword}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                                        placeholder="Confirm new password"
+                                    />
+                                </div>
+
+                                <Button onClick={changePassword} disabled={saving} className="w-full sm:w-fit">
+                                    <Key className="h-4 w-4 mr-2" />
+                                    {saving ? 'Changing...' : 'Change Password'}
+                                </Button>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Two-Factor Authentication
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Add an extra layer of security to your account
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                    <div className="space-y-0.5">
+                                        <p className="font-medium">SMS Authentication</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            Receive verification codes via SMS
+                                        </p>
+                                    </div>
+                                    <Button variant="outline" size="sm">
+                                        Enable
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+
+                    {/* Data Tab */}
+                    {/* <TabsContent value="data" className="space-y-4 sm:space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Download className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Export Data
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Download a copy of your data for backup or migration
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    <p className="text-sm text-muted-foreground">
+                                        Export includes all your expenses, categories, groups, and settings in JSON format.
+                                    </p>
+                                    <Button onClick={exportData} variant="outline" className="w-full sm:w-fit">
+                                        <Download className="h-4 w-4 mr-2" />
+                                        Export All Data
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="border-destructive/50">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl text-destructive">
+                                    <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Danger Zone
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Irreversible actions that will permanently affect your account
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    <div className="p-4 border border-destructive/20 rounded-lg bg-destructive/5">
+                                        <h4 className="font-medium text-destructive mb-2">Delete Account</h4>
+                                        <p className="text-sm text-muted-foreground mb-4">
+                                            Permanently delete your account and all associated data. This action cannot be undone.
+                                        </p>
+                                        
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="destructive" size="sm" className="w-full sm:w-auto">
+                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                    Delete Account
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        This action cannot be undone. This will permanently delete your account
+                                                        and remove all your data from our servers.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={deleteAccount} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                                        Delete Account
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </TabsContent> */}
+                </Tabs>
             </div>
-
-            {/* Email Verification Status */}
-            {preferences && !preferences.email_verified && (
-                <Card className="mb-6 border-yellow-200 bg-yellow-50 dark:bg-yellow-950 dark:border-yellow-800">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-yellow-900 dark:text-yellow-100">
-                            <Mail className="h-5 w-5" />
-                            Email Not Verified
-                        </CardTitle>
-                        <CardDescription className="text-yellow-800 dark:text-yellow-200">
-                            Please check your inbox and verify your email address to enable all notifications
-                        </CardDescription>
-                    </CardHeader>
-                </Card>
-            )}
-
-            {/* Notification Preferences */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Bell className="h-5 w-5" />
-                        Email Notifications
-                    </CardTitle>
-                    <CardDescription>
-                        Choose which emails you want to receive from us
-                    </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    {/* Budget Alerts */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="budget-alerts" className="text-base font-medium">
-                                Budget Alerts
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Get notified when you reach 80% and 100% of your budget limits
-                            </p>
-                        </div>
-                        <Switch
-                            id="budget-alerts"
-                            checked={preferences?.budget_alerts || false}
-                            onCheckedChange={(checked) => updatePreference('budget_alerts', checked)}
-                            disabled={saving || !preferences?.email_verified}
-                        />
-                    </div>
-
-                    <Separator />
-
-                    {/* Weekly Summary */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="weekly-summary" className="text-base font-medium flex items-center gap-2">
-                                <TrendingUp className="h-4 w-4" />
-                                Weekly Summary
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Receive a weekly report of your spending and financial insights
-                            </p>
-                        </div>
-                        <Switch
-                            id="weekly-summary"
-                            checked={preferences?.weekly_summary || false}
-                            onCheckedChange={(checked) => updatePreference('weekly_summary', checked)}
-                            disabled={saving || !preferences?.email_verified}
-                        />
-                    </div>
-
-                    <Separator />
-
-                    {/* Monthly Recap */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="monthly-recap" className="text-base font-medium">
-                                Monthly Recap
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Get a comprehensive monthly financial report
-                            </p>
-                        </div>
-                        <Switch
-                            id="monthly-recap"
-                            checked={preferences?.monthly_recap || false}
-                            onCheckedChange={(checked) => updatePreference('monthly_recap', checked)}
-                            disabled={saving || !preferences?.email_verified}
-                        />
-                    </div>
-
-                    <Separator />
-
-                    {/* Group Updates */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="group-updates" className="text-base font-medium flex items-center gap-2">
-                                <Users className="h-4 w-4" />
-                                Group Updates
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Notifications about group expenses and settlements
-                            </p>
-                        </div>
-                        <Switch
-                            id="group-updates"
-                            checked={preferences?.group_updates || false}
-                            onCheckedChange={(checked) => updatePreference('group_updates', checked)}
-                            disabled={saving || !preferences?.email_verified}
-                        />
-                    </div>
-
-                    <Separator />
-
-                    {/* Payment Receipts */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="payment-receipts" className="text-base font-medium flex items-center gap-2">
-                                <CreditCard className="h-4 w-4" />
-                                Payment Receipts
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Receive receipts for subscription payments
-                            </p>
-                        </div>
-                        <Switch
-                            id="payment-receipts"
-                            checked={preferences?.payment_receipts || false}
-                            onCheckedChange={(checked) => updatePreference('payment_receipts', checked)}
-                            disabled={saving || !preferences?.email_verified}
-                        />
-                    </div>
-
-                    <Separator />
-
-                    {/* Marketing Emails */}
-                    <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                            <Label htmlFor="marketing-emails" className="text-base font-medium">
-                                Marketing & Updates
-                            </Label>
-                            <p className="text-sm text-muted-foreground">
-                                Product updates, tips, and promotional offers
-                            </p>
-                        </div>
-                        <Switch
-                            id="marketing-emails"
-                            checked={preferences?.marketing_emails || false}
-                            onCheckedChange={(checked) => updatePreference('marketing_emails', checked)}
-                            disabled={saving}
-                        />
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
+        </AppSidebar>
     );
 }

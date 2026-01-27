@@ -6,7 +6,8 @@ const {
   login,
   refreshToken,
   logout,
-  getCurrentUser
+  getCurrentUser,
+  updateUser
 } = require('../controllers/authController');
 const {
   verifyEmail,
@@ -48,6 +49,12 @@ router.post('/logout', logout);
  * @access  Private
  */
 router.get('/me', authenticate, getCurrentUser);
+/**
+ * @route   PUT  /api/auth/me
+ * @desc    Get current user profile
+ * @access  Private
+ */
+router.put('/me', authenticate, updateUser);
 
 /**
  * @route   POST /api/auth/verify-email

@@ -15,7 +15,12 @@ const storage = multer.diskStorage({
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+        // Sanitize filename to prevent path traversal
+        const sanitizedName = path.basename(file.originalname);
+        const ext = path.extname(sanitizedName).toLowerCase();
+        // Only allow .csv extension
+        const safeExt = ext === '.csv' ? '.csv' : '.txt';
+        cb(null, file.fieldname + '-' + uniqueSuffix + safeExt);
     },
 });
 

@@ -35,8 +35,8 @@ app.use(cors({
 // app.use('/api/', limiter);
 
 // Razorpay webhook route (needs raw body, must be before body parser)
-const { handleWebhook } = require('./controllers/subscriptionController');
-app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleWebhook);
+// const { handleWebhook } = require('./controllers/subscriptionController');
+// app.post('/api/webhooks/razorpay', express.raw({ type: 'application/json' }), handleWebhook);
 
 // Body parsing middleware
 app.use(express.json());

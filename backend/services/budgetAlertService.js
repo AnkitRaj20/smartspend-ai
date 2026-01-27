@@ -1,64 +1,132 @@
+const { query } = require("../config/database");
+const { sendBudgetAlertEmail } = require("./emailService");
+
 /**
  * Check budget limits and send alert emails
  */
-async function checkAndSendBudgetAlert(userId, userEmail, userName, categoryId) {
-    try {
-        // Get current month expenses for this category
-        const now = new Date();
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+async function checkAndSendBudgetAlert(
+  userId,
+  userEmail,
+  userName,
+  categoryId,
+) {
+  console.log(
+    "----userId, userEmail, categoryId",
+    userId,
+    userEmail,
+    categoryId,
+  );
+  try {
+    // Get current month expenses for this category
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-        const expenseResult = await query(
-            `SELECT COALESCE(SUM(amount), 0) as total_spent
+    const expenseResult = await query(
+      `SELECT COALESCE(SUM(amount), 0) as total_spent
        FROM expenses
        WHERE user_id = $1 
-         AND category_id = $2
-         AND date >= $3 
-         AND date <= $4`,
-            [userId, categoryId, startOfMonth.toISOString().split('T')[0], endOfMonth.toISOString().split('T')[0]]
-        );
+         AND date >= $2 
+         AND date <= $3`,
+      [
+        userId,
+        startOfMonth.toISOString().split("T")[0],
+        endOfMonth.toISOString().split("T")[0],
+      ],
+    );
 
-        const totalSpent = parseFloat(expenseResult.rows[0].total_spent);
+    const totalSpent = parseFloat(expenseResult.rows[0].total_spent);
 
-        // Get budget limit for this category
-        const budgetResult = await query(
-            `SELECT bl.limit_amount, c.name as category_name
-       FROM budget_limits bl
-       JOIN categories c ON c.id = bl.category_id
-       WHERE bl.user_id = $1 AND bl.category_id = $2`,
-            [userId, categoryId]
-        );
+    console.log(
+      `Total spent for category ${categoryId} in this month: ${totalSpent}`,
+    );
 
-        if (budgetResult.rows.length === 0) return; // No budget set
+    // Get budget limit for this category
+    const budgetResult = await query(
+      `SELECT *
+       FROM budget_limits
+       WHERE user_id = $1`,
+      [userId],
+    );
 
-        const budgetLimit = parseFloat(budgetResult.rows[0].limit_amount);
-        const categoryName = budgetResult.rows[0].category_name;
-        const percentage = (totalSpent / budgetLimit) * 100;
+    console.log("budgetResult.rows[0]", budgetResult.rows[0]);
 
-        // Check notification preferences
-        const prefsResult = await query(
-            'SELECT budget_alerts, email_verified FROM notification_preferences WHERE user_id = $1',
-            [userId]
-        );
+    console.log(
+      `Budget limit for user id ${userId} for : ${JSON.stringify(budgetResult.rows[0])}`,
+    );
 
-        if (prefsResult.rows.length === 0 || !prefsResult.rows[0].budget_alerts || !prefsResult.rows[0].email_verified) {
-            return; // Alerts disabled or email not verified
-        }
+    if (budgetResult.rows.length === 0) return; // No budget set
 
-        // Send alert at 80% and 100%
-        if (percentage >= 100 && percentage < 105) {
-            // 100% alert (with 5% buffer to avoid multiple emails)
-            await sendBudgetAlertEmail(userEmail, userName, categoryName, 100, totalSpent, budgetLimit);
-            console.log(`📧 Sent 100% budget alert to ${userEmail} for ${categoryName}`);
-        } else if (percentage >= 80 && percentage < 85) {
-            // 80% alert (with 5% buffer)
-            await sendBudgetAlertEmail(userEmail, userName, categoryName, Math.round(percentage), totalSpent, budgetLimit);
-            console.log(`📧 Sent 80% budget alert to ${userEmail} for ${categoryName}`);
-        }
-    } catch (error) {
-        console.error('Error in checkAndSendBudgetAlert:', error);
-        // Don't throw - this is async and shouldn't fail the expense creation
+    const budgetLimit = parseFloat(budgetResult.rows[0].monthly_limit);
+    const categoryName = budgetResult.rows[0].category_name;
+    const percentage = (totalSpent / budgetLimit) * 100;
+    const emailSentAt80 = budgetResult.rows[0].sent_after_80_percent;
+    const emailSentAt100 = budgetResult.rows[0].sent_after_100_percent;
+
+    console.log(`Percentage: ${percentage}`);
+
+    // Check notification preferences
+    // const prefsResult = await query(
+    //   "SELECT budget_alerts, email_verified FROM notification_preferences WHERE user_id = $1",
+    //   [userId],
+    // );
+
+    // if (
+    //   prefsResult.rows.length === 0 ||
+    //   !prefsResult.rows[0].budget_alerts ||
+    //   !prefsResult.rows[0].email_verified
+    // ) {
+    //   return; // Alerts disabled or email not verified
+    // }
+
+    // Send alert at 80% and 100%
+    if (percentage >= 100 && emailSentAt100 === false) {
+      // 100% alert
+      await sendBudgetAlertEmail(
+        userEmail,
+        "user",
+        100,
+        totalSpent,
+        budgetLimit,
+        "You have exceeded your budget limit",
+      );
+      console.log(
+        `📧 Sent 100% budget alert to ${userEmail} for ${categoryName}`,
+      );
+      // Update to indicate email sent
+      await query(
+        `UPDATE budget_limits
+            SET sent_after_100_percent = true
+            WHERE user_id = $1`,
+        [userId],
+      );
+    } else if (
+      percentage >= 80 &&
+      emailSentAt80 === false &&
+      emailSentAt100 === false
+    ) {
+      // 80% alert (with 5% buffer)
+      await sendBudgetAlertEmail(
+        userEmail,
+        "user",
+        Math.round(percentage),
+        totalSpent,
+        budgetLimit,
+        "You’re getting close to your budget limit",
+      );
+      console.log(`📧 Sent 80% budget alert to ${userEmail} `);
+      // Update to indicate email sent
+      await query(
+        `UPDATE budget_limits
+            SET sent_after_80_percent = true
+            WHERE user_id = $1`,
+        [userId],
+      );
     }
+  } catch (error) {
+    console.error("Error in checkAndSendBudgetAlert:", error);
+    // Don't throw - this is async and shouldn't fail the expense creation
+  }
 }
 
 module.exports = checkAndSendBudgetAlert;

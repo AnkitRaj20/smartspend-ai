@@ -39,7 +39,8 @@ function loadTemplate(templateName, variables = {}) {
 async function sendEmail({ to, subject, html }) {
     try {
         const response = await resend.emails.send({
-            from: EMAIL_CONFIG.from,
+            // from: EMAIL_CONFIG.from,
+            from: "onboarding@resend.dev",
             to,
             subject,
             html,
@@ -114,20 +115,20 @@ async function sendPasswordResetEmail(userEmail, userName, resetToken) {
 /**
  * Send budget alert email
  */
-async function sendBudgetAlertEmail(userEmail, userName, category, percentage, spent, limit) {
+async function sendBudgetAlertEmail(userEmail, userName="user", percentage, spent, limit,message) {
     const html = loadTemplate('budget-alert', {
         userName,
         appName: EMAIL_CONFIG.appName,
-        category,
         percentage: Math.round(percentage),
         spent: spent.toFixed(2),
         limit: limit.toFixed(2),
         dashboardUrl: `${EMAIL_CONFIG.appUrl}/dashboard`,
+        message,
     });
 
     return sendEmail({
         to: userEmail,
-        subject: `⚠️ Budget Alert: ${category} at ${Math.round(percentage)}%`,
+        subject: `⚠️ Budget Alert: at ${Math.round(percentage)}%`,
         html,
     });
 }
