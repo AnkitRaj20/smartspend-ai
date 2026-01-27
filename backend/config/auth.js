@@ -1,10 +1,12 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-key-change-in-production';
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'default-refresh-secret-change-in-production';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
 const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+const TOKEN_REFRESH_THRESHOLD = 5 * 60; // Refresh if token expires in 5 minutes
 
 // Generate access token
 const generateAccessToken = (userId, email) => {
@@ -15,10 +17,11 @@ const generateAccessToken = (userId, email) => {
   );
 };
 
-// Generate refresh token
+// Generate refresh token with unique identifier
 const generateRefreshToken = (userId, email) => {
+  const tokenId = crypto.randomBytes(16).toString('hex');
   return jwt.sign(
-    { userId, email, type: 'refresh' },
+    { userId, email, type: 'refresh', tokenId },
     JWT_REFRESH_SECRET,
     { expiresIn: JWT_REFRESH_EXPIRES_IN }
   );
@@ -36,9 +39,28 @@ const verifyAccessToken = (token) => {
 // Verify refresh token
 const verifyRefreshToken = (token) => {
   try {
-    return jwt.verify(token, JWT_REFRESH_SECRET);
+    const decoded = jwt.verify(token, JWT_REFRESH_SECRET);
+    if (decoded.type !== 'refresh') {
+      throw new Error('Invalid token type');
+    }
+    return decoded;
   } catch (error) {
-    throw new Error('Invalid or expired refresh token');
+    if (error.name === 'TokenExpiredError') {
+      throw new Error('Refresh token expired');
+    }
+    throw new Error('Invalid refresh token');
+  }
+};
+
+// Check if access token needs refresh
+const shouldRefreshToken = (token) => {
+  try {
+    const decoded = jwt.decode(token);
+    if (!decoded || !decoded.exp) return true;
+    const timeUntilExpiry = decoded.exp - Math.floor(Date.now() / 1000);
+    return timeUntilExpiry < TOKEN_REFRESH_THRESHOLD;
+  } catch {
+    return true;
   }
 };
 
@@ -55,9 +77,11 @@ module.exports = {
   JWT_REFRESH_SECRET,
   JWT_EXPIRES_IN,
   JWT_REFRESH_EXPIRES_IN,
+  TOKEN_REFRESH_THRESHOLD,
   generateAccessToken,
   generateRefreshToken,
   verifyAccessToken,
   verifyRefreshToken,
-  generateTokens
+  generateTokens,
+  shouldRefreshToken
 };

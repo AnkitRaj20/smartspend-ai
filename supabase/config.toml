@@ -1,4 +1,0 @@
-project_id = "hdqdcgjfxncfgmmdlpfj"
-
-[functions.parse-expense]
-verify_jwt = false

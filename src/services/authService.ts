@@ -29,9 +29,24 @@ export const authService = {
    */
   logout: async () => {
     const refreshToken = localStorage.getItem('refreshToken');
-    await apiClient.post('/auth/logout', { refreshToken });
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
+    try {
+      await apiClient.post('/auth/logout', { refreshToken });
+    } finally {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+    }
+  },
+
+  /**
+   * Logout from all devices
+   */
+  logoutAll: async () => {
+    try {
+      await apiClient.post('/auth/logout-all');
+    } finally {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+    }
   },
 
   /**

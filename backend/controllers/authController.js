@@ -1,6 +1,6 @@
 const bcrypt = require("bcrypt");
 const { query, getClient } = require("../config/database");
-const { generateTokens } = require("../config/auth");
+const { generateTokens, verifyRefreshToken } = require("../config/auth");
 const {
   sendWelcomeEmail,
   sendVerificationEmail,
@@ -66,11 +66,16 @@ const register = async (req, res, next) => {
     // Generate tokens
     const { accessToken, refreshToken } = generateTokens(user.id, user.email);
 
-    // Store refresh token
+    // Extract device info
+    const deviceInfo = req.headers['user-agent'] || 'Unknown';
+    const ipAddress = req.ip || req.connection.remoteAddress;
+
+    // Store refresh token with metadata
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
     await client.query(
-      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
-      [user.id, refreshToken, expiresAt],
+      `INSERT INTO refresh_tokens (user_id, token, expires_at, device_info, ip_address) 
+       VALUES ($1, $2, $3, $4, $5)`,
+      [user.id, refreshToken, expiresAt, deviceInfo, ipAddress],
     );
 
     await client.query("COMMIT");
@@ -157,11 +162,16 @@ const login = async (req, res, next) => {
     // Generate tokens
     const { accessToken, refreshToken } = generateTokens(user.id, user.email);
 
-    // Store refresh token
+    // Extract device info
+    const deviceInfo = req.headers['user-agent'] || 'Unknown';
+    const ipAddress = req.ip || req.connection.remoteAddress;
+
+    // Store refresh token with metadata
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await query(
-      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
-      [user.id, refreshToken, expiresAt],
+      `INSERT INTO refresh_tokens (user_id, token, expires_at, device_info, ip_address) 
+       VALUES ($1, $2, $3, $4, $5)`,
+      [user.id, refreshToken, expiresAt, deviceInfo, ipAddress],
     );
 
     res.json({
@@ -186,6 +196,8 @@ const login = async (req, res, next) => {
  * Refresh access token
  */
 const refreshToken = async (req, res, next) => {
+  const client = await getClient();
+  
   try {
     const { refreshToken } = req.body;
 
@@ -196,9 +208,23 @@ const refreshToken = async (req, res, next) => {
       });
     }
 
-    // Verify token in database
-    const result = await query(
-      `SELECT rt.user_id, u.email 
+    // Verify JWT signature first
+    let decoded;
+    try {
+      decoded = verifyRefreshToken(refreshToken);
+    } catch (error) {
+      return res.status(401).json({
+        success: false,
+        message: error.message,
+        code: 'INVALID_REFRESH_TOKEN'
+      });
+    }
+
+    await client.query('BEGIN');
+
+    // Verify token exists in database and is not revoked
+    const result = await client.query(
+      `SELECT rt.id, rt.user_id, rt.revoked, u.email 
        FROM refresh_tokens rt
        JOIN users u ON u.id = rt.user_id
        WHERE rt.token = $1 AND rt.expires_at > NOW()`,
@@ -206,33 +232,88 @@ const refreshToken = async (req, res, next) => {
     );
 
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(401).json({
         success: false,
-        message: "Invalid or expired refresh token",
+        message: "Refresh token not found or expired",
+        code: 'INVALID_REFRESH_TOKEN'
       });
     }
 
-    const { user_id, email } = result.rows[0];
+    const tokenData = result.rows[0];
+
+    // Check if token is revoked
+    if (tokenData.revoked) {
+      // Revoke all tokens for this user (potential token theft)
+      await client.query(
+        'UPDATE refresh_tokens SET revoked = true WHERE user_id = $1',
+        [tokenData.user_id]
+      );
+      await client.query('COMMIT');
+      
+      return res.status(401).json({
+        success: false,
+        message: "Refresh token has been revoked. Please login again.",
+        code: 'TOKEN_REVOKED'
+      });
+    }
+
+    // Verify token ID matches
+    if (decoded.tokenId) {
+      const tokenIdMatch = await client.query(
+        'SELECT id FROM refresh_tokens WHERE id = $1::uuid',
+        [decoded.tokenId]
+      );
+      
+      if (tokenIdMatch.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({
+          success: false,
+          message: "Token ID mismatch",
+          code: 'INVALID_REFRESH_TOKEN'
+        });
+      }
+    }
 
     // Generate new tokens
-    const tokens = generateTokens(user_id, email);
+    const tokens = generateTokens(tokenData.user_id, tokenData.email);
+
+    // Extract device info
+    const deviceInfo = req.headers['user-agent'] || 'Unknown';
+    const ipAddress = req.ip || req.connection.remoteAddress;
 
     // Store new refresh token
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    await query(
-      "INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES ($1, $2, $3)",
-      [user_id, tokens.refreshToken, expiresAt],
+    await client.query(
+      `INSERT INTO refresh_tokens (user_id, token, expires_at, device_info, ip_address) 
+       VALUES ($1, $2, $3, $4, $5)`,
+      [tokenData.user_id, tokens.refreshToken, expiresAt, deviceInfo, ipAddress],
     );
 
-    // Delete old refresh token
-    await query("DELETE FROM refresh_tokens WHERE token = $1", [refreshToken]);
+    // Revoke old refresh token (token rotation)
+    await client.query(
+      'UPDATE refresh_tokens SET revoked = true WHERE token = $1',
+      [refreshToken]
+    );
+
+    // Cleanup old expired/revoked tokens for this user
+    await client.query(
+      `DELETE FROM refresh_tokens 
+       WHERE user_id = $1 AND (expires_at < NOW() OR (revoked = true AND created_at < NOW() - INTERVAL '1 day'))`,
+      [tokenData.user_id]
+    );
+
+    await client.query('COMMIT');
 
     res.json({
       success: true,
       data: tokens,
     });
   } catch (error) {
+    await client.query('ROLLBACK');
     next(error);
+  } finally {
+    client.release();
   }
 };
 
@@ -244,14 +325,35 @@ const logout = async (req, res, next) => {
     const { refreshToken } = req.body;
 
     if (refreshToken) {
-      await query("DELETE FROM refresh_tokens WHERE token = $1", [
-        refreshToken,
-      ]);
+      // Revoke the specific refresh token
+      await query(
+        'UPDATE refresh_tokens SET revoked = true WHERE token = $1',
+        [refreshToken]
+      );
     }
 
     res.json({
       success: true,
       message: "Logged out successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Logout from all devices (revoke all refresh tokens)
+ */
+const logoutAll = async (req, res, next) => {
+  try {
+    await query(
+      'UPDATE refresh_tokens SET revoked = true WHERE user_id = $1',
+      [req.user.id]
+    );
+
+    res.json({
+      success: true,
+      message: "Logged out from all devices successfully",
     });
   } catch (error) {
     next(error);
@@ -326,6 +428,7 @@ module.exports = {
   login,
   refreshToken,
   logout,
+  logoutAll,
   getCurrentUser,
   updateUser
 };

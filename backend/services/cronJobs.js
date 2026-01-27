@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const { query } = require("../config/database");
 const { sendWeeklySummaryEmail } = require("./emailService");
+const { cleanupExpiredTokens } = require("./tokenService");
 
 /**
  * Initialize and start all cron jobs
@@ -140,6 +141,27 @@ const initializeCronJobs = () => {
   //     }
   // });
 
+  // Cleanup expired tokens - runs every 6 hours
+  cron.schedule("0 */6 * * *", async () => {
+    try {
+      const timestamp = new Date().toISOString();
+      console.log(`\n🧹 [${timestamp}] Running token cleanup...`);
+      
+      const count = await cleanupExpiredTokens();
+      
+      if (count > 0) {
+        console.log(`✅ [${timestamp}] Cleaned up ${count} expired/revoked token(s)`);
+      } else {
+        console.log(`ℹ️  [${timestamp}] No tokens to cleanup`);
+      }
+    } catch (error) {
+      console.error(
+        `❌ [${new Date().toISOString()}] Error cleaning up tokens:`,
+        error.message,
+      );
+    }
+  });
+
   cron.schedule("0 9 1 * *", async () => {
     const timestamp = new Date().toISOString();
     console.log(`\n🔄 [${timestamp}] Resetting monthly budget alert flags...`);
@@ -164,6 +186,7 @@ const initializeCronJobs = () => {
 
   console.log("✅ Cron jobs initialized successfully");
   console.log("   - Recurring expenses: Every hour (0 * * * *)");
+  console.log("   - Token cleanup: Every 6 hours (0 */6 * * *)");
 //   console.log("   - Weekly summaries: Every Monday at 9 AM (0 9 * * 1)");
     console.log("   - Monthly budget reset: 1st of month at 9 AM (0 9 1 * *)");
 };

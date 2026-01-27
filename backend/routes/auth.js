@@ -6,6 +6,7 @@ const {
   login,
   refreshToken,
   logout,
+  logoutAll,
   getCurrentUser,
   updateUser
 } = require('../controllers/authController');
@@ -42,6 +43,13 @@ router.post('/refresh', refreshToken);
  * @access  Public
  */
 router.post('/logout', logout);
+
+/**
+ * @route   POST /api/auth/logout-all
+ * @desc    Logout from all devices (revoke all refresh tokens)
+ * @access  Private
+ */
+router.post('/logout-all', authenticate, logoutAll);
 
 /**
  * @route   GET /api/auth/me

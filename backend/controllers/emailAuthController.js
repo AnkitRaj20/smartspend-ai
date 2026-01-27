@@ -138,8 +138,8 @@ const resetPassword = async (req, res, next) => {
             [token]
         );
 
-        // Invalidate all refresh tokens for security
-        await query('DELETE FROM refresh_tokens WHERE user_id = $1', [userId]);
+        // Revoke all refresh tokens for security (password changed)
+        await query('UPDATE refresh_tokens SET revoked = true WHERE user_id = $1', [userId]);
 
         res.json({
             success: true,

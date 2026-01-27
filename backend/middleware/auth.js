@@ -1,4 +1,4 @@
-const { verifyAccessToken } = require('../config/auth');
+const { verifyAccessToken, shouldRefreshToken } = require('../config/auth');
 
 /**
  * Authentication middleware
@@ -21,11 +21,24 @@ const authenticate = async (req, res, next) => {
     // Verify token
     const decoded = verifyAccessToken(token);
 
+    // Check token type
+    if (decoded.type !== 'access') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token type'
+      });
+    }
+
     // Attach user info to request
     req.user = {
       id: decoded.userId,
       email: decoded.email
     };
+
+    // Signal if token should be refreshed soon
+    if (shouldRefreshToken(token)) {
+      res.setHeader('X-Token-Refresh-Required', 'true');
+    }
 
     next();
   } catch (error) {

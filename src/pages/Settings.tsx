@@ -18,10 +18,11 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
+import { authService } from '@/services/authService';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import axios from 'axios';
 import { ThemeMode, applyTheme } from '@/lib/theme';
+import { useAuth } from '@/contexts/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -667,6 +668,58 @@ export default function Settings() {
                                     <Key className="h-4 w-4 mr-2" />
                                     {saving ? 'Changing...' : 'Change Password'}
                                 </Button>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Active Sessions
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Manage devices where you're currently logged in
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-4">
+                                    <p className="text-sm text-muted-foreground">
+                                        You can logout from all devices except this one for security.
+                                    </p>
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="destructive" size="sm">
+                                                <Smartphone className="h-4 w-4 mr-2" />
+                                                Logout All Devices
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Logout from all devices?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will sign you out from all devices and browsers. You'll need to login again on each device.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction 
+                                                    onClick={async () => {
+                                                        try {
+                                                            await authService.logoutAll();
+                                                            toast.success('Logged out from all devices');
+                                                            navigate('/login');
+                                                        } catch (error) {
+                                                            toast.error('Failed to logout from all devices');
+                                                        }
+                                                    }}
+                                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                                >
+                                                    Logout All
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                </div>
                             </CardContent>
                         </Card>
 

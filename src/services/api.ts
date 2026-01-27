@@ -2,6 +2,20 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: (token: string) => void; reject: (error: any) => void }> = [];
+
+const processQueue = (error: any = null, token: string | null = null) => {
+  failedQueue.forEach(prom => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token!);
+    }
+  });
+  failedQueue = [];
+};
+
 // Create axios instance
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -26,56 +40,86 @@ apiClient.interceptors.request.use(
 
 // Response interceptor - handle token refresh
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Check if backend signals token refresh needed
+    if (response.headers['x-token-refresh-required'] === 'true') {
+      const refreshToken = localStorage.getItem('refreshToken');
+      if (refreshToken && !isRefreshing) {
+        // Refresh in background
+        axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+          .then(res => {
+            localStorage.setItem('accessToken', res.data.data.accessToken);
+            localStorage.setItem('refreshToken', res.data.data.refreshToken);
+          })
+          .catch(() => {});
+      }
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
-    // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      // Check if it's a token expiration error
-      if (error.response?.data?.code === 'TOKEN_EXPIRED') {
-        originalRequest._retry = true;
+    // Handle token revocation
+    if (error.response?.data?.code === 'TOKEN_REVOKED') {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      window.location.href = '/login';
+      return Promise.reject(error);
+    }
 
-        try {
-          const refreshToken = localStorage.getItem('refreshToken');
-          
-          if (!refreshToken) {
-            // No refresh token, redirect to login
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            window.location.href = '/login';
-            return Promise.reject(error);
-          }
-
-          // Try to refresh the token
-          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-            refreshToken,
-          });
-
-          const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
-
-          // Update tokens in localStorage
-          localStorage.setItem('accessToken', newAccessToken);
-          localStorage.setItem('refreshToken', newRefreshToken);
-
-          // Update the original request with new token
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-          // Retry the original request
+    // Handle token expiration
+    if (error.response?.status === 401 && 
+        error.response?.data?.code === 'TOKEN_EXPIRED' && 
+        !originalRequest._retry) {
+      
+      if (isRefreshing) {
+        // Queue requests while refreshing
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(token => {
+          originalRequest.headers.Authorization = `Bearer ${token}`;
           return apiClient(originalRequest);
-        } catch (refreshError) {
-          // Refresh failed, clear tokens and redirect to login
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          window.location.href = '/login';
-          return Promise.reject(refreshError);
-        }
-      } else {
-        // Non-expired 401 error (invalid credentials, etc.)
+        }).catch(err => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = localStorage.getItem('refreshToken');
+      
+      if (!refreshToken) {
+        localStorage.removeItem('accessToken');
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+
+      try {
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
+        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
+
+        localStorage.setItem('accessToken', newAccessToken);
+        localStorage.setItem('refreshToken', newRefreshToken);
+
+        processQueue(null, newAccessToken);
+        
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         window.location.href = '/login';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
       }
+    }
+
+    // Other 401 errors
+    if (error.response?.status === 401) {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+      window.location.href = '/login';
     }
 
     return Promise.reject(error);
