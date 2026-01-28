@@ -421,16 +421,7 @@ const createGroupExpense = async (req, res, next) => {
            VALUES ($1, $2, $3, $4, $5)`,
           [payerUserId, amount, description, date || new Date().toISOString().split('T')[0], bank_account_id || null]
         );
-
-        // Update bank account balance if provided
-        if (bank_account_id) {
-          await client.query(
-            `UPDATE bank_accounts 
-             SET current_balance = current_balance - $1 
-             WHERE id = $2 AND user_id = $3`,
-            [amount, bank_account_id, payerUserId]
-          );
-        }
+        // Note: Bank account balance is automatically updated by the database trigger
       }
     }
 
