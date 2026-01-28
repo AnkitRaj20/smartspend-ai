@@ -25,7 +25,7 @@ export function JoinGroupModal({ open, onOpenChange }: JoinGroupModalProps) {
     e.preventDefault();
     if (!inviteCode.trim()) return;
 
-    const group = await joinGroup.mutateAsync(inviteCode.trim().toUpperCase());
+    const group = await joinGroup.mutateAsync(inviteCode.trim());
     setInviteCode("");
     onOpenChange(false);
     // Navigate to the joined group
@@ -47,7 +47,7 @@ export function JoinGroupModal({ open, onOpenChange }: JoinGroupModalProps) {
               id="invite-code"
               placeholder="Enter 8-character code"
               value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              onChange={(e) => setInviteCode(e.target.value)}
               maxLength={8}
               className="text-center text-lg tracking-widest font-mono"
               required
