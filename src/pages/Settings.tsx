@@ -722,31 +722,6 @@ export default function Settings() {
                                 </div>
                             </CardContent>
                         </Card>
-
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
-                                    <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
-                                    Two-Factor Authentication
-                                </CardTitle>
-                                <CardDescription className="text-xs sm:text-sm">
-                                    Add an extra layer of security to your account
-                                </CardDescription>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                                    <div className="space-y-0.5">
-                                        <p className="font-medium">SMS Authentication</p>
-                                        <p className="text-sm text-muted-foreground">
-                                            Receive verification codes via SMS
-                                        </p>
-                                    </div>
-                                    <Button variant="outline" size="sm">
-                                        Enable
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
                     </TabsContent>
 
                     {/* Data Tab */}
