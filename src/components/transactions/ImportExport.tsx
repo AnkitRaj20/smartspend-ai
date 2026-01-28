@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Upload, Download, FileText, X, CheckCircle, AlertCircle } from 'lucide-react';
 import axios from 'axios';
 
@@ -80,6 +81,32 @@ export default function ImportExport({ onSuccess }: ImportExportProps) {
         }
     };
 
+    const handleDownloadSample = () => {
+        // Sample data matching the import format
+        const sampleData = [
+            ['date', 'amount', 'description', 'category', 'account'],
+            ['2024-01-15', '1500', 'Grocery Shopping', 'Food & Dining', 'Main Account'],
+            ['2024-01-16', '250', 'Gas Refill', 'Transportation', 'Main Account'],
+            ['2024-01-17', '3500', 'Monthly Subscription', 'Subscription', 'Credit Card'],
+            ['2024-01-18', '450', 'Restaurant Dinner', 'Food & Dining', 'Main Account'],
+            ['2024-01-19', '1200', 'Movie Tickets & Snacks', 'Entertainment', 'Credit Card'],
+            ['2024-01-20', '5000', 'Online Shopping', 'Shopping', 'Main Account'],
+        ];
+
+        // Convert to CSV
+        const csv = sampleData.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+        
+        // Create blob and download
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', 'sample_expenses.csv');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    };
+
     const handleClose = () => {
         setShowModal(false);
         setSelectedFile(null);
@@ -92,129 +119,119 @@ export default function ImportExport({ onSuccess }: ImportExportProps) {
             <div className="flex gap-2">
                 <button
                     onClick={handleExportCSV}
-                    className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                    className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm bg-success text-success-foreground rounded-lg hover:bg-success/90 transition-colors whitespace-nowrap"
                 >
-                    <Download className="w-4 h-4" />
-                    Export CSV
+                    <Download className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">Export</span>
                 </button>
                 <button
                     onClick={() => setShowModal(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
+                    className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors whitespace-nowrap"
                 >
-                    <Upload className="w-4 h-4" />
-                    Import CSV
+                    <Upload className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">Import</span>
                 </button>
             </div>
 
-            {/* Import Modal */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-                    <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl w-full max-w-2xl max-h-[95vh] flex flex-col overflow-hidden">
-                        {/* Header - Fixed */}
-                        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
-                            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">Import Expenses</h2>
-                            <button
-                                onClick={handleClose}
-                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800"
-                            >
-                                <X className="w-5 h-5 sm:w-6 sm:h-6" />
+            {/* Import Modal - Portal */}
+            {showModal && createPortal(
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4" onClick={(e) => {
+                    if (e.target === e.currentTarget) handleClose();
+                }}>
+                    <div className="bg-card rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                        {/* Header */}
+                        <div className="flex items-center justify-between p-4 border-b border-border sticky top-0 bg-card">
+                            <h2 className="text-lg font-bold text-foreground">Import Expenses</h2>
+                            <button onClick={handleClose} className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-secondary">
+                                <X className="w-5 h-5" />
                             </button>
                         </div>
 
-                        {/* Content - Scrollable */}
-                        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-                            {/* Instructions */}
-                            <div className="mb-4 sm:mb-6 p-3 sm:p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-                                <h3 className="font-semibold text-blue-900 dark:text-blue-100 mb-2 text-sm sm:text-base">CSV Format Instructions</h3>
-                                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 mb-2">
-                                    Your CSV file should have the following columns:
-                                </p>
-                                <ul className="text-xs sm:text-sm text-blue-800 dark:text-blue-200 list-disc list-inside space-y-0.5 sm:space-y-1">
-                                    <li><strong>date</strong> (YYYY-MM-DD format)</li>
-                                    <li><strong>amount</strong> (numeric value)</li>
-                                    <li><strong>description</strong> (text)</li>
-                                    <li><strong>category</strong> (category name, will be created if not found)</li>
-                                    <li><strong>account</strong> (optional, account name)</li>
-                                </ul>
-                            </div>
-
-                            {/* File Upload */}
-                            <div className="mb-4 sm:mb-6">
-                                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                    Select CSV File
-                                </label>
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-                                    <label className="flex-1 cursor-pointer">
-                                        <div className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg hover:border-indigo-500 dark:hover:border-indigo-400 transition-colors bg-gray-50 dark:bg-gray-800/50">
-                                            <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400 dark:text-gray-500 flex-shrink-0" />
-                                            <span className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 truncate">
-                                                {selectedFile ? selectedFile.name : 'Choose a file'}
-                                            </span>
-                                        </div>
-                                        <input
-                                            type="file"
-                                            accept=".csv"
-                                            onChange={handleFileSelect}
-                                            className="hidden"
-                                        />
-                                    </label>
+                        {/* Content */}
+                        <div className="p-4 space-y-4">
+                                {/* Instructions */}
+                                <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                                    <h3 className="font-semibold text-foreground mb-1 text-sm">CSV Format</h3>
+                                    <p className="text-xs text-muted-foreground mb-2">Required columns:</p>
+                                    <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5 mb-3">
+                                        <li><strong>date</strong> (YYYY-MM-DD)</li>
+                                        <li><strong>amount</strong> (number)</li>
+                                        <li><strong>description</strong></li>
+                                        <li><strong>category</strong></li>
+                                        <li><strong>account</strong> (optional)</li>
+                                    </ul>
                                     <button
-                                        onClick={handleImport}
-                                        disabled={!selectedFile || uploading}
-                                        className="w-full sm:w-auto px-4 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white text-sm sm:text-base font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        onClick={handleDownloadSample}
+                                        className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded hover:bg-primary/90 transition-colors inline-flex items-center gap-1"
                                     >
-                                        {uploading ? 'Importing...' : 'Import'}
+                                        <Download className="w-3 h-3" />
+                                        Download Sample
                                     </button>
                                 </div>
-                            </div>
 
-                            {/* Result */}
-                            {result && (
-                                <div className={`p-3 sm:p-4 rounded-lg ${result.success ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800' : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'}`}>
-                                    <div className="flex items-start gap-2 sm:gap-3">
-                                        {result.success ? (
-                                            <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
-                                        ) : (
-                                            <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 text-red-600 dark:text-red-400 mt-0.5 flex-shrink-0" />
-                                        )}
-                                        <div className="flex-1 min-w-0">
-                                            <h4 className={`font-semibold mb-1 text-sm sm:text-base ${result.success ? 'text-green-900 dark:text-green-100' : 'text-red-900 dark:text-red-100'}`}>
-                                                {result.message}
-                                            </h4>
-                                            {result.imported !== undefined && (
-                                                <p className="text-xs sm:text-sm text-green-800 dark:text-green-200">
-                                                    Successfully imported: {result.imported} expenses
-                                                </p>
-                                            )}
-                                            {result.failed !== undefined && result.failed > 0 && (
-                                                <p className="text-xs sm:text-sm text-red-800 dark:text-red-200">
-                                                    Failed: {result.failed} rows
-                                                </p>
-                                            )}
-                                            {result.errors && result.errors.length > 0 && (
-                                                <div className="mt-2 sm:mt-3">
-                                                    <p className="text-xs sm:text-sm font-medium text-red-900 dark:text-red-100 mb-1">Errors:</p>
-                                                    <ul className="text-xs text-red-800 dark:text-red-200 space-y-0.5 sm:space-y-1 max-h-32 sm:max-h-40 overflow-y-auto pr-2">
-                                                        {result.errors.slice(0, 10).map((error: any, index: number) => (
-                                                            <li key={index} className="break-words">
-                                                                {typeof error === 'string'
-                                                                    ? error
-                                                                    : `Row ${error.row}: ${error.error}`}
-                                                            </li>
-                                                        ))}
-                                                        {result.errors.length > 10 && (
-                                                            <li className="font-medium">... and {result.errors.length - 10} more</li>
-                                                        )}
-                                                    </ul>
-                                                </div>
-                                            )}
-                                        </div>
+                                {/* File Upload */}
+                                <div>
+                                    <label className="block text-sm font-medium text-foreground mb-2">Select CSV File</label>
+                                    <div className="space-y-2">
+                                        <label className="cursor-pointer block">
+                                            <div className="flex items-center gap-2 px-3 py-2 border-2 border-dashed border-border rounded-lg hover:border-primary transition-colors bg-secondary/50">
+                                                <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                                <span className="text-sm text-muted-foreground truncate">
+                                                    {selectedFile ? selectedFile.name : 'Choose a file'}
+                                                </span>
+                                            </div>
+                                            <input type="file" accept=".csv" onChange={handleFileSelect} className="hidden" />
+                                        </label>
+                                        <button
+                                            onClick={handleImport}
+                                            disabled={!selectedFile || uploading}
+                                            className="w-full px-4 py-2 bg-primary text-primary-foreground text-sm font-medium rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                            {uploading ? 'Importing...' : 'Import'}
+                                        </button>
                                     </div>
                                 </div>
-                            )}
+
+                                {/* Result */}
+                                {result && (
+                                    <div className={`p-3 rounded-lg ${result.success ? 'bg-success/10 border border-success/20' : 'bg-destructive/10 border border-destructive/20'}`}>
+                                        <div className="flex items-start gap-2">
+                                            {result.success ? (
+                                                <CheckCircle className="w-4 h-4 text-success mt-0.5 flex-shrink-0" />
+                                            ) : (
+                                                <AlertCircle className="w-4 h-4 text-destructive mt-0.5 flex-shrink-0" />
+                                            )}
+                                            <div className="flex-1 min-w-0">
+                                                <h4 className={`font-semibold mb-1 text-sm ${result.success ? 'text-success' : 'text-destructive'}`}>
+                                                    {result.message}
+                                                </h4>
+                                                {result.imported !== undefined && (
+                                                    <p className="text-xs text-muted-foreground">Imported: {result.imported}</p>
+                                                )}
+                                                {result.failed !== undefined && result.failed > 0 && (
+                                                    <p className="text-xs text-destructive">Failed: {result.failed}</p>
+                                                )}
+                                                {result.errors && result.errors.length > 0 && (
+                                                    <div className="mt-2">
+                                                        <p className="text-xs font-medium text-foreground mb-1">Errors:</p>
+                                                        <ul className="text-xs text-muted-foreground space-y-0.5 max-h-20 overflow-y-auto">
+                                                            {result.errors.slice(0, 5).map((error: any, index: number) => (
+                                                                <li key={index} className="break-words">
+                                                                    {typeof error === 'string' ? error : `Row ${error.row}: ${error.error}`}
+                                                                </li>
+                                                            ))}
+                                                            {result.errors.length > 5 && <li className="font-medium">+{result.errors.length - 5} more</li>}
+                                                        </ul>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </>
     );

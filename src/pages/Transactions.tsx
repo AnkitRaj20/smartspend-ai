@@ -77,6 +77,7 @@ const Transactions = () => {
   const [advancedFilterResults, setAdvancedFilterResults] = useState<Expense[]>([]);
   const [advancedFilterLoading, setAdvancedFilterLoading] = useState(false);
   const [isUsingAdvancedFilters, setIsUsingAdvancedFilters] = useState(false);
+  const [expandedRow, setExpandedRow] = useState<string | null>(null);
 
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -296,29 +297,30 @@ const Transactions = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border">
-        <div className="flex items-center justify-between p-4">
+      <header className="sticky top-0 z-40 glass border-b border-border safe-top">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
           <div>
-            <h1 className="font-display text-xl font-bold text-foreground">All Transactions</h1>
-            <p className="text-sm text-muted-foreground">
-              View and manage all your transactions
+            <h1 className="font-display text-responsive-xl font-bold text-foreground">Transactions</h1>
+            <p className="text-responsive-xs text-muted-foreground">
+              {sortedTransactions.length} transaction(s)
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
             <ImportExport onSuccess={() => window.location.reload()} />
             <Button
               variant="outline"
+              size="sm"
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className="flex items-center gap-2"
+              className="gap-2 whitespace-nowrap"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              {showAdvancedFilters ? 'Hide' : 'Advanced'} Filters
+              <span className="hidden sm:inline">{showAdvancedFilters ? 'Hide' : 'Advanced'}</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 p-4 md:p-6 space-y-6 overflow-auto">
+      <main className="flex-1 p-4 md:p-6 space-y-4 overflow-auto pb-20 md:pb-6">
         {/* Advanced Filters */}
         {showAdvancedFilters && (
           <AdvancedFilters
@@ -330,16 +332,11 @@ const Transactions = () => {
           />
         )}
         {/* Filters */}
-        <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-lg flex items-center gap-2">
-              Filters & Search
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card className="touch-manipulation">
+          <CardContent className="p-4">
+            <div className="space-y-3">
               {/* Search */}
-              <div className="relative lg:col-span-2">
+              <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search transactions..."
@@ -352,283 +349,248 @@ const Transactions = () => {
                 />
               </div>
 
-              {/* Type Filter */}
-              <Select
-                value={typeFilter}
-                onValueChange={(v) => {
-                  setTypeFilter(v as TransactionFilter);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Types</SelectItem>
-                  <SelectItem value="expense">Expenses</SelectItem>
-                  <SelectItem value="income">Income</SelectItem>
-                  <SelectItem value="recurring">Recurring Only</SelectItem>
-                  <SelectItem value="normal">Normal Only</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {/* Category Filter */}
-              <Select
-                value={categoryFilter}
-                onValueChange={(v) => {
-                  setCategoryFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              {/* Account Filter */}
-              <Select
-                value={accountFilter}
-                onValueChange={(v) => {
-                  setAccountFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Account" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Accounts</SelectItem>
-                  {bankAccounts.map((acc) => (
-                    <SelectItem key={acc.id} value={acc.id}>
-                      {acc.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Active Filters Summary */}
-            <div className="flex flex-wrap gap-2 mt-4">
-              <span className="text-sm text-muted-foreground">
-                Showing {sortedTransactions.length} transaction(s)
-              </span>
-              {(typeFilter !== "all" || categoryFilter !== "all" || accountFilter !== "all" || searchQuery) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setTypeFilter("all");
-                    setCategoryFilter("all");
-                    setAccountFilter("all");
-                    setSearchQuery("");
+              {/* Filters Row */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <Select
+                  value={typeFilter}
+                  onValueChange={(v) => {
+                    setTypeFilter(v as TransactionFilter);
                     setCurrentPage(1);
                   }}
                 >
-                  Clear Filters
-                </Button>
-              )}
+                  <SelectTrigger className="text-xs sm:text-sm">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="expense">Expenses</SelectItem>
+                    <SelectItem value="income">Income</SelectItem>
+                    <SelectItem value="recurring">Recurring</SelectItem>
+                    <SelectItem value="normal">Normal</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={categoryFilter}
+                  onValueChange={(v) => {
+                    setCategoryFilter(v);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="text-xs sm:text-sm">
+                    <SelectValue placeholder="Category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={accountFilter}
+                  onValueChange={(v) => {
+                    setAccountFilter(v);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="text-xs sm:text-sm">
+                    <SelectValue placeholder="Account" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    {bankAccounts.map((acc) => (
+                      <SelectItem key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                {(typeFilter !== "all" || categoryFilter !== "all" || accountFilter !== "all" || searchQuery) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setTypeFilter("all");
+                      setCategoryFilter("all");
+                      setAccountFilter("all");
+                      setSearchQuery("");
+                      setCurrentPage(1);
+                    }}
+                    className="text-xs sm:text-sm"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Transactions Table */}
-        <Card>
-          <CardContent className="p-0">
-            {expensesLoading || recurringLoading || advancedFilterLoading ? (
-              <div className="p-8 text-center text-muted-foreground">Loading transactions...</div>
-            ) : paginatedTransactions.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">
-                No transactions found. Try adjusting your filters.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-12">
-                        <Checkbox
-                          checked={selectedIds.length === paginatedTransactions.length && paginatedTransactions.length > 0}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedIds(paginatedTransactions.map(tx => tx.id));
-                            } else {
-                              setSelectedIds([]);
-                            }
-                          }}
-                        />
-                      </TableHead>
-                      <TableHead>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1"
-                          onClick={() => handleSort("date")}
-                        >
-                          Date
-                          {getSortIcon("date")}
-                        </Button>
-                      </TableHead>
-                      <TableHead>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1"
-                          onClick={() => handleSort("description")}
-                        >
-                          Description
-                          {getSortIcon("description")}
-                        </Button>
-                      </TableHead>
-                      <TableHead>Category</TableHead>
-                      <TableHead>Account</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 gap-1"
-                          onClick={() => handleSort("amount")}
-                        >
-                          Amount
-                          {getSortIcon("amount")}
-                        </Button>
-                      </TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedTransactions.map((tx) => (
-                      <TableRow key={`${tx.type}-${tx.id}`}>
-                        <TableCell>
+        {/* Transactions */}
+        {expensesLoading || recurringLoading || advancedFilterLoading ? (
+          <div className="p-8 text-center text-muted-foreground">Loading...</div>
+        ) : paginatedTransactions.length === 0 ? (
+          <Card>
+            <CardContent className="p-8 text-center text-muted-foreground">
+              No transactions found.
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            {/* Responsive Table */}
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-12">
                           <Checkbox
-                            checked={selectedIds.includes(tx.id)}
+                            checked={selectedIds.length === paginatedTransactions.length && paginatedTransactions.length > 0}
                             onCheckedChange={(checked) => {
-                              if (checked) {
-                                setSelectedIds([...selectedIds, tx.id]);
-                              } else {
-                                setSelectedIds(selectedIds.filter(id => id !== tx.id));
-                              }
+                              setSelectedIds(checked ? paginatedTransactions.map(tx => tx.id) : []);
                             }}
                           />
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {tx.date ? format(new Date(tx.date), "MMM d, yyyy") : "N/A"}
-                        </TableCell>
-                        <TableCell>{tx.description || "No description"}</TableCell>
-                        <TableCell>
-                          {tx.category_name ? (
-                            <Badge
-                              variant="outline"
-                              style={{
-                                borderColor: tx.category_color || undefined,
-                                color: tx.category_color || undefined,
-                              }}
-                            >
-                              {tx.category_name}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {tx.bank_account_name || <span className="text-muted-foreground">-</span>}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {tx.type === "recurring_income" && (
-                              <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
-                                Income
-                              </Badge>
-                            )}
-                            {(tx.type === "expense" || tx.type === "recurring_expense") && (
-                              <Badge variant="secondary">Expense</Badge>
-                            )}
-                            {tx.is_recurring && (
-                              <Badge variant="outline" className="gap-1">
-                                <Repeat className="h-3 w-3" />
-                                {tx.frequency ? frequencyLabel[tx.frequency] || tx.frequency : "Recurring"}
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            className={`font-semibold ${tx.type === "recurring_income" ? "text-green-600" : ""
-                              }`}
-                          >
-                            {tx.type === "recurring_income" ? "+" : "-"}₹{tx.amount.toLocaleString()}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            {tx.type === "expense" && (
-                              <>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    setSelectedExpense(tx.original as Expense);
-                                    setEditExpenseOpen(true);
-                                  }}
-                                >
-                                  <Edit2 className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => handleDeleteExpense(tx.id)}
-                                >
-                                  <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
-                              </>
-                            )}
-                          </div>
-                        </TableCell>
+                        </TableHead>
+                        <TableHead>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => handleSort("date")}>
+                            Date {getSortIcon("date")}
+                          </Button>
+                        </TableHead>
+                        <TableHead>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => handleSort("description")}>
+                            Description {getSortIcon("description")}
+                          </Button>
+                        </TableHead>
+                        <TableHead className="hidden md:table-cell">Category</TableHead>
+                        <TableHead className="hidden lg:table-cell">Account</TableHead>
+                        <TableHead>
+                          <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => handleSort("amount")}>
+                            Amount {getSortIcon("amount")}
+                          </Button>
+                        </TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+                    </TableHeader>
+                    <TableBody>
+                      {paginatedTransactions.map((tx) => (
+                        <>
+                          <TableRow key={`${tx.type}-${tx.id}`} className="cursor-pointer" onClick={() => setExpandedRow(expandedRow === tx.id ? null : tx.id)}>
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selectedIds.includes(tx.id)}
+                                onCheckedChange={(checked) => {
+                                  setSelectedIds(checked ? [...selectedIds, tx.id] : selectedIds.filter(id => id !== tx.id));
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell className="font-medium text-xs sm:text-sm">
+                              <div className="hidden sm:block">{tx.date ? format(new Date(tx.date), "MMM d, yyyy") : "N/A"}</div>
+                              <div className="sm:hidden">{tx.date ? format(new Date(tx.date), "MMM d") : "N/A"}</div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="max-w-[120px] sm:max-w-none">
+                                <p className="font-medium text-xs sm:text-sm truncate">{tx.description || "No description"}</p>
+                                {tx.is_recurring && (
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <Repeat className="h-3 w-3" />
+                                    <span className="hidden sm:inline">{tx.frequency ? frequencyLabel[tx.frequency] : "Recurring"}</span>
+                                  </p>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell className="hidden md:table-cell">
+                              {tx.category_name ? (
+                                <Badge variant="outline" className="text-xs" style={{ borderColor: tx.category_color || undefined, color: tx.category_color || undefined }}>
+                                  {tx.category_name}
+                                </Badge>
+                              ) : (
+                                <span className="text-muted-foreground text-xs">-</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="hidden lg:table-cell text-xs">{tx.bank_account_name || "-"}</TableCell>
+                            <TableCell>
+                              <span className={`font-semibold text-xs sm:text-sm ${tx.type === "recurring_income" ? "text-success" : ""}`}>
+                                {tx.type === "recurring_income" ? "+" : "-"}₹{tx.amount.toLocaleString()}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                              {tx.type === "expense" && (
+                                <div className="flex justify-end gap-1">
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedExpense(tx.original as Expense); setEditExpenseOpen(true); }}>
+                                    <Edit2 className="h-3 w-3 sm:h-4 sm:w-4" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteExpense(tx.id)}>
+                                    <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
+                                  </Button>
+                                </div>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                          {/* Expanded Row for Mobile */}
+                          {expandedRow === tx.id && (
+                            <TableRow className="md:hidden bg-secondary/30">
+                              <TableCell colSpan={7} className="p-3">
+                                <div className="space-y-2 text-xs">
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Category:</span>
+                                    <span>{tx.category_name || "-"}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Account:</span>
+                                    <span>{tx.bank_account_name || "-"}</span>
+                                  </div>
+                                  {tx.is_recurring && (
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Frequency:</span>
+                                      <span>{tx.frequency ? frequencyLabel[tx.frequency] : "Recurring"}</span>
+                                    </div>
+                                  )}
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Type:</span>
+                                    <span>{tx.type === "recurring_income" ? "Income" : "Expense"}</span>
+                                  </div>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between p-4 border-t border-border">
-                <span className="text-sm text-muted-foreground">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    Previous
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
+              <Card>
+                <CardContent className="p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs sm:text-sm text-muted-foreground">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>
+                        <ChevronLeft className="h-4 w-4" />
+                        <span className="hidden sm:inline">Previous</span>
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>
+                        <span className="hidden sm:inline">Next</span>
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+          </>
+        )}
       </main>
 
       {/* Bulk Action Bar */}

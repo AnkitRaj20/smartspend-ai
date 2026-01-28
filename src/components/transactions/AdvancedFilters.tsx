@@ -97,44 +97,44 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
     };
 
     return (
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
-            <div className="flex items-center justify-between mb-6">
+        <div className="bg-card rounded-lg shadow-lg p-4 sm:p-6 mb-4">
+            <div className="flex items-center justify-between mb-4 sm:mb-6">
                 <div className="flex items-center gap-2">
-                    <Filter className="w-5 h-5 text-indigo-600" />
-                    <h3 className="text-lg font-semibold">Advanced Filters</h3>
+                    <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+                    <h3 className="text-base sm:text-lg font-semibold text-foreground">Advanced Filters</h3>
                 </div>
-                <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-                    <X className="w-5 h-5" />
+                <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+                    <X className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {/* Text Search */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Search Description
                     </label>
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                             type="text"
                             value={filters.q}
                             onChange={(e) => handleChange('q', e.target.value)}
                             placeholder="Search transactions..."
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="w-full pl-10 pr-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                     </div>
                 </div>
 
                 {/* Category Filter */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Category
                     </label>
                     <select
                         value={filters.category_id}
                         onChange={(e) => handleChange('category_id', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     >
                         <option value="">All Categories</option>
                         {categories.map((category) => (
@@ -147,13 +147,13 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
                 {/* Account Filter */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Account
                     </label>
                     <select
                         value={filters.account_id}
                         onChange={(e) => handleChange('account_id', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     >
                         <option value="">All Accounts</option>
                         {accounts.map((account) => (
@@ -166,7 +166,7 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
                 {/* Min Amount */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Min Amount
                     </label>
                     <input
@@ -174,13 +174,13 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
                         value={filters.min_amount}
                         onChange={(e) => handleChange('min_amount', e.target.value)}
                         placeholder="0"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     />
                 </div>
 
                 {/* Max Amount */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Max Amount
                     </label>
                     <input
@@ -188,51 +188,51 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
                         value={filters.max_amount}
                         onChange={(e) => handleChange('max_amount', e.target.value)}
                         placeholder="∞"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     />
                 </div>
 
                 {/* Date From */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         From Date
                     </label>
                     <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                             type="date"
                             value={filters.date_from}
                             onChange={(e) => handleChange('date_from', e.target.value)}
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="w-full pl-10 pr-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                     </div>
                 </div>
 
                 {/* Date To */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         To Date
                     </label>
                     <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <input
                             type="date"
                             value={filters.date_to}
                             onChange={(e) => handleChange('date_to', e.target.value)}
-                            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                            className="w-full pl-10 pr-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                         />
                     </div>
                 </div>
 
                 {/* Sort By */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Sort By
                     </label>
                     <select
                         value={filters.sort_by}
                         onChange={(e) => handleChange('sort_by', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     >
                         <option value="date">Date</option>
                         <option value="amount">Amount</option>
@@ -243,13 +243,13 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
                 {/* Order */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="block text-xs sm:text-sm font-medium text-foreground mb-1">
                         Order
                     </label>
                     <select
                         value={filters.order}
                         onChange={(e) => handleChange('order', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                        className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                     >
                         <option value="DESC">Newest First</option>
                         <option value="ASC">Oldest First</option>
@@ -258,16 +258,16 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-2 sm:gap-3 mt-4 sm:mt-6">
                 <button
                     onClick={handleApply}
-                    className="flex-1 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium"
+                    className="flex-1 bg-primary text-primary-foreground px-4 py-2 text-sm sm:text-base rounded-lg hover:bg-primary/90 transition-colors font-medium"
                 >
                     Apply Filters
                 </button>
                 <button
                     onClick={handleReset}
-                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                    className="px-4 py-2 text-sm sm:text-base border border-border text-foreground rounded-lg hover:bg-secondary transition-colors font-medium"
                 >
                     Reset
                 </button>
