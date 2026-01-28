@@ -42,8 +42,8 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
     const fetchCategories = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/categories`, {
+            const token = localStorage.getItem('accessToken');
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/categories`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setCategories(response.data.data);
@@ -54,8 +54,8 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
     const fetchAccounts = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const response = await axios.get(`${import.meta.env.VITE_API_URL}/api/bank-accounts`, {
+            const token = localStorage.getItem('accessToken');
+            const response = await axios.get(`${import.meta.env.VITE_API_URL}/bank-accounts`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setAccounts(response.data.data);
@@ -198,7 +198,7 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
                         From Date
                     </label>
                     <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                         <input
                             type="date"
                             value={filters.date_from}
@@ -214,7 +214,7 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
                         To Date
                     </label>
                     <div className="relative">
-                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
                         <input
                             type="date"
                             value={filters.date_to}
