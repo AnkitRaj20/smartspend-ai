@@ -1,4 +1,7 @@
 const { query } = require('../config/database');
+const asyncHandler = require("../utils/asyncHandler.util");
+const  ApiResponse  = require("../utils/ApiResponse.util");
+const  ApiError  = require("../utils/ApiError.util");
 
 /**
  * Get all bank accounts for current user
@@ -17,7 +20,8 @@ const getBankAccounts = async (req, res, next) => {
         name: row.name,
         initial_balance: parseFloat(row.initial_balance),
         current_balance: parseFloat(row.current_balance),
-        created_at: row.created_at
+        created_at: row.created_at,
+        is_primary: row.is_primary
       }))
     });
   } catch (error) {
@@ -108,6 +112,44 @@ const updateBankAccount = async (req, res, next) => {
   }
 };
 
+const updatePrimaryBankAccount = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  const userId = req.user.id
+
+  await query('BEGIN')
+
+  try {
+    // Remove primary from all user's accounts
+    await query(
+      'UPDATE bank_accounts SET is_primary = false WHERE user_id = $1',
+      [userId]
+    )
+
+    // Set selected account as primary
+    const { rows } = await query(
+      `UPDATE bank_accounts 
+       SET is_primary = true 
+       WHERE id = $1 AND user_id = $2
+       RETURNING *`,
+      [id, userId]
+    )
+
+    if (!rows.length) {
+      throw new ApiError(400,'Bank account not found')
+    }
+
+    await query('COMMIT')
+
+    res.status(200).json(
+      new ApiResponse(200, rows[0], 'Primary bank account updated successfully')
+    )
+  } catch (error) {
+    await query('ROLLBACK')
+    console.error('Error updating primary bank account:', error)  
+    throw new ApiError(400, error.message || 'Something went wrong')
+  }
+})
+
 /**
  * Delete bank account
  */
@@ -140,5 +182,6 @@ module.exports = {
   getBankAccounts,
   createBankAccount,
   updateBankAccount,
-  deleteBankAccount
+  deleteBankAccount,
+  updatePrimaryBankAccount
 };

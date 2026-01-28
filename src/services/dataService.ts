@@ -113,6 +113,14 @@ export const bankAccountsService = {
   deleteBankAccount: async (id: string) => {
     await apiClient.delete(`/bank-accounts/${id}`);
   },
+
+  /**
+   * Update primary bank account
+   */
+  updatePrimaryBankAccount: async (id: string) => {
+    const response = await apiClient.put(`/bank-accounts/${id}/primary`);
+    return response.data.data;
+  },
 };
 
 export const budgetService = {

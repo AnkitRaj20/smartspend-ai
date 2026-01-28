@@ -260,6 +260,7 @@ export function useAddGroupExpense() {
       date: string;
       splits: { memberId: string; amount: number }[];
       recordInPersonal?: boolean;
+      bankAccountId?: string;
     }) => {
       const response = await apiClient.post(`/groups/${data.groupId}/expenses`, {
         description: data.description,
@@ -272,6 +273,7 @@ export function useAddGroupExpense() {
           amount: split.amount
         })),
         record_in_personal: data.recordInPersonal,
+        bank_account_id: data.bankAccountId,
       });
       return response.data.data;
     },
@@ -280,6 +282,7 @@ export function useAddGroupExpense() {
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       if (variables.recordInPersonal) {
         queryClient.invalidateQueries({ queryKey: ["expenses"] });
+        queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
       }
       toast.success("Expense added!");
     },

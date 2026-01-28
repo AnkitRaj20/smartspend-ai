@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBankAccounts } from "@/hooks/useExpenses";
-import { useAddBankAccount, useUpdateBankAccount, useDeleteBankAccount } from "@/hooks/useBankAccounts";
+import { useAddBankAccount, useUpdateBankAccount, useDeleteBankAccount, useUpdatePrimaryBankAccount } from "@/hooks/useBankAccounts";
 import { toast } from "@/hooks/use-toast";
-import { Plus, Trash2, Edit2, Check, X } from "lucide-react";
+import { Plus, Trash2, Edit2, Check, X, BadgeCheck } from "lucide-react";
 import { validateBalance, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 
 interface ManageAccountsModalProps {
@@ -19,6 +19,7 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
   const addAccount = useAddBankAccount();
   const updateAccount = useUpdateBankAccount();
   const deleteAccount = useDeleteBankAccount();
+  const updatePrimary = useUpdatePrimaryBankAccount();
 
   const [newName, setNewName] = useState("");
   const [newBalance, setNewBalance] = useState("");
@@ -95,6 +96,15 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
     try {
       await deleteAccount.mutateAsync(id);
       toast({ title: "Deleted", description: "Account deleted" });
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const handleSetPrimary = async (id: string) => {
+    try {
+      await updatePrimary.mutateAsync(id);
+      toast({ title: "Success", description: "Primary account updated" });
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
@@ -187,13 +197,28 @@ export const ManageAccountsModal = ({ open, onOpenChange }: ManageAccountsModalP
                     </div>
                   ) : (
                     <>
-                      <div>
-                        <p className="font-medium text-foreground">{acc.name}</p>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{acc.name}</p>
+                          {acc.is_primary && (
+                            <BadgeCheck className="w-4 h-4  text-primary" />
+                          )}
+                        </div>
                         <p className="text-sm text-muted-foreground">
                           Balance: ₹{Number(acc.current_balance || 0).toFixed(2)}
                         </p>
                       </div>
                       <div className="flex gap-1">
+                        {!acc.is_primary && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleSetPrimary(acc.id)}
+                            title="Set as primary"
+                          >
+                            <BadgeCheck className="w-4 h-4" />
+                          </Button>
+                        )}
                         <Button
                           size="icon"
                           variant="ghost"

@@ -41,3 +41,16 @@ export const useDeleteBankAccount = () => {
     },
   });
 };
+
+export const useUpdatePrimaryBankAccount = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      return await bankAccountsService.updatePrimaryBankAccount(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
+    },
+  });
+};

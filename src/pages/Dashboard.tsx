@@ -16,7 +16,8 @@ import {
   Bell,
   Folder,
   Edit2,
-  Building2,
+  Landmark,
+  BadgeCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCurrentMonthExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
@@ -233,14 +234,19 @@ const Dashboard = () => {
           <CardHeader className="flex-row items-center justify-between pb-3 sm:pb-2">
             <CardTitle className="text-base sm:text-lg">Bank Accounts</CardTitle>
             <Button variant="ghost" size="icon" className="touch-target" onClick={() => setManageAccountsOpen(true)}>
-              <Building2 className="w-4 h-4" />
+              <Landmark className="w-4 h-4 " />
             </Button>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3">
               {bankAccounts.map((acc) => (
                 <div key={acc.id} className="p-3 sm:p-4 rounded-xl bg-secondary/50 hover:bg-secondary/70 transition-colors touch-manipulation">
-                  <p className="text-xs sm:text-sm font-medium text-foreground truncate">{acc.name}</p>
+                   <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{acc.name}</p>
+                          {acc.is_primary && (
+                            <BadgeCheck className="w-4 h-4  text-primary" />
+                          )}
+                        </div>
                   <p className="text-base sm:text-lg font-bold text-foreground mt-1">
                     ₹{Number(acc.current_balance || 0).toFixed(2)}
                   </p>

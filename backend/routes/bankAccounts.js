@@ -5,7 +5,8 @@ const {
   getBankAccounts,
   createBankAccount,
   updateBankAccount,
-  deleteBankAccount
+  deleteBankAccount,
+  updatePrimaryBankAccount
 } = require('../controllers/bankAccountsController');
 
 router.use(authenticate);
@@ -23,6 +24,13 @@ router.get('/', getBankAccounts);
  * @access  Private
  */
 router.post('/', createBankAccount);
+
+/**
+ * @route   PUT /api/bank-accounts/:id/primary
+ * @desc    Update primary bank account
+ * @access  Private
+ */
+router.put('/:id/primary', updatePrimaryBankAccount);
 
 /**
  * @route   PUT /api/bank-accounts/:id

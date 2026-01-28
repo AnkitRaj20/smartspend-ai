@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,14 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
 
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
+
+  // Auto-select primary account when modal opens
+  useEffect(() => {
+    if (open && accounts) {
+      const primary = accounts.find(acc => acc.is_primary);
+      setAccountId(primary?.id || "");
+    }
+  }, [open, accounts]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

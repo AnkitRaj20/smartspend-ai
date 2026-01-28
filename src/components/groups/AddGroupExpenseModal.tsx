@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberDisplayName } from "@/hooks/useGroups";
+import { useBankAccounts } from "@/hooks/useExpenses";
 import { useAuth } from "@/contexts/AuthContext";
 import { VALIDATION_LIMITS } from "@/lib/validation";
 
@@ -29,6 +30,7 @@ interface AddGroupExpenseModalProps {
 export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupExpenseModalProps) {
   const { user } = useAuth();
   const { data: members = [] } = useGroupMembers(groupId);
+  const { data: bankAccounts = [] } = useBankAccounts();
   const addExpense = useAddGroupExpense();
 
   const [description, setDescription] = useState("");
@@ -39,6 +41,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, string>>({});
   const [recordInPersonal, setRecordInPersonal] = useState(true);
+  const [bankAccountId, setBankAccountId] = useState("");
 
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);
@@ -53,8 +56,11 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       setDate(new Date().toISOString().split("T")[0]);
       setSelectedMembers(members.map((m) => m.id));
       setCustomSplits({});
+      // Auto-select primary bank account
+      const primary = bankAccounts.find(acc => acc.is_primary);
+      setBankAccountId(primary?.id || "");
     }
-  }, [open, members, currentUserMember?.id]);
+  }, [open, members, currentUserMember?.id, bankAccounts]);
 
   const handleMemberToggle = (memberId: string, checked: boolean) => {
     if (checked) {
@@ -114,6 +120,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       date,
       splits,
       recordInPersonal,
+      bankAccountId: bankAccountId || undefined,
     });
 
     onOpenChange(false);
@@ -273,6 +280,24 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
               Also record in my personal expenses
             </label>
           </div>
+
+          {recordInPersonal && (
+            <div className="space-y-2">
+              <Label>Deduct from Bank Account</Label>
+              <Select value={bankAccountId} onValueChange={setBankAccountId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select account" />
+                </SelectTrigger>
+                <SelectContent>
+                  {bankAccounts.map((acc) => (
+                    <SelectItem key={acc.id} value={acc.id}>
+                      {acc.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="flex gap-3 justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

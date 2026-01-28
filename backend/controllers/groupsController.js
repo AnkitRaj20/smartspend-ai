@@ -372,7 +372,7 @@ const createGroupExpense = async (req, res, next) => {
 
   try {
     const { id } = req.params;
-    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal } = req.body;
+    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id } = req.body;
 
     if (!description || !amount || !paid_by_member_id) {
       return res.status(400).json({
@@ -417,10 +417,20 @@ const createGroupExpense = async (req, res, next) => {
       // Only create personal expense if the payer is a registered user
       if (payerUserId) {
         await client.query(
-          `INSERT INTO expenses (user_id, amount, description, date)
-           VALUES ($1, $2, $3, $4)`,
-          [payerUserId, amount, description, date || new Date().toISOString().split('T')[0]]
+          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [payerUserId, amount, description, date || new Date().toISOString().split('T')[0], bank_account_id || null]
         );
+
+        // Update bank account balance if provided
+        if (bank_account_id) {
+          await client.query(
+            `UPDATE bank_accounts 
+             SET current_balance = current_balance - $1 
+             WHERE id = $2 AND user_id = $3`,
+            [amount, bank_account_id, payerUserId]
+          );
+        }
       }
     }
 
