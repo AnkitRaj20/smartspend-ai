@@ -1,13 +1,20 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { authService } from "@/services/authService";
+
+interface User {
+  id: string;
+  email: string;
+  fullName?: string;
+  role?: string;
+  plan?: string;
+}
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
+  session: { accessToken: string } | null;
   loading: boolean;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUp: (email: string, password: string, fullName: string) => Promise<{ error: any | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: any | null }>;
   signOut: () => Promise<void>;
 }
 
@@ -15,44 +22,94 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<{ accessToken: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+    // Check for existing session on mount
+    const initAuth = async () => {
+      const accessToken = localStorage.getItem('accessToken');
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+      if (accessToken) {
+        try {
+          // Fetch current user
+          const response = await authService.getCurrentUser();
+          setUser({
+            id: response.data.id,
+            email: response.data.email,
+            fullName: response.data.fullName,
+            role: response.data.role,
+            plan: response.data.plan,
+          });
+          setSession({ accessToken });
+        } catch (error) {
+          // Token is invalid, clear it
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          setUser(null);
+          setSession(null);
+        }
+      }
 
-    return () => subscription.unsubscribe();
+      setLoading(false);
+    };
+
+    initAuth();
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/`,
-        data: { full_name: fullName }
-      }
-    });
-    return { error };
+    try {
+      const response = await authService.register(email, password, fullName);
+
+      // Store tokens
+      localStorage.setItem('accessToken', response.data.accessToken);
+      localStorage.setItem('refreshToken', response.data.refreshToken);
+
+      // Set user and session
+      setUser({
+        id: response.data.user.id,
+        email: response.data.user.email,
+        fullName: response.data.user.fullName,
+      });
+      setSession({ accessToken: response.data.accessToken });
+
+      return { error: null };
+    } catch (error: any) {
+      return { error: error.response?.data || error };
+    }
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    try {
+      const response = await authService.login(email, password);
+
+      // Store tokens
+      localStorage.setItem('accessToken', response.data.accessToken);
+      localStorage.setItem('refreshToken', response.data.refreshToken);
+
+      // Set user and session
+      setUser({
+        id: response.data.user.id,
+        email: response.data.user.email,
+        fullName: response.data.user.fullName,
+      });
+      setSession({ accessToken: response.data.accessToken });
+
+      return { error: null };
+    } catch (error: any) {
+      return { error: error.response?.data || error };
+    }
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    try {
+      await authService.logout();
+    } catch (error) {
+      // Ignore errors on logout
+    } finally {
+      setUser(null);
+      setSession(null);
+    }
   };
 
   return (

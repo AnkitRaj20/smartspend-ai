@@ -157,7 +157,7 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="edit-amount">Amount ($)</Label>
+            <Label htmlFor="edit-amount">Amount </Label>
             <Input
               id="edit-amount"
               type="number"

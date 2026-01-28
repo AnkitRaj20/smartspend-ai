@@ -1,0 +1,733 @@
+const { query, getClient } = require('../config/database');
+
+/**
+ * Get all groups for current user
+ */
+const getGroups = async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT g.*, 
+              COUNT(DISTINCT gm.id) as member_count
+       FROM groups g
+       LEFT JOIN group_members gm ON gm.group_id = g.id
+       WHERE g.id IN (
+         SELECT group_id FROM group_members WHERE user_id = $1
+       ) OR g.created_by = $1
+       GROUP BY g.id
+       ORDER BY g.created_at DESC`,
+      [req.user.id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get single group
+ */
+const getGroup = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      'SELECT * FROM groups WHERE id = $1',
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create new group
+ */
+const createGroup = async (req, res, next) => {
+  const client = await getClient();
+
+  try {
+    const { name, description } = req.body;
+
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Group name is required'
+      });
+    }
+
+    await client.query('BEGIN');
+
+    // Create group
+    const groupResult = await client.query(
+      `INSERT INTO groups (name, description, created_by)
+       VALUES ($1, $2, $3)
+       RETURNING *`,
+      [name, description || null, req.user.id]
+    );
+
+    const group = groupResult.rows[0];
+
+    // Add creator as first member
+    const userResult = await client.query(
+      'SELECT full_name, email FROM users WHERE id = $1',
+      [req.user.id]
+    );
+
+    await client.query(
+      `INSERT INTO group_members (group_id, user_id, name, email)
+       VALUES ($1, $2, $3, $4)`,
+      [group.id, req.user.id, userResult.rows[0].full_name, userResult.rows[0].email]
+    );
+
+    await client.query('COMMIT');
+
+    res.status(201).json({
+      success: true,
+      message: 'Group created successfully',
+      data: group
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    next(error);
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * Update group
+ */
+const updateGroup = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, description, is_archived } = req.body;
+
+    const result = await query(
+      `UPDATE groups 
+       SET name = COALESCE($1, name),
+           description = COALESCE($2, description),
+           is_archived = COALESCE($3, is_archived)
+       WHERE id = $4 AND created_by = $5
+       RETURNING *`,
+      [name, description, is_archived, id, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found or unauthorized'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Group updated successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Delete group
+ */
+const deleteGroup = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      'DELETE FROM groups WHERE id = $1 AND created_by = $2 RETURNING id',
+      [id, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group not found or unauthorized'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Group deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get group members
+ */
+const getGroupMembers = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      `SELECT gm.*, u.full_name as user_full_name
+       FROM group_members gm
+       LEFT JOIN users u ON u.id = gm.user_id
+       WHERE gm.group_id = $1
+       ORDER BY gm.joined_at ASC`,
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Add member to group
+ */
+const addGroupMember = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, email } = req.body;
+
+    if (!name || !email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name and email are required'
+      });
+    }
+
+    // Check if email already exists in group
+    const existing = await query(
+      'SELECT id FROM group_members WHERE group_id = $1 AND email = $2',
+      [id, email]
+    );
+
+    if (existing.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'Member with this email already exists in the group'
+      });
+    }
+
+    // Check if user exists with this email
+    const userResult = await query(
+      'SELECT id FROM users WHERE email = $1',
+      [email]
+    );
+
+    const userId = userResult.rows.length > 0 ? userResult.rows[0].id : null;
+
+    const result = await query(
+      `INSERT INTO group_members (group_id, user_id, name, email)
+       VALUES ($1, $2, $3, $4)
+       RETURNING *`,
+      [id, userId, name, email]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Member added successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Update group member
+ */
+const updateGroupMember = async (req, res, next) => {
+  try {
+    const { id, memberId } = req.params;
+    const { name, nickname } = req.body;
+
+    const result = await query(
+      `UPDATE group_members 
+       SET name = COALESCE($1, name),
+           nickname = COALESCE($2, nickname)
+       WHERE id = $3 AND group_id = $4
+       RETURNING *`,
+      [name, nickname, memberId, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Member not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Member updated successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Remove member from group
+ */
+const removeGroupMember = async (req, res, next) => {
+  try {
+    const { id, memberId } = req.params;
+
+    const result = await query(
+      'DELETE FROM group_members WHERE id = $1 AND group_id = $2 RETURNING id',
+      [memberId, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Member not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Member removed successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get group expenses
+ */
+const getGroupExpenses = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      `SELECT ge.*, 
+              gm.name as paid_by_name
+       FROM group_expenses ge
+       JOIN group_members gm ON gm.id = ge.paid_by_member_id
+       WHERE ge.group_id = $1
+       ORDER BY ge.date DESC, ge.created_at DESC`,
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get expense splits
+ */
+const getExpenseSplits = async (req, res, next) => {
+  try {
+    const { expenseId } = req.params;
+
+    const result = await query(
+      `SELECT ges.*, gm.name as member_name
+       FROM group_expense_splits ges
+       JOIN group_members gm ON gm.id = ges.member_id
+       WHERE ges.expense_id = $1
+       ORDER BY ges.amount DESC`,
+      [expenseId]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create group expense
+ */
+const createGroupExpense = async (req, res, next) => {
+  const client = await getClient();
+
+  try {
+    const { id } = req.params;
+    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id } = req.body;
+
+    if (!description || !amount || !paid_by_member_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description, amount, and paid_by_member_id are required'
+      });
+    }
+
+    await client.query('BEGIN');
+
+    // Create expense
+    const expenseResult = await client.query(
+      `INSERT INTO group_expenses (group_id, description, amount, paid_by_member_id, split_type, date, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [id, description, amount, paid_by_member_id, split_type || 'equal', date || new Date().toISOString().split('T')[0], req.user.id]
+    );
+
+    const expense = expenseResult.rows[0];
+
+    // Create splits
+    if (splits && splits.length > 0) {
+      for (const split of splits) {
+        await client.query(
+          `INSERT INTO group_expense_splits (expense_id, member_id, amount)
+           VALUES ($1, $2, $3)`,
+          [expense.id, split.member_id, split.amount]
+        );
+      }
+    }
+
+    // Create personal expense if requested
+    if (record_in_personal) {
+      // Get the user_id of the member who paid
+      const memberResult = await client.query(
+        'SELECT user_id FROM group_members WHERE id = $1',
+        [paid_by_member_id]
+      );
+
+      const payerUserId = memberResult.rows[0]?.user_id;
+
+      // Only create personal expense if the payer is a registered user
+      if (payerUserId) {
+        await client.query(
+          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [payerUserId, amount, description, date || new Date().toISOString().split('T')[0], bank_account_id || null]
+        );
+        // Note: Bank account balance is automatically updated by the database trigger
+      }
+    }
+
+    await client.query('COMMIT');
+
+    res.status(201).json({
+      success: true,
+      message: 'Group expense created successfully',
+      data: expense
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    next(error);
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * Update group expense
+ */
+const updateGroupExpense = async (req, res, next) => {
+  try {
+    const { id, expenseId } = req.params;
+    const { description, amount, date } = req.body;
+
+    const result = await query(
+      `UPDATE group_expenses 
+       SET description = COALESCE($1, description),
+           amount = COALESCE($2, amount),
+           date = COALESCE($3, date)
+       WHERE id = $4 AND group_id = $5 AND created_by = $6
+       RETURNING *`,
+      [description, amount, date, expenseId, id, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group expense not found or unauthorized'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Group expense updated successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Delete group expense
+ */
+const deleteGroupExpense = async (req, res, next) => {
+  try {
+    const { id, expenseId } = req.params;
+
+    const result = await query(
+      'DELETE FROM group_expenses WHERE id = $1 AND group_id = $2 AND created_by = $3 RETURNING id',
+      [expenseId, id, req.user.id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Group expense not found or unauthorized'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Group expense deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get group balances
+ */
+const getGroupBalances = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      'SELECT * FROM get_group_balances($1)',
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Get group settlements
+ */
+const getGroupSettlements = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      `SELECT gs.*, 
+              gm1.name as paid_by_name,
+              gm2.name as paid_to_name
+       FROM group_settlements gs
+       JOIN group_members gm1 ON gm1.id = gs.paid_by_member_id
+       JOIN group_members gm2 ON gm2.id = gs.paid_to_member_id
+       WHERE gs.group_id = $1
+       ORDER BY gs.created_at DESC`,
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create settlement
+ */
+const createSettlement = async (req, res, next) => {
+  const client = await getClient();
+
+  try {
+    const { id } = req.params;
+    const { paid_by_member_id, paid_to_member_id, amount, note, record_in_personal } = req.body;
+
+    if (!paid_by_member_id || !paid_to_member_id || !amount) {
+      return res.status(400).json({
+        success: false,
+        message: 'paid_by_member_id, paid_to_member_id, and amount are required'
+      });
+    }
+
+    await client.query('BEGIN');
+
+    const result = await client.query(
+      `INSERT INTO group_settlements (group_id, paid_by_member_id, paid_to_member_id, amount, note, record_in_personal)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING *`,
+      [id, paid_by_member_id, paid_to_member_id, amount, note || null, record_in_personal || false]
+    );
+
+    // Create personal expense if requested
+    if (record_in_personal) {
+      // Get the user_id of the member who paid and the name of the member who received
+      const payerResult = await client.query(
+        'SELECT user_id FROM group_members WHERE id = $1',
+        [paid_by_member_id]
+      );
+
+      const recipientResult = await client.query(
+        'SELECT name, email FROM group_members WHERE id = $1',
+        [paid_to_member_id]
+      );
+
+      const payerUserId = payerResult.rows[0]?.user_id;
+      const recipient = recipientResult.rows[0];
+      const recipientName = recipient?.name || recipient?.email || 'Unknown';
+
+      // Only create personal expense if the payer is a registered user
+      if (payerUserId) {
+        const settlementDescription = note
+          ? `Settlement with ${recipientName} - ${note}`
+          : `Settlement with ${recipientName}`;
+
+        await client.query(
+          `INSERT INTO expenses (user_id, amount, description, date)
+           VALUES ($1, $2, $3, $4)`,
+          [payerUserId, amount, settlementDescription, new Date().toISOString().split('T')[0]]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
+
+    res.status(201).json({
+      success: true,
+      message: 'Settlement created successfully',
+      data: result.rows[0]
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    next(error);
+  } finally {
+    client.release();
+  }
+};
+
+/**
+ * Delete settlement
+ */
+const deleteSettlement = async (req, res, next) => {
+  try {
+    const { id, settlementId } = req.params;
+
+    const result = await query(
+      'DELETE FROM group_settlements WHERE id = $1 AND group_id = $2 RETURNING id',
+      [settlementId, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Settlement not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Settlement deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Join group via invite code
+ */
+const joinGroupByInvite = async (req, res, next) => {
+  try {
+    const { inviteCode } = req.params;
+
+    // Find group by invite code
+    const groupResult = await query(
+      'SELECT * FROM groups WHERE invite_code = $1',
+      [inviteCode]
+    );
+
+    if (groupResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Invalid invite code'
+      });
+    }
+
+    const group = groupResult.rows[0];
+
+    // Check if already a member
+    const existingMember = await query(
+      'SELECT id FROM group_members WHERE group_id = $1 AND user_id = $2',
+      [group.id, req.user.id]
+    );
+
+    if (existingMember.rows.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'You are already a member of this group'
+      });
+    }
+
+    // Get user details
+    const userResult = await query(
+      'SELECT full_name, email FROM users WHERE id = $1',
+      [req.user.id]
+    );
+
+    // Add as member
+    await query(
+      `INSERT INTO group_members (group_id, user_id, name, email)
+       VALUES ($1, $2, $3, $4)`,
+      [group.id, req.user.id, userResult.rows[0].full_name, userResult.rows[0].email]
+    );
+
+    res.json({
+      success: true,
+      message: 'Successfully joined group',
+      data: group
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getGroups,
+  getGroup,
+  createGroup,
+  updateGroup,
+  deleteGroup,
+  getGroupMembers,
+  addGroupMember,
+  updateGroupMember,
+  removeGroupMember,
+  getGroupExpenses,
+  getExpenseSplits,
+  createGroupExpense,
+  updateGroupExpense,
+  deleteGroupExpense,
+  getGroupBalances,
+  getGroupSettlements,
+  createSettlement,
+  deleteSettlement,
+  joinGroupByInvite
+};

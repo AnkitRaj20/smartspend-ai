@@ -12,6 +12,9 @@ import Transactions from "./pages/Transactions";
 import Recurring from "./pages/Recurring";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
+import Pricing from "./pages/Pricing";
+import Billing from "./pages/Billing";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,8 +35,10 @@ const App = () => (
             <Route path="/recurring" element={<Recurring />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/groups/:groupId" element={<GroupDetail />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>

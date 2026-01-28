@@ -1,0 +1,70 @@
+const { query } = require('../config/database');
+
+/**
+ * Get all categories for current user
+ */
+const getCategories = async (req, res, next) => {
+  try {
+    const result = await query(
+      'SELECT * FROM categories WHERE user_id = $1 ORDER BY is_default DESC, name ASC',
+      [req.user.id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows.map(row => ({
+        id: row.id,
+        name: row.name,
+        icon: row.icon,
+        color: row.color,
+        is_default: row.is_default,
+        created_at: row.created_at
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Create new category
+ */
+const createCategory = async (req, res, next) => {
+  try {
+    const { name, icon, color } = req.body;
+
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category name is required'
+      });
+    }
+
+    const result = await query(
+      `INSERT INTO categories (user_id, name, icon, color, is_default)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING *`,
+      [req.user.id, name, icon || 'folder', color || '#10b981', false]
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'Category created successfully',
+      data: {
+        id: result.rows[0].id,
+        name: result.rows[0].name,
+        icon: result.rows[0].icon,
+        color: result.rows[0].color,
+        is_default: result.rows[0].is_default,
+        created_at: result.rows[0].created_at
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  getCategories,
+  createCategory
+};

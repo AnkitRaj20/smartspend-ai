@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { bankAccountsService } from "@/services/dataService";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const useAddBankAccount = () => {
@@ -8,17 +8,7 @@ export const useAddBankAccount = () => {
 
   return useMutation({
     mutationFn: async (account: { name: string; initial_balance?: number }) => {
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .insert({
-          ...account,
-          user_id: user!.id,
-          current_balance: account.initial_balance || 0,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await bankAccountsService.createBankAccount(account);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
@@ -31,14 +21,7 @@ export const useUpdateBankAccount = () => {
 
   return useMutation({
     mutationFn: async ({ id, ...account }: { id: string; name?: string; initial_balance?: number; current_balance?: number }) => {
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .update(account)
-        .eq("id", id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await bankAccountsService.updateBankAccount(id, account);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
@@ -51,8 +34,20 @@ export const useDeleteBankAccount = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("bank_accounts").delete().eq("id", id);
-      if (error) throw error;
+      await bankAccountsService.deleteBankAccount(id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });
+    },
+  });
+};
+
+export const useUpdatePrimaryBankAccount = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      return await bankAccountsService.updatePrimaryBankAccount(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bank_accounts"] });

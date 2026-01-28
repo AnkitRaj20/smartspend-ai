@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { recurringExpensesService } from "@/services/dataService";
 import { useAuth } from "@/contexts/AuthContext";
 
 export type FrequencyType = "daily" | "weekly" | "monthly" | "weekdays_5" | "weekdays_6";
@@ -26,13 +26,7 @@ export const useRecurringExpenses = () => {
   return useQuery({
     queryKey: ["recurring_expenses", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("recurring_expenses")
-        .select(`*, categories(name, icon, color), bank_accounts(name)`)
-        .eq("user_id", user!.id)
-        .order("next_due_date", { ascending: true });
-      if (error) throw error;
-      return data as RecurringExpense[];
+      return await recurringExpensesService.getRecurringExpenses();
     },
     enabled: !!user,
   });
@@ -52,13 +46,7 @@ export const useAddRecurringExpense = () => {
       next_due_date?: string;
       type?: TransactionType;
     }) => {
-      const { data, error } = await supabase
-        .from("recurring_expenses")
-        .insert({ ...expense, user_id: user!.id })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await recurringExpensesService.createRecurringExpense(expense);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["recurring_expenses"] });
@@ -71,14 +59,7 @@ export const useToggleRecurringExpense = () => {
 
   return useMutation({
     mutationFn: async ({ id, is_active }: { id: string; is_active: boolean }) => {
-      const { data, error } = await supabase
-        .from("recurring_expenses")
-        .update({ is_active })
-        .eq("id", id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await recurringExpensesService.toggleRecurringExpense(id, is_active);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["recurring_expenses"] });
@@ -91,11 +72,7 @@ export const useDeleteRecurringExpense = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("recurring_expenses")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
+      await recurringExpensesService.deleteRecurringExpense(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["recurring_expenses"] });
@@ -108,9 +85,7 @@ export const useProcessRecurringExpenses = () => {
 
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("process_recurring_expenses");
-      if (error) throw error;
-      return data;
+      return await recurringExpensesService.processRecurringExpenses();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });

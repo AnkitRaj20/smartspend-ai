@@ -16,7 +16,8 @@ import {
   Bell,
   Folder,
   Edit2,
-  Building2,
+  Landmark,
+  BadgeCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCurrentMonthExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
@@ -142,22 +143,26 @@ const Dashboard = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border">
-        <div className="flex items-center justify-between p-4">
+      <header className="sticky top-0 z-40 glass border-b border-border safe-top">
+        <div className="flex items-center justify-between p-4 container-mobile">
           <div>
-            <h1 className="font-display text-xl font-bold text-foreground">
+            <h1 className="font-display text-responsive-xl font-bold text-foreground">
               Dashboard
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-responsive-xs text-muted-foreground">
               Welcome back{user.user_metadata?.full_name ? `, ${user.user_metadata.full_name}` : ""}!
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon-sm">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="touch-target">
               <Bell className="w-4 h-4" />
             </Button>
-            <Button variant="hero" className="gap-2" onClick={() => setAddExpenseOpen(true)}>
+            <Button
+              variant="hero"
+              className="gap-2 touch-target"
+              onClick={() => setAddExpenseOpen(true)}
+            >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Expense</span>
             </Button>
@@ -166,55 +171,53 @@ const Dashboard = () => {
       </header>
 
       {/* Content */}
-      <main className="flex-1 p-4 md:p-6 space-y-6 overflow-auto">
+      <main className="flex-1 p-4 md:p-6 space-y-6 overflow-auto pb-20 md:pb-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {stats.map((stat, index) => (
-            <Card key={index} className="hover:shadow-medium transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <stat.icon className="w-5 h-5 text-primary" />
+            <Card key={index} className="card-interactive touch-manipulation">
+              <CardContent className="p-4 sm:p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <stat.icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                   </div>
                   {stat.change !== "-" && (
                     <span
-                      className={`text-xs font-medium ${
-                        stat.positive ? "text-success" : "text-destructive"
-                      }`}
+                      className={`text-xs sm:text-sm font-medium ${stat.positive ? "text-success" : "text-destructive"
+                        }`}
                     >
                       {stat.change}
                     </span>
                   )}
                 </div>
-                <p className="text-2xl font-bold font-display text-foreground">
+                <p className="text-xl sm:text-2xl font-bold font-display text-foreground">
                   {stat.value}
                 </p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">{stat.label}</p>
               </CardContent>
             </Card>
           ))}
         </div>
 
         {/* Budget Progress */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg">Monthly Budget ({currentMonth})</CardTitle>
-            <Button variant="ghost" size="icon-sm" onClick={() => setEditBudgetOpen(true)}>
+        <Card className="touch-manipulation">
+          <CardHeader className="flex-row items-center justify-between pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-lg">Monthly Budget ({currentMonth})</CardTitle>
+            <Button variant="ghost" size="icon" className="touch-target" onClick={() => setEditBudgetOpen(true)}>
               <Edit2 className="w-4 h-4" />
             </Button>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-muted-foreground">
+              <span className="text-xs sm:text-sm text-muted-foreground">
                 ₹{monthlySpent.toFixed(2)} of ₹{monthlyLimit.toFixed(2)} spent
               </span>
-              <span className="text-sm font-medium text-foreground">{budgetPercent.toFixed(0)}%</span>
+              <span className="text-xs sm:text-sm font-medium text-foreground">{budgetPercent.toFixed(0)}%</span>
             </div>
             <div className="h-3 rounded-full bg-secondary overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  budgetPercent > 80 ? "bg-destructive" : budgetPercent > 60 ? "bg-warning" : "bg-primary"
-                }`}
+                className={`h-full rounded-full transition-all duration-500 ${budgetPercent > 80 ? "bg-destructive" : budgetPercent > 60 ? "bg-warning" : "bg-primary"
+                  }`}
                 style={{ width: `${budgetPercent}%` }}
               />
             </div>
@@ -227,19 +230,24 @@ const Dashboard = () => {
         </Card>
 
         {/* Bank Accounts */}
-        <Card>
-          <CardHeader className="flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg">Bank Accounts</CardTitle>
-            <Button variant="ghost" size="icon-sm" onClick={() => setManageAccountsOpen(true)}>
-              <Building2 className="w-4 h-4" />
+        <Card className="touch-manipulation">
+          <CardHeader className="flex-row items-center justify-between pb-3 sm:pb-2">
+            <CardTitle className="text-base sm:text-lg">Bank Accounts</CardTitle>
+            <Button variant="ghost" size="icon" className="touch-target" onClick={() => setManageAccountsOpen(true)}>
+              <Landmark className="w-4 h-4 " />
             </Button>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3">
               {bankAccounts.map((acc) => (
-                <div key={acc.id} className="p-3 rounded-xl bg-secondary/50">
-                  <p className="text-sm font-medium text-foreground">{acc.name}</p>
-                  <p className="text-lg font-bold text-foreground">
+                <div key={acc.id} className="p-3 sm:p-4 rounded-xl bg-secondary/50 hover:bg-secondary/70 transition-colors touch-manipulation">
+                   <div className="flex items-center gap-2">
+                          <p className="font-medium text-foreground">{acc.name}</p>
+                          {acc.is_primary && (
+                            <BadgeCheck className="w-4 h-4  text-primary" />
+                          )}
+                        </div>
+                  <p className="text-base sm:text-lg font-bold text-foreground mt-1">
                     ₹{Number(acc.current_balance || 0).toFixed(2)}
                   </p>
                 </div>
