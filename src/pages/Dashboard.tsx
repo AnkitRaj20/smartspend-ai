@@ -150,7 +150,7 @@ const Dashboard = () => {
               Dashboard
             </h1>
             <p className="text-responsive-xs text-muted-foreground">
-              Welcome back{user.user_metadata?.full_name ? `, ${user.user_metadata.full_name}` : ""}!
+              Welcome back {user?.full_name ? `, ${user.full_name}` : ""}!
             </p>
           </div>
 
