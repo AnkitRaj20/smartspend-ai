@@ -20,6 +20,7 @@ import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberD
 import { useBankAccounts } from "@/hooks/useExpenses";
 import { useAuth } from "@/contexts/AuthContext";
 import { VALIDATION_LIMITS } from "@/lib/validation";
+import { CalendarIcon } from "lucide-react";
 
 interface AddGroupExpenseModalProps {
   open: boolean;
@@ -177,13 +178,17 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
             </div>
             <div className="space-y-2">
               <Label htmlFor="expense-date">Date</Label>
-              <Input
-                id="expense-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-              />
+              <div className="relative">
+                <Input
+                  id="expense-date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+                  required
+                />
+                <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              </div>
             </div>
           </div>
 

@@ -8,6 +8,7 @@ import { CategoryCombobox } from "@/components/CategoryCombobox";
 import { useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
 import { toast } from "@/hooks/use-toast";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
+import { CalendarIcon } from "lucide-react";
 
 interface AddExpenseModalProps {
   open: boolean;
@@ -139,12 +140,16 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
 
           <div className="space-y-2">
             <Label htmlFor="date">Date</Label>
-            <Input
-              id="date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+              />
+              <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            </div>
           </div>
 
           <Button type="submit" variant="hero" className="w-full" disabled={addExpense.isPending}>

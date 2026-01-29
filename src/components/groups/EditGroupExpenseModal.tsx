@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useGroupMembers, useExpenseSplits, GroupExpense, SplitType, getMemberDisplayName } from "@/hooks/useGroups";
 import { useUpdateGroupExpense } from "@/hooks/useGroups";
 import { VALIDATION_LIMITS } from "@/lib/validation";
+import { CalendarIcon } from "lucide-react";
 
 interface EditGroupExpenseModalProps {
   open: boolean;
@@ -222,12 +223,16 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
 
           <div className="space-y-2">
             <Label htmlFor="edit-date">Date</Label>
-            <Input
-              id="edit-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
+            <div className="relative">
+              <Input
+                id="edit-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:cursor-pointer"
+              />
+              <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            </div>
           </div>
 
           <div className="space-y-2">
