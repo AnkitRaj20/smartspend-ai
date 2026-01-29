@@ -444,26 +444,53 @@ const createGroupExpense = async (req, res, next) => {
  * Update group expense
  */
 const updateGroupExpense = async (req, res, next) => {
+  const client = await getClient();
+
   try {
     const { id, expenseId } = req.params;
-    const { description, amount, date } = req.body;
+    const { description, amount, date, paid_by_member_id, split_type, splits } = req.body;
 
-    const result = await query(
+    await client.query('BEGIN');
+
+    const result = await client.query(
       `UPDATE group_expenses 
        SET description = COALESCE($1, description),
            amount = COALESCE($2, amount),
-           date = COALESCE($3, date)
-       WHERE id = $4 AND group_id = $5 AND created_by = $6
+           date = COALESCE($3, date),
+           paid_by_member_id = COALESCE($4, paid_by_member_id),
+           split_type = COALESCE($5, split_type)
+       WHERE id = $6 AND group_id = $7 AND created_by = $8
        RETURNING *`,
-      [description, amount, date, expenseId, id, req.user.id]
+      [description, amount, date, paid_by_member_id, split_type, expenseId, id, req.user.id]
     );
 
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({
         success: false,
         message: 'Group expense not found or unauthorized'
       });
     }
+
+    // Update splits if provided
+    if (splits && splits.length > 0) {
+      // Delete existing splits
+      await client.query(
+        'DELETE FROM group_expense_splits WHERE expense_id = $1',
+        [expenseId]
+      );
+
+      // Insert new splits
+      for (const split of splits) {
+        await client.query(
+          `INSERT INTO group_expense_splits (expense_id, member_id, amount)
+           VALUES ($1, $2, $3)`,
+          [expenseId, split.member_id, split.amount]
+        );
+      }
+    }
+
+    await client.query('COMMIT');
 
     res.json({
       success: true,
@@ -471,7 +498,10 @@ const updateGroupExpense = async (req, res, next) => {
       data: result.rows[0]
     });
   } catch (error) {
+    await client.query('ROLLBACK');
     next(error);
+  } finally {
+    client.release();
   }
 };
 

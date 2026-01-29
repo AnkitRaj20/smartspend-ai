@@ -56,16 +56,29 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
       setAmount(expense.amount.toString());
       setPaidBy(expense.paid_by_member_id);
       setSplitType(expense.split_type);
-      setDate(expense.date);
+      // Format date to YYYY-MM-DD for date input
+      const formattedDate = expense.date ? expense.date.split('T')[0] : '';
+      setDate(formattedDate);
     }
   }, [open, expense]);
 
   const toggleMember = (memberId: string) => {
-    setSelectedMembers(prev =>
-      prev.includes(memberId)
+    setSelectedMembers(prev => {
+      const newMembers = prev.includes(memberId)
         ? prev.filter(id => id !== memberId)
-        : [...prev, memberId]
-    );
+        : [...prev, memberId];
+      
+      // Reset custom split for removed member
+      if (prev.includes(memberId)) {
+        setCustomSplits(current => {
+          const updated = { ...current };
+          delete updated[memberId];
+          return updated;
+        });
+      }
+      
+      return newMembers;
+    });
   };
 
   const handleCustomSplitChange = (memberId: string, value: string) => {
@@ -188,7 +201,14 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
 
           <div className="space-y-2">
             <Label>Split type</Label>
-            <Select value={splitType} onValueChange={(v) => setSplitType(v as SplitType)}>
+            <Select value={splitType} onValueChange={(v) => {
+              const newType = v as SplitType;
+              setSplitType(newType);
+              // Reset custom splits when changing split type
+              if (newType === "equal") {
+                setCustomSplits({});
+              }
+            }}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
