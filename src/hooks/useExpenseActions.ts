@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { expensesService } from "@/services/dataService";
 
 export const useUpdateExpense = () => {
   const queryClient = useQueryClient();
@@ -16,14 +16,7 @@ export const useUpdateExpense = () => {
       bank_account_id?: string | null;
       date?: string;
     }) => {
-      const { data, error } = await supabase
-        .from("expenses")
-        .update(expense)
-        .eq("id", id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
+      return await expensesService.updateExpense(id, expense);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
@@ -37,8 +30,7 @@ export const useDeleteExpense = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("expenses").delete().eq("id", id);
-      if (error) throw error;
+      await expensesService.deleteExpense(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
