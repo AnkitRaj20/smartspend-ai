@@ -686,16 +686,21 @@ const deleteSettlement = async (req, res, next) => {
  * Join group via invite code
  */
 const joinGroupByInvite = async (req, res, next) => {
+  const client = await getClient();
+
   try {
     const { inviteCode } = req.params;
 
+    await client.query('BEGIN');
+
     // Find group by invite code
-    const groupResult = await query(
+    const groupResult = await client.query(
       'SELECT * FROM groups WHERE invite_code = $1',
       [inviteCode]
     );
 
     if (groupResult.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({
         success: false,
         message: 'Invalid invite code'
@@ -704,31 +709,54 @@ const joinGroupByInvite = async (req, res, next) => {
 
     const group = groupResult.rows[0];
 
-    // Check if already a member
-    const existingMember = await query(
-      'SELECT id FROM group_members WHERE group_id = $1 AND user_id = $2',
-      [group.id, req.user.id]
+    // Get user details
+    const userResult = await client.query(
+      'SELECT full_name, email FROM users WHERE id = $1',
+      [req.user.id]
+    );
+
+    const userEmail = userResult.rows[0].email;
+
+    // Check if already a member by user_id OR email
+    const existingMember = await client.query(
+      'SELECT id, user_id FROM group_members WHERE group_id = $1 AND (user_id = $2 OR email = $3)',
+      [group.id, req.user.id, userEmail]
     );
 
     if (existingMember.rows.length > 0) {
+      const member = existingMember.rows[0];
+      
+      // If member exists but user_id is null, update it
+      if (!member.user_id) {
+        await client.query(
+          'UPDATE group_members SET user_id = $1 WHERE id = $2',
+          [req.user.id, member.id]
+        );
+        
+        await client.query('COMMIT');
+        
+        return res.json({
+          success: true,
+          message: 'Successfully linked your account to existing member',
+          data: group
+        });
+      }
+      
+      await client.query('ROLLBACK');
       return res.status(409).json({
         success: false,
         message: 'You are already a member of this group'
       });
     }
 
-    // Get user details
-    const userResult = await query(
-      'SELECT full_name, email FROM users WHERE id = $1',
-      [req.user.id]
-    );
-
-    // Add as member
-    await query(
+    // Add as new member
+    await client.query(
       `INSERT INTO group_members (group_id, user_id, name, email)
        VALUES ($1, $2, $3, $4)`,
-      [group.id, req.user.id, userResult.rows[0].full_name, userResult.rows[0].email]
+      [group.id, req.user.id, userResult.rows[0].full_name, userEmail]
     );
+
+    await client.query('COMMIT');
 
     res.json({
       success: true,
@@ -736,7 +764,10 @@ const joinGroupByInvite = async (req, res, next) => {
       data: group
     });
   } catch (error) {
+    await client.query('ROLLBACK');
     next(error);
+  } finally {
+    client.release();
   }
 };
 
