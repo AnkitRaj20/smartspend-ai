@@ -72,16 +72,17 @@ const Dashboard = () => {
 
   if (!user) return null;
 
-  // Calculate totals using current month expenses for budget
-  const monthlySpent = currentMonthExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
-  const totalSpent = expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+  // Calculate totals using current month expenses for budget (exclude income)
+  const monthlyExpenses = currentMonthExpenses.filter(exp => !exp.type || exp.type === 'expense');
+  const monthlySpent = monthlyExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+  const totalSpent = expenses.filter(exp => !exp.type || exp.type === 'expense').reduce((sum, exp) => sum + Number(exp.amount), 0);
   const monthlyLimit = budgetLimits?.monthly_limit || 4000;
   const budgetLeft = monthlyLimit - monthlySpent;
   const budgetPercent = Math.min((monthlySpent / monthlyLimit) * 100, 100);
   const totalBalance = bankAccounts.reduce((sum, acc) => sum + Number(acc.current_balance || 0), 0);
 
-  // Category breakdown using current month expenses
-  const categoryTotals = currentMonthExpenses.reduce((acc, exp) => {
+  // Category breakdown using current month expenses (exclude income)
+  const categoryTotals = monthlyExpenses.reduce((acc, exp) => {
     const catId = exp.category_id || "uncategorized";
     acc[catId] = (acc[catId] || 0) + Number(exp.amount);
     return acc;

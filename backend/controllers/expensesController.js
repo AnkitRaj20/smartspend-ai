@@ -29,6 +29,7 @@ const getExpenses = async (req, res, next) => {
       category_id: row.category_id,
       bank_account_id: row.bank_account_id,
       is_recurring: row.is_recurring,
+      type: row.type || 'expense',
       created_at: row.created_at,
       categories: row.category_id
         ? {
@@ -88,6 +89,7 @@ const getCurrentMonthExpenses = async (req, res, next) => {
       category_id: row.category_id,
       bank_account_id: row.bank_account_id,
       is_recurring: row.is_recurring,
+      type: row.type || 'expense',
       created_at: row.created_at,
       categories: row.category_id
         ? {
@@ -345,6 +347,7 @@ const searchExpenses = async (req, res, next) => {
       date: row.date,
       category_id: row.category_id,
       bank_account_id: row.bank_account_id,
+      type: row.type || 'expense',
       created_at: row.created_at,
       categories: row.category_id
         ? {

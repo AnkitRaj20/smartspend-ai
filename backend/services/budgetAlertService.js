@@ -27,7 +27,8 @@ async function checkAndSendBudgetAlert(
        FROM expenses
        WHERE user_id = $1 
          AND date >= $2 
-         AND date <= $3`,
+         AND date <= $3
+         AND (type = 'expense' OR type IS NULL)`,
       [
         userId,
         startOfMonth.toISOString().split("T")[0],

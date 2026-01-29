@@ -10,6 +10,7 @@ export interface Expense {
   category_id: string | null;
   bank_account_id: string | null;
   is_recurring: boolean;
+  type?: 'expense' | 'income';
   created_at: string;
   categories?: { name: string; icon: string; color: string } | null;
   bank_accounts?: { name: string } | null;
