@@ -30,6 +30,7 @@ import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -144,7 +145,7 @@ const Dashboard = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border safe-top">
+      <header className="glass border-b border-border safe-top">
         <div className="flex items-center justify-between p-4 container-mobile">
           <div>
             <h1 className="font-display text-responsive-xl font-bold text-foreground">
@@ -156,9 +157,9 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="touch-target">
-              <Bell className="w-4 h-4" />
-            </Button>
+            <div className="hidden lg:block">
+              <NotificationBell />
+            </div>
             <Button
               variant="hero"
               className="gap-2 touch-target"

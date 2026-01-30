@@ -14,6 +14,7 @@ import { useRecurringExpenses } from "@/hooks/useRecurringExpenses";
 import { AddRecurringExpenseModal } from "@/components/AddRecurringExpenseModal";
 import { RecurringExpensesList } from "@/components/RecurringExpensesList";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const Recurring = () => {
   const [addRecurringOpen, setAddRecurringOpen] = useState(false);
@@ -145,7 +146,7 @@ const Recurring = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border">
+      <header className="glass border-b border-border">
         <div className="flex items-center justify-between p-4">
           <div>
             <h1 className="font-display text-xl font-bold text-foreground">
@@ -156,14 +157,19 @@ const Recurring = () => {
             </p>
           </div>
 
-          <Button
-            variant="hero"
-            className="gap-2"
-            onClick={() => setAddRecurringOpen(true)}
-          >
-            <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline">Add Recurring</span>
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="hidden lg:block">
+              <NotificationBell />
+            </div>
+            <Button
+              variant="hero"
+              className="gap-2"
+              onClick={() => setAddRecurringOpen(true)}
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">Add Recurring</span>
+            </Button>
+          </div>
         </div>
       </header>
 

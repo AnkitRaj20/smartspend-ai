@@ -33,6 +33,7 @@ import { useRecurringExpenses, RecurringExpense } from "@/hooks/useRecurringExpe
 import { useDeleteExpense } from "@/hooks/useExpenseActions";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { NotificationBell } from "@/components/NotificationBell";
 import AdvancedFilters from "@/components/transactions/AdvancedFilters";
 import BulkActionBar from "@/components/transactions/BulkActionBar";
 import ImportExport from "@/components/transactions/ImportExport";
@@ -297,7 +298,7 @@ const Transactions = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border safe-top">
+      <header className="glass border-b border-border safe-top">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
           <div>
             <h1 className="font-display text-responsive-xl font-bold text-foreground">Transactions</h1>
@@ -306,6 +307,9 @@ const Transactions = () => {
             </p>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+            <div className="hidden lg:block">
+              <NotificationBell />
+            </div>
             <ImportExport onSuccess={() => window.location.reload()} />
             <Button
               variant="outline"

@@ -17,6 +17,7 @@ import { EditMemberModal } from "@/components/groups/EditMemberModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { NotificationBell } from "@/components/NotificationBell";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -105,7 +106,7 @@ export default function GroupDetail() {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border">
+      <header className="glass border-b border-border">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
             <Link to="/groups">
@@ -124,6 +125,9 @@ export default function GroupDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <div className="hidden lg:block">
+              <NotificationBell />
+            </div>
             <Button variant="outline" size="icon-sm" onClick={() => setShareInviteOpen(true)}>
               <Share2 className="w-4 h-4" />
             </Button>

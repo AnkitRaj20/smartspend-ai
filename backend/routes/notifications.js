@@ -4,6 +4,10 @@ const { authenticate } = require('../middleware/auth');
 const {
     getNotificationPreferences,
     updateNotificationPreferences,
+    getNotifications,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification
 } = require('../controllers/notificationController');
 
 /**
@@ -19,5 +23,33 @@ router.get('/preferences', authenticate, getNotificationPreferences);
  * @access  Private
  */
 router.put('/preferences', authenticate, updateNotificationPreferences);
+
+/**
+ * @route   GET /api/notifications
+ * @desc    Get user's in-app notifications
+ * @access  Private
+ */
+router.get('/', authenticate, getNotifications);
+
+/**
+ * @route   PUT /api/notifications/:notificationId/read
+ * @desc    Mark notification as read
+ * @access  Private
+ */
+router.put('/:notificationId/read', authenticate, markAsRead);
+
+/**
+ * @route   PUT /api/notifications/read-all
+ * @desc    Mark all notifications as read
+ * @access  Private
+ */
+router.put('/read-all', authenticate, markAllAsRead);
+
+/**
+ * @route   DELETE /api/notifications/:notificationId
+ * @desc    Delete a notification
+ * @access  Private
+ */
+router.delete('/:notificationId', authenticate, deleteNotification);
 
 module.exports = router;

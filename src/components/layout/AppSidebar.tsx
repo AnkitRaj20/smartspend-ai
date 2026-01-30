@@ -15,6 +15,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { NotificationBell } from "@/components/NotificationBell";
 
 // const navItems = [
 //   { icon: Home, label: "Dashboard", href: "/dashboard" },
@@ -123,13 +124,14 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
       <div className="flex-1 flex flex-col min-w-0 lg:ml-64">
         {/* Mobile header with menu button */}
         <header className="sticky top-0 z-40 glass border-b border-border lg:hidden">
-          <div className="flex items-center p-4">
+          <div className="flex items-center justify-between p-4">
             <button
               onClick={() => setSidebarOpen(true)}
               className="p-2 rounded-lg hover:bg-secondary"
             >
               <Menu className="w-5 h-5" />
             </button>
+            <NotificationBell />
           </div>
         </header>
 

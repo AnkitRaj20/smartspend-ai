@@ -10,6 +10,7 @@ import { JoinGroupModal } from "@/components/groups/JoinGroupModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppSidebar } from "@/components/layout/AppSidebar";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export default function Groups() {
   const { user } = useAuth();
@@ -61,7 +62,7 @@ export default function Groups() {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="sticky top-0 z-40 glass border-b border-border">
+      <header className="glass border-b border-border">
         <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -70,6 +71,9 @@ export default function Groups() {
             <h1 className="font-display text-xl font-bold text-foreground">Groups</h1>
           </div>
           <div className="flex items-center gap-2">
+            <div className="hidden lg:block">
+              <NotificationBell />
+            </div>
             <Button variant="outline" onClick={() => setJoinModalOpen(true)}>
               <UserPlus2 className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Join</span>

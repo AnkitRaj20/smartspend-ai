@@ -1,4 +1,5 @@
 const { query, getClient } = require('../config/database');
+const { createGroupNotification } = require('../services/notificationService');
 
 /**
  * Get all groups for current user
@@ -241,6 +242,12 @@ const addGroupMember = async (req, res, next) => {
       [id, userId, name, email]
     );
 
+    // Send notification to the added member if they're a registered user
+    if (userId) {
+      const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
+      await createGroupNotification(userId, groupResult.rows[0].name, 'added');
+    }
+
     res.status(201).json({
       success: true,
       message: 'Member added successfully',
@@ -426,6 +433,27 @@ const createGroupExpense = async (req, res, next) => {
     }
 
     await client.query('COMMIT');
+
+    // Notify all group members about new expense
+    try {
+      const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
+      const membersResult = await client.query(
+        'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
+        [id]
+      );
+      
+      console.log(`Creating notifications for ${membersResult.rows.length} members`);
+      
+      for (const member of membersResult.rows) {
+        if (member.user_id !== req.user.id) {
+          console.log(`Creating notification for user ${member.user_id}`);
+          await createGroupNotification(member.user_id, groupResult.rows[0].name, 'expense_added', amount);
+        }
+      }
+    } catch (notifError) {
+      console.error('Error creating notifications:', notifError);
+      // Don't fail the request if notifications fail
+    }
 
     res.status(201).json({
       success: true,
@@ -641,6 +669,18 @@ const createSettlement = async (req, res, next) => {
 
     await client.query('COMMIT');
 
+    // Notify involved members about settlement
+    const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
+    const payerResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_by_member_id]);
+    const recipientResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_to_member_id]);
+    
+    if (payerResult.rows[0]?.user_id) {
+      await createGroupNotification(payerResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+    }
+    if (recipientResult.rows[0]?.user_id) {
+      await createGroupNotification(recipientResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+    }
+
     res.status(201).json({
       success: true,
       message: 'Settlement created successfully',
@@ -757,6 +797,9 @@ const joinGroupByInvite = async (req, res, next) => {
     );
 
     await client.query('COMMIT');
+
+    // Notify user about joining group
+    await createGroupNotification(req.user.id, group.name, 'added');
 
     res.json({
       success: true,

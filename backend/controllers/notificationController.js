@@ -93,7 +93,105 @@ const updateNotificationPreferences = async (req, res, next) => {
     }
 };
 
+/**
+ * Get user's in-app notifications
+ */
+const getNotifications = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+        const { limit = 20, unreadOnly = false } = req.query;
+
+        let queryText = `
+            SELECT id, type, title, message, data, read, created_at
+            FROM notifications
+            WHERE user_id = $1
+        `;
+
+        if (unreadOnly === 'true') {
+            queryText += ' AND read = false';
+        }
+
+        queryText += ' ORDER BY created_at DESC LIMIT $2';
+
+        const result = await query(queryText, [userId, limit]);
+
+        // Get unread count
+        const countResult = await query(
+            'SELECT COUNT(*) as count FROM notifications WHERE user_id = $1 AND read = false',
+            [userId]
+        );
+
+        res.json({
+            success: true,
+            notifications: result.rows,
+            unreadCount: parseInt(countResult.rows[0].count)
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Mark notification as read
+ */
+const markAsRead = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+        const { notificationId } = req.params;
+
+        await query(
+            'UPDATE notifications SET read = true WHERE id = $1 AND user_id = $2',
+            [notificationId, userId]
+        );
+
+        res.json({ success: true, message: 'Notification marked as read' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Mark all notifications as read
+ */
+const markAllAsRead = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+
+        await query(
+            'UPDATE notifications SET read = true WHERE user_id = $1 AND read = false',
+            [userId]
+        );
+
+        res.json({ success: true, message: 'All notifications marked as read' });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/**
+ * Delete a notification
+ */
+const deleteNotification = async (req, res, next) => {
+    try {
+        const userId = req.user.id;
+        const { notificationId } = req.params;
+
+        await query(
+            'DELETE FROM notifications WHERE id = $1 AND user_id = $2',
+            [notificationId, userId]
+        );
+
+        res.json({ success: true, message: 'Notification deleted' });
+    } catch (error) {
+        next(error);
+    }
+};
+
 module.exports = {
     getNotificationPreferences,
     updateNotificationPreferences,
+    getNotifications,
+    markAsRead,
+    markAllAsRead,
+    deleteNotification
 };
