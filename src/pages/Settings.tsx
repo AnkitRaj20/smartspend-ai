@@ -568,41 +568,6 @@ export default function Settings() {
                                         </div>
                                     </div>
                                 </div>
-
-                                <Separator />
-
-                                <div className="space-y-4">
-                                    <Label className="text-sm sm:text-base font-medium">Language & Region</Label>
-                                    <div className="grid gap-4 sm:grid-cols-2">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="language">Language</Label>
-                                            <Select defaultValue="en">
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="en">English</SelectItem>
-                                                    <SelectItem value="hi">हिन्दी</SelectItem>
-                                                    <SelectItem value="es">Español</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        
-                                        <div className="space-y-2">
-                                            <Label htmlFor="currency">Currency</Label>
-                                            <Select defaultValue="inr">
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="inr">₹ Indian Rupee</SelectItem>
-                                                    <SelectItem value="usd">$ US Dollar</SelectItem>
-                                                    <SelectItem value="eur">€ Euro</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-                                </div>
                             </CardContent>
                         </Card>
                     </TabsContent>
