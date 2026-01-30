@@ -8,7 +8,8 @@ const {
   logout,
   logoutAll,
   getCurrentUser,
-  updateUser
+  updateUser,
+  changePassword
 } = require('../controllers/authController');
 const {
   verifyEmail,
@@ -63,6 +64,13 @@ router.get('/me', authenticate, getCurrentUser);
  * @access  Private
  */
 router.put('/me', authenticate, updateUser);
+
+/**
+ * @route   PUT /api/auth/change-password
+ * @desc    Change user password
+ * @access  Private
+ */
+router.put('/change-password', authenticate, changePassword);
 
 /**
  * @route   POST /api/auth/verify-email

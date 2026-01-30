@@ -406,6 +406,45 @@ const updateUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, data, "Profile updated succussfully"));
 });
 
+const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (!currentPassword || !newPassword) {
+    throw new ApiError(400, "Current password and new password are required");
+  }
+
+  if (newPassword.length < 6) {
+    throw new ApiError(400, "New password must be at least 6 characters long");
+  }
+
+  const result = await query(
+    "SELECT password_hash FROM users WHERE id = $1",
+    [req.user.id]
+  );
+
+  if (result.rows.length === 0) {
+    throw new ApiError(404, "User not found");
+  }
+
+  const isValidPassword = await bcrypt.compare(currentPassword, result.rows[0].password_hash);
+
+  if (!isValidPassword) {
+    throw new ApiError(401, "Current password is incorrect");
+  }
+
+  const saltRounds = parseInt(process.env.BCRYPT_ROUNDS) || 10;
+  const newPasswordHash = await bcrypt.hash(newPassword, saltRounds);
+
+  await query(
+    "UPDATE users SET password_hash = $1 WHERE id = $2",
+    [newPasswordHash, req.user.id]
+  );
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Password changed successfully"));
+});
+
 module.exports = {
   register,
   login,
@@ -413,5 +452,6 @@ module.exports = {
   logout,
   logoutAll,
   getCurrentUser,
-  updateUser
+  updateUser,
+  changePassword
 };
