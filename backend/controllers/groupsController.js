@@ -321,25 +321,44 @@ const removeGroupMember = async (req, res, next) => {
 };
 
 /**
- * Get group expenses
+ * Get group expenses with pagination
  */
 const getGroupExpenses = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
 
+    // Get total count
+    const countResult = await query(
+      'SELECT COUNT(*) FROM group_expenses WHERE group_id = $1',
+      [id]
+    );
+    const totalItems = parseInt(countResult.rows[0].count);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    // Get paginated data
     const result = await query(
       `SELECT ge.*, 
               gm.name as paid_by_name
        FROM group_expenses ge
        JOIN group_members gm ON gm.id = ge.paid_by_member_id
        WHERE ge.group_id = $1
-       ORDER BY ge.date DESC, ge.created_at DESC`,
-      [id]
+       ORDER BY ge.date DESC, ge.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [id, limit, offset]
     );
 
     res.json({
       success: true,
-      data: result.rows
+      data: result.rows,
+      pagination: {
+        totalItems,
+        totalPages,
+        currentPage: page,
+        itemsPerPage: limit
+      }
     });
   } catch (error) {
     next(error);
@@ -441,9 +460,9 @@ const createGroupExpense = async (req, res, next) => {
         'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
         [id]
       );
-      
+
       console.log(`Creating notifications for ${membersResult.rows.length} members`);
-      
+
       for (const member of membersResult.rows) {
         if (member.user_id !== req.user.id) {
           console.log(`Creating notification for user ${member.user_id}`);
@@ -583,12 +602,24 @@ const getGroupBalances = async (req, res, next) => {
 };
 
 /**
- * Get group settlements
+ * Get group settlements with pagination
  */
 const getGroupSettlements = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const offset = (page - 1) * limit;
 
+    // Get total count
+    const countResult = await query(
+      'SELECT COUNT(*) FROM group_settlements WHERE group_id = $1',
+      [id]
+    );
+    const totalItems = parseInt(countResult.rows[0].count);
+    const totalPages = Math.ceil(totalItems / limit);
+
+    // Get paginated data
     const result = await query(
       `SELECT gs.*, 
               gm1.name as paid_by_name,
@@ -597,13 +628,20 @@ const getGroupSettlements = async (req, res, next) => {
        JOIN group_members gm1 ON gm1.id = gs.paid_by_member_id
        JOIN group_members gm2 ON gm2.id = gs.paid_to_member_id
        WHERE gs.group_id = $1
-       ORDER BY gs.created_at DESC`,
-      [id]
+       ORDER BY gs.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [id, limit, offset]
     );
 
     res.json({
       success: true,
-      data: result.rows
+      data: result.rows,
+      pagination: {
+        totalItems,
+        totalPages,
+        currentPage: page,
+        itemsPerPage: limit
+      }
     });
   } catch (error) {
     next(error);
@@ -673,7 +711,7 @@ const createSettlement = async (req, res, next) => {
     const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
     const payerResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_by_member_id]);
     const recipientResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_to_member_id]);
-    
+
     if (payerResult.rows[0]?.user_id) {
       await createGroupNotification(payerResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
     }
@@ -765,23 +803,23 @@ const joinGroupByInvite = async (req, res, next) => {
 
     if (existingMember.rows.length > 0) {
       const member = existingMember.rows[0];
-      
+
       // If member exists but user_id is null, update it
       if (!member.user_id) {
         await client.query(
           'UPDATE group_members SET user_id = $1 WHERE id = $2',
           [req.user.id, member.id]
         );
-        
+
         await client.query('COMMIT');
-        
+
         return res.json({
           success: true,
           message: 'Successfully linked your account to existing member',
           data: group
         });
       }
-      
+
       await client.query('ROLLBACK');
       return res.status(409).json({
         success: false,

@@ -111,16 +111,32 @@ export function useGroupMembers(groupId: string | undefined) {
   });
 }
 
-// Fetch group expenses
-export function useGroupExpenses(groupId: string | undefined) {
+// Pagination metadata interface
+export interface PaginationMetadata {
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  itemsPerPage: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  pagination: PaginationMetadata;
+}
+
+// Fetch group expenses with pagination
+export function useGroupExpenses(groupId: string | undefined, page: number = 1, limit: number = 10) {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: ["group-expenses", groupId],
+    queryKey: ["group-expenses", groupId, page, limit],
     queryFn: async () => {
-      if (!groupId) return [];
-      const response = await apiClient.get(`/groups/${groupId}/expenses`);
-      return response.data.data as GroupExpense[];
+      if (!groupId) return { data: [], pagination: { totalItems: 0, totalPages: 0, currentPage: 1, itemsPerPage: limit } };
+      const response = await apiClient.get(`/groups/${groupId}/expenses?page=${page}&limit=${limit}`);
+      return {
+        data: response.data.data as GroupExpense[],
+        pagination: response.data.pagination as PaginationMetadata
+      };
     },
     enabled: !!user && !!groupId,
   });
@@ -155,14 +171,17 @@ export function useGroupBalances(groupId: string | undefined) {
   });
 }
 
-// Fetch group settlements
-export function useGroupSettlements(groupId: string | undefined) {
+// Fetch group settlements with pagination
+export function useGroupSettlements(groupId: string | undefined, page: number = 1, limit: number = 10) {
   return useQuery({
-    queryKey: ["group-settlements", groupId],
+    queryKey: ["group-settlements", groupId, page, limit],
     queryFn: async () => {
-      if (!groupId) return [];
-      const response = await apiClient.get(`/groups/${groupId}/settlements`);
-      return response.data.data as GroupSettlement[];
+      if (!groupId) return { data: [], pagination: { totalItems: 0, totalPages: 0, currentPage: 1, itemsPerPage: limit } };
+      const response = await apiClient.get(`/groups/${groupId}/settlements?page=${page}&limit=${limit}`);
+      return {
+        data: response.data.data as GroupSettlement[],
+        pagination: response.data.pagination as PaginationMetadata
+      };
     },
     enabled: !!groupId,
   });
