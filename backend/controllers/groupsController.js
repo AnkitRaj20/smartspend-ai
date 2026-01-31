@@ -446,11 +446,12 @@ const createGroupExpense = async (req, res, next) => {
         const personalExpenseDescription = `${description} - (Group Expense)`;
 
         await client.query(
-          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [payerUserId, amount, personalExpenseDescription, date || new Date().toISOString().split('T')[0], bank_account_id || null]
+          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id, group_expense_id)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [payerUserId, amount, personalExpenseDescription, date || new Date().toISOString().split('T')[0], bank_account_id || null, expense.id]
         );
         // Note: Bank account balance is automatically updated by the database trigger
+        // Note: group_expense_id will cause this expense to be auto-deleted if the group expense is deleted
       }
     }
 
@@ -557,31 +558,59 @@ const updateGroupExpense = async (req, res, next) => {
 
 /**
  * Delete group expense
+ * Automatically cascades to:
+ * - group_expense_splits (via database CASCADE)
+ * - personal expenses (via group_expense_id CASCADE)
  */
 const deleteGroupExpense = async (req, res, next) => {
+  const client = await getClient();
+
   try {
     const { id, expenseId } = req.params;
 
-    const result = await query(
-      'DELETE FROM group_expenses WHERE id = $1 AND group_id = $2 AND created_by = $3 RETURNING id',
+    await client.query('BEGIN');
+
+    // Check if expense exists and user is authorized
+    const checkResult = await client.query(
+      'SELECT id FROM group_expenses WHERE id = $1 AND group_id = $2 AND created_by = $3',
       [expenseId, id, req.user.id]
     );
 
-    if (result.rows.length === 0) {
+    if (checkResult.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({
         success: false,
         message: 'Group expense not found or unauthorized'
       });
     }
 
+    // Delete notifications related to this group expense
+    // Note: We can't specifically identify which notifications are for this expense,
+    // so we don't delete them to avoid removing unrelated notifications
+
+    // Delete the expense
+    // CASCADE will automatically delete:
+    // - group_expense_splits (via expense_id reference)
+    // - personal expenses (via group_expense_id reference)
+    await client.query(
+      'DELETE FROM group_expenses WHERE id = $1',
+      [expenseId]
+    );
+
+    await client.query('COMMIT');
+
     res.json({
       success: true,
       message: 'Group expense deleted successfully'
     });
   } catch (error) {
+    await client.query('ROLLBACK');
     next(error);
+  } finally {
+    client.release();
   }
 };
+
 
 /**
  * Get group balances
