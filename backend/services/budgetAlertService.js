@@ -5,9 +5,21 @@ const { createBudgetAlertNotification } = require("./notificationService");
 async function checkAndSendBudgetAlert(userId, userEmail, userName, categoryId) {
   console.log("----userId, userEmail, categoryId", userId, userEmail, categoryId);
   try {
+    // For India-only users: Calculate month boundaries in IST (UTC+5:30)
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    // Convert to IST by adding 5 hours and 30 minutes
+    const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+    const istDate = new Date(now.getTime() + istOffset);
+
+    // Get year and month in IST
+    const year = istDate.getUTCFullYear();
+    const month = istDate.getUTCMonth(); // Now this is the IST month
+
+    // Format dates as YYYY-MM-DD strings for DATE column comparison
+    const startOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const endOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 
     const expenseResult = await query(
       `SELECT COALESCE(SUM(amount), 0) as total_spent
@@ -16,7 +28,7 @@ async function checkAndSendBudgetAlert(userId, userEmail, userName, categoryId) 
          AND date >= $2 
          AND date <= $3
          AND (type = 'expense' OR type IS NULL)`,
-      [userId, startOfMonth.toISOString().split("T")[0], endOfMonth.toISOString().split("T")[0]]
+      [userId, startOfMonth, endOfMonth]
     );
 
     const totalSpent = parseFloat(expenseResult.rows[0].total_spent);

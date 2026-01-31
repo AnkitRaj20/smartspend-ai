@@ -146,9 +146,9 @@ const initializeCronJobs = () => {
     try {
       const timestamp = new Date().toISOString();
       console.log(`\n🧹 [${timestamp}] Running token cleanup...`);
-      
+
       const count = await cleanupExpiredTokens();
-      
+
       if (count > 0) {
         console.log(`✅ [${timestamp}] Cleaned up ${count} expired/revoked token(s)`);
       } else {
@@ -162,7 +162,9 @@ const initializeCronJobs = () => {
     }
   });
 
-  cron.schedule("0 9 1 * *", async () => {
+  // Monthly budget reset - runs at 2 AM IST on 1st of each month
+  // Using timezone option for clarity and maintainability
+  cron.schedule("0 2 1 * *", async () => {
     const timestamp = new Date().toISOString();
     console.log(`\n🔄 [${timestamp}] Resetting monthly budget alert flags...`);
     try {
@@ -182,13 +184,15 @@ const initializeCronJobs = () => {
         error.message,
       );
     }
+  }, {
+    timezone: "Asia/Kolkata"
   });
 
   console.log("✅ Cron jobs initialized successfully");
   console.log("   - Recurring expenses: Every hour (0 * * * *)");
   console.log("   - Token cleanup: Every 6 hours (0 */6 * * *)");
-//   console.log("   - Weekly summaries: Every Monday at 9 AM (0 9 * * 1)");
-    console.log("   - Monthly budget reset: 1st of month at 9 AM (0 9 1 * *)");
+  //   console.log("   - Weekly summaries: Every Monday at 9 AM (0 9 * * 1)");
+  console.log("   - Monthly budget reset: 1st of month at 2 AM IST (0 2 1 * *) [Asia/Kolkata]");
 };
 
 /**

@@ -33,15 +33,15 @@ const getExpenses = async (req, res, next) => {
       created_at: row.created_at,
       categories: row.category_id
         ? {
-            name: row.category_name,
-            icon: row.category_icon,
-            color: row.category_color,
-          }
+          name: row.category_name,
+          icon: row.category_icon,
+          color: row.category_color,
+        }
         : null,
       bank_accounts: row.bank_account_id
         ? {
-            name: row.bank_account_name,
-          }
+          name: row.bank_account_name,
+        }
         : null,
     }));
 
@@ -59,9 +59,21 @@ const getExpenses = async (req, res, next) => {
  */
 const getCurrentMonthExpenses = async (req, res, next) => {
   try {
+    // For India-only users: Calculate month boundaries in IST (UTC+5:30)
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+
+    // Convert to IST by adding 5 hours and 30 minutes
+    const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+    const istDate = new Date(now.getTime() + istOffset);
+
+    // Get year and month in IST
+    const year = istDate.getUTCFullYear();
+    const month = istDate.getUTCMonth(); // Now this is the IST month
+
+    // Format dates as YYYY-MM-DD strings for DATE column comparison
+    const startOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const endOfMonth = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 
     const result = await query(
       `SELECT e.*, 
@@ -76,8 +88,8 @@ const getCurrentMonthExpenses = async (req, res, next) => {
        ORDER BY e.date DESC, e.created_at DESC`,
       [
         req.user.id,
-        startOfMonth.toISOString().split("T")[0],
-        endOfMonth.toISOString().split("T")[0],
+        startOfMonth,
+        endOfMonth,
       ],
     );
 
@@ -93,15 +105,15 @@ const getCurrentMonthExpenses = async (req, res, next) => {
       created_at: row.created_at,
       categories: row.category_id
         ? {
-            name: row.category_name,
-            icon: row.category_icon,
-            color: row.category_color,
-          }
+          name: row.category_name,
+          icon: row.category_icon,
+          color: row.category_color,
+        }
         : null,
       bank_accounts: row.bank_account_id
         ? {
-            name: row.bank_account_name,
-          }
+          name: row.bank_account_name,
+        }
         : null,
     }));
 
@@ -351,15 +363,15 @@ const searchExpenses = async (req, res, next) => {
       created_at: row.created_at,
       categories: row.category_id
         ? {
-            name: row.category_name,
-            icon: row.category_icon,
-            color: row.category_color,
-          }
+          name: row.category_name,
+          icon: row.category_icon,
+          color: row.category_color,
+        }
         : null,
       bank_accounts: row.bank_account_id
         ? {
-            name: row.bank_account_name,
-          }
+          name: row.bank_account_name,
+        }
         : null,
     }));
 
