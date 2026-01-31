@@ -20,6 +20,7 @@ import { useAddGroupExpense, useGroupMembers, SplitType, GroupMember, getMemberD
 import { useBankAccounts } from "@/hooks/useExpenses";
 import { useAuth } from "@/contexts/AuthContext";
 import { VALIDATION_LIMITS } from "@/lib/validation";
+import { getTodayInIST } from "@/lib/dateUtils";
 import { CalendarIcon } from "lucide-react";
 
 interface AddGroupExpenseModalProps {
@@ -38,7 +39,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
   const [amount, setAmount] = useState("");
   const [paidByMemberId, setPaidByMemberId] = useState("");
   const [splitType, setSplitType] = useState<SplitType>("equal");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(getTodayInIST());
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, string>>({});
   const [recordInPersonal, setRecordInPersonal] = useState(true);
@@ -54,7 +55,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       setAmount("");
       setPaidByMemberId(currentUserMember?.id || "");
       setSplitType("equal");
-      setDate(new Date().toISOString().split("T")[0]);
+      setDate(getTodayInIST());
       setSelectedMembers(members.map((m) => m.id));
       setCustomSplits({});
       // Auto-select primary bank account

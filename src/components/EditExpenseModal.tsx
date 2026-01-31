@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { Expense } from "@/hooks/useExpenses";
 import { Trash2, CalendarIcon } from "lucide-react";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
+import { getTodayInIST } from "@/lib/dateUtils";
 
 interface EditExpenseModalProps {
   open: boolean;
@@ -35,7 +36,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
       setDescription(expense.description || "");
       setCategoryId(expense.category_id || "");
       setAccountId(expense.bank_account_id || "");
-      setDate(expense.date || new Date().toISOString().split("T")[0]);
+      setDate(expense.date || getTodayInIST());
     }
   }, [expense]);
 
@@ -44,7 +45,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
     if (!expense) return;
 
     // Validate amount
-    const amountValidation =validateAmount(amount);
+    const amountValidation = validateAmount(amount);
     if (!amountValidation.valid) {
       toast({ title: "Validation Error", description: amountValidation.error, variant: "destructive" });
       return;
@@ -104,7 +105,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) => 
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) =>
                 toast({ title: "Invalid Input", description: msg, variant: "destructive" })
               )}
               className="text-2xl font-bold"
@@ -128,8 +129,8 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Category</Label>
-              <CategoryCombobox 
-                value={categoryId} 
+              <CategoryCombobox
+                value={categoryId}
                 onValueChange={setCategoryId}
                 placeholder="Select category"
               />

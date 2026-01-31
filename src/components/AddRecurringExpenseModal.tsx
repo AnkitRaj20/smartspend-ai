@@ -9,8 +9,9 @@ import { CategoryCombobox } from "@/components/CategoryCombobox";
 import { useAddRecurringExpense } from "@/hooks/useRecurringExpenses";
 import { useBankAccounts } from "@/hooks/useExpenses";
 import { toast } from "sonner";
-import { TrendingDown, TrendingUp, CalendarIcon } from "lucide-react";
+import { TrendingDown, TrendingUp, CalendarIcon, Info } from "lucide-react";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
+import { getTodayInIST } from "@/lib/dateUtils";
 
 interface AddRecurringExpenseModalProps {
   open: boolean;
@@ -26,7 +27,7 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
   const [categoryId, setCategoryId] = useState("");
   const [bankAccountId, setBankAccountId] = useState("");
   const [frequency, setFrequency] = useState<FrequencyType>("monthly");
-  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const [startDate, setStartDate] = useState(getTodayInIST());
   const [type, setType] = useState<TransactionType>("expense");
 
   const { data: bankAccounts } = useBankAccounts();
@@ -42,7 +43,7 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate amount
     const amountValidation = validateAmount(amount);
     if (!amountValidation.valid) {
@@ -83,7 +84,7 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
     setCategoryId("");
     setBankAccountId("");
     setFrequency("monthly");
-    setStartDate(new Date().toISOString().split("T")[0]);
+    setStartDate(getTodayInIST());
     setType("expense");
   };
 
@@ -185,8 +186,8 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
               {type === "expense" && (
                 <div className="space-y-2">
                   <Label>Category</Label>
-                  <CategoryCombobox 
-                    value={categoryId} 
+                  <CategoryCombobox
+                    value={categoryId}
                     onValueChange={setCategoryId}
                     placeholder="Select category"
                   />
@@ -213,8 +214,8 @@ export const AddRecurringExpenseModal = ({ open, onOpenChange }: AddRecurringExp
                 {addRecurring.isPending
                   ? "Adding..."
                   : type === "expense"
-                  ? "Add Recurring Expense"
-                  : "Add Recurring Income"}
+                    ? "Add Recurring Expense"
+                    : "Add Recurring Income"}
               </Button>
             </form>
           </TabsContent>

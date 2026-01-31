@@ -8,6 +8,7 @@ import { CategoryCombobox } from "@/components/CategoryCombobox";
 import { useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
 import { toast } from "@/hooks/use-toast";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
+import { getTodayInIST } from "@/lib/dateUtils";
 import { CalendarIcon } from "lucide-react";
 
 interface AddExpenseModalProps {
@@ -20,7 +21,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(getTodayInIST());
 
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
@@ -35,7 +36,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Validate amount
     const amountValidation = validateAmount(amount);
     if (!amountValidation.valid) {
@@ -60,7 +61,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
         bank_account_id: accountId || undefined,
         date,
       });
-      
+
       toast({ title: "Success", description: "Expense added successfully" });
       onOpenChange(false);
       setAmount("");
@@ -90,7 +91,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
               placeholder="0.00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) => 
+              onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) =>
                 toast({ title: "Invalid Input", description: msg, variant: "destructive" })
               )}
               className="text-2xl font-bold"
@@ -114,8 +115,8 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Category</Label>
-              <CategoryCombobox 
-                value={categoryId} 
+              <CategoryCombobox
+                value={categoryId}
                 onValueChange={setCategoryId}
                 placeholder="Select category"
               />
