@@ -1,7 +1,7 @@
 # implement refresh token functionality
-# add pagination in transaction group
-# add change password functionality in security section
-# remove Language & Region
+# add pagination in transaction group [done]
+# add change password functionality in security section [done]
+# remove Language & Region [done]
 # implement logging(activity and error)
 # implement user onboarding
 # implement admin dashboard
