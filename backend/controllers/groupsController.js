@@ -442,10 +442,13 @@ const createGroupExpense = async (req, res, next) => {
 
       // Only create personal expense if the payer is a registered user
       if (payerUserId) {
+        // Append "(Group Expense)" to description to differentiate from personal expenses
+        const personalExpenseDescription = `${description} - (Group Expense)`;
+
         await client.query(
           `INSERT INTO expenses (user_id, amount, description, date, bank_account_id)
            VALUES ($1, $2, $3, $4, $5)`,
-          [payerUserId, amount, description, date || new Date().toISOString().split('T')[0], bank_account_id || null]
+          [payerUserId, amount, personalExpenseDescription, date || new Date().toISOString().split('T')[0], bank_account_id || null]
         );
         // Note: Bank account balance is automatically updated by the database trigger
       }

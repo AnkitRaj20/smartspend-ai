@@ -20,11 +20,15 @@ const COLORS = [
 ];
 
 export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
-  const { data: expenses = [] } = useGroupExpenses(groupId);
+  const { data: expensesData } = useGroupExpenses(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
-  const { data: settlements = [] } = useGroupSettlements(groupId);
+  const { data: settlementsData } = useGroupSettlements(groupId);
 
-  const totalExpenses = useMemo(() => 
+  // Extract arrays from the paginated response
+  const expenses = expensesData?.data || [];
+  const settlements = settlementsData?.data || [];
+
+  const totalExpenses = useMemo(() =>
     expenses.reduce((sum, e) => sum + Number(e.amount), 0),
     [expenses]
   );
@@ -69,7 +73,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
   }, [expenses]);
 
   // Top expenses
-  const topExpenses = useMemo(() => 
+  const topExpenses = useMemo(() =>
     [...expenses]
       .sort((a, b) => Number(b.amount) - Number(a.amount))
       .slice(0, 5)
@@ -159,7 +163,7 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip 
+                <Tooltip
                   formatter={(value: number) => [`₹${value.toFixed(2)}`, "Amount"]}
                 />
               </PieChart>
@@ -193,8 +197,8 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
         <CardContent>
           <div className="space-y-2">
             {topExpenses.map((expense, index) => (
-              <div 
-                key={index} 
+              <div
+                key={index}
                 className="flex items-center justify-between p-2 rounded-lg bg-secondary/50"
               >
                 <span className="text-sm truncate flex-1">{expense.description}</span>
