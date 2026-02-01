@@ -26,6 +26,7 @@ export const expensesService = {
     category_id?: string;
     bank_account_id?: string;
     date?: string;
+    type?: 'expense' | 'income';
   }) => {
     const response = await apiClient.post('/expenses', expense);
     return response.data.data;
@@ -40,6 +41,7 @@ export const expensesService = {
     category_id?: string;
     bank_account_id?: string;
     date?: string;
+    type?: 'expense' | 'income';
   }) => {
     const response = await apiClient.put(`/expenses/${id}`, expense);
     return response.data.data;

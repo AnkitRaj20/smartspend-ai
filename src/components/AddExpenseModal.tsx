@@ -22,6 +22,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState(getTodayInIST());
+  const [type, setType] = useState<'expense' | 'income'>('expense');
 
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
@@ -60,14 +61,16 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
         category_id: categoryId || undefined,
         bank_account_id: accountId || undefined,
         date,
+        type,
       });
 
-      toast({ title: "Success", description: "Expense added successfully" });
+      toast({ title: "Success", description: `${type === 'income' ? 'Income' : 'Expense'} added successfully` });
       onOpenChange(false);
       setAmount("");
       setDescription("");
       setCategoryId("");
       setAccountId("");
+      setType('expense'); // Reset to default
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
@@ -77,9 +80,31 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display">Add Expense</DialogTitle>
+          <DialogTitle className="font-display">Add {type === 'income' ? 'Income' : 'Expense'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Type Selector - Minimal Toggle */}
+          <div className="flex items-center justify-center gap-2 p-1 bg-secondary/50 rounded-lg">
+            <Button
+              type="button"
+              variant={type === 'expense' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setType('expense')}
+              className="flex-1"
+            >
+              Expense
+            </Button>
+            <Button
+              type="button"
+              variant={type === 'income' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setType('income')}
+              className="flex-1"
+            >
+              Income
+            </Button>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="amount">Amount</Label>
             <Input
@@ -94,7 +119,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
               onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) =>
                 toast({ title: "Invalid Input", description: msg, variant: "destructive" })
               )}
-              className="text-2xl font-bold"
+              className={`text-2xl font-bold ${type === 'income' ? 'text-success' : ''}`}
               required
             />
             <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_AMOUNT.toLocaleString('en-IN')}</p>
@@ -154,7 +179,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
           </div>
 
           <Button type="submit" variant="hero" className="w-full" disabled={addExpense.isPending}>
-            {addExpense.isPending ? "Adding..." : "Add Expense"}
+            {addExpense.isPending ? "Adding..." : `Add ${type === 'income' ? 'Income' : 'Expense'}`}
           </Button>
         </form>
       </DialogContent>

@@ -525,7 +525,7 @@ const Transactions = () => {
                               </span>
                             </TableCell>
                             <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                              {tx.type === "expense" && (
+                              {(tx.type === "expense" || tx.type === "income") && (
                                 <div className="flex justify-end gap-1">
                                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedExpense(tx.original as Expense); setEditExpenseOpen(true); }}>
                                     <Edit2 className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -535,6 +535,7 @@ const Transactions = () => {
                                   </Button>
                                 </div>
                               )}
+                              {/* Note: Recurring transactions are managed in the Recurring page */}
                             </TableCell>
                           </TableRow>
                           {/* Expanded Row for Mobile */}

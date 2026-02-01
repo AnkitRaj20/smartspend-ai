@@ -25,6 +25,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
   const [categoryId, setCategoryId] = useState("");
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState("");
+  const [type, setType] = useState<'expense' | 'income'>('expense');
 
   const { data: accounts } = useBankAccounts();
   const updateExpense = useUpdateExpense();
@@ -36,7 +37,10 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
       setDescription(expense.description || "");
       setCategoryId(expense.category_id || "");
       setAccountId(expense.bank_account_id || "");
-      setDate(expense.date || getTodayInIST());
+      // Extract just the date part (YYYY-MM-DD) from the date string
+      const dateValue = expense.date ? expense.date.split('T')[0] : getTodayInIST();
+      setDate(dateValue);
+      setType(expense.type || 'expense');
     }
   }, [expense]);
 
@@ -68,8 +72,9 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
         category_id: categoryId || null,
         bank_account_id: accountId || null,
         date,
+        type,
       });
-      toast({ title: "Success", description: "Expense updated successfully" });
+      toast({ title: "Success", description: `${type === 'income' ? 'Income' : 'Expense'} updated successfully` });
       onOpenChange(false);
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -91,9 +96,31 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display">Edit Expense</DialogTitle>
+          <DialogTitle className="font-display">Edit {type === 'income' ? 'Income' : 'Expense'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Type Selector - Minimal Toggle */}
+          <div className="flex items-center justify-center gap-2 p-1 bg-secondary/50 rounded-lg">
+            <Button
+              type="button"
+              variant={type === 'expense' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setType('expense')}
+              className="flex-1"
+            >
+              Expense
+            </Button>
+            <Button
+              type="button"
+              variant={type === 'income' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setType('income')}
+              className="flex-1"
+            >
+              Income
+            </Button>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="amount">Amount</Label>
             <Input
@@ -108,7 +135,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
               onPaste={(e) => handleNumberPaste(e, VALIDATION_LIMITS.MAX_AMOUNT, (msg) =>
                 toast({ title: "Invalid Input", description: msg, variant: "destructive" })
               )}
-              className="text-2xl font-bold"
+              className={`text-2xl font-bold ${type === 'income' ? 'text-success' : ''}`}
               required
             />
             <p className="text-xs text-muted-foreground">Max: ₹{VALIDATION_LIMITS.MAX_AMOUNT.toLocaleString('en-IN')}</p>

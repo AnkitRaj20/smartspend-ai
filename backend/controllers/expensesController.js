@@ -131,7 +131,7 @@ const getCurrentMonthExpenses = async (req, res, next) => {
  */
 const createExpense = async (req, res, next) => {
   try {
-    const { amount, description, category_id, bank_account_id, date } =
+    const { amount, description, category_id, bank_account_id, date, type } =
       req.body;
 
     if (!amount) {
@@ -142,8 +142,8 @@ const createExpense = async (req, res, next) => {
     }
 
     const result = await query(
-      `INSERT INTO expenses (user_id, amount, description, category_id, bank_account_id, date)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO expenses (user_id, amount, description, category_id, bank_account_id, date, type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
       [
         req.user.id,
@@ -152,6 +152,7 @@ const createExpense = async (req, res, next) => {
         category_id || null,
         bank_account_id || null,
         date || new Date().toISOString().split("T")[0],
+        type || 'expense',
       ],
     );
 
@@ -190,7 +191,7 @@ const createExpense = async (req, res, next) => {
 const updateExpense = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { amount, description, category_id, bank_account_id, date } =
+    const { amount, description, category_id, bank_account_id, date, type } =
       req.body;
 
     // Check ownership
@@ -212,8 +213,9 @@ const updateExpense = async (req, res, next) => {
            description = COALESCE($2, description),
            category_id = COALESCE($3, category_id),
            bank_account_id = COALESCE($4, bank_account_id),
-           date = COALESCE($5, date)
-       WHERE id = $6 AND user_id = $7
+           date = COALESCE($5, date),
+           type = COALESCE($6, type)
+       WHERE id = $7 AND user_id = $8
        RETURNING *`,
       [
         amount,
@@ -221,6 +223,7 @@ const updateExpense = async (req, res, next) => {
         category_id,
         bank_account_id,
         date,
+        type,
         id,
         req.user.id,
       ],

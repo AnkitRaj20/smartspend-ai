@@ -52,6 +52,7 @@ export const useAddExpense = () => {
       category_id?: string;
       bank_account_id?: string;
       date?: string;
+      type?: 'expense' | 'income';
     }) => {
       return await expensesService.createExpense(expense);
     },

@@ -15,6 +15,7 @@ export const useUpdateExpense = () => {
       category_id?: string | null;
       bank_account_id?: string | null;
       date?: string;
+      type?: 'expense' | 'income';
     }) => {
       return await expensesService.updateExpense(id, expense);
     },
