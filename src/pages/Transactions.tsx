@@ -26,12 +26,17 @@ import {
   Filter,
   Repeat,
   SlidersHorizontal,
+  Receipt,
+  Plus,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCategories, useBankAccounts, Expense } from "@/hooks/useExpenses";
 import { useRecurringExpenses, RecurringExpense } from "@/hooks/useRecurringExpenses";
 import { useDeleteExpense } from "@/hooks/useExpenseActions";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
+import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
+import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 import AdvancedFilters from "@/components/transactions/AdvancedFilters";
@@ -80,6 +85,8 @@ const Transactions = () => {
   const [advancedFilterLoading, setAdvancedFilterLoading] = useState(false);
   const [isUsingAdvancedFilters, setIsUsingAdvancedFilters] = useState(false);
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [transactionToDelete, setTransactionToDelete] = useState<CombinedTransaction | null>(null);
 
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -261,10 +268,18 @@ const Transactions = () => {
     setCurrentPage(1);
   };
 
-  const handleDeleteExpense = async (id: string) => {
+  const handleDeleteClick = (transaction: CombinedTransaction) => {
+    setTransactionToDelete(transaction);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteExpense = async () => {
+    if (!transactionToDelete) return;
     try {
-      await deleteExpense.mutateAsync(id);
+      await deleteExpense.mutateAsync(transactionToDelete.id);
       toast.success("Transaction deleted");
+      setDeleteDialogOpen(false);
+      setTransactionToDelete(null);
     } catch {
       toast.error("Failed to delete transaction");
     }
@@ -440,11 +455,37 @@ const Transactions = () => {
         {expensesLoading || recurringLoading || advancedFilterLoading ? (
           <div className="p-8 text-center text-muted-foreground">Loading...</div>
         ) : paginatedTransactions.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center text-muted-foreground">
-              No transactions found.
-            </CardContent>
-          </Card>
+          // Check if filters are active
+          searchQuery || typeFilter !== "all" || categoryFilter !== "all" || accountFilter !== "all" || isUsingAdvancedFilters ? (
+            <EmptyState
+              icon={<Search className="w-16 h-16" />}
+              title="No Results Found"
+              description="Try adjusting your filters or search query to find transactions."
+              action={{
+                label: "Clear All Filters",
+                onClick: () => {
+                  setSearchQuery("");
+                  setTypeFilter("all");
+                  setCategoryFilter("all");
+                  setAccountFilter("all");
+                  setAdvancedFilterParams({});
+                  setIsUsingAdvancedFilters(false);
+                },
+              }}
+            />
+          ) : (
+            <EmptyState
+              icon={<Receipt className="w-16 h-16" />}
+              title="No Transactions Yet"
+              description="Start tracking your expenses and income.  Add your first transaction to see it here."
+              action={{
+                label: "Add Transaction",
+                onClick: () => navigate('/dashboard'),
+                icon: <Plus />,
+              }}
+              tip="💡 You can also import transactions from CSV or use voice input from the dashboard"
+            />
+          )
         ) : (
           <>
             {/* Responsive Table */}
@@ -530,7 +571,7 @@ const Transactions = () => {
                                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedExpense(tx.original as Expense); setEditExpenseOpen(true); }}>
                                     <Edit2 className="h-3 w-3 sm:h-4 sm:w-4" />
                                   </Button>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteExpense(tx.id)}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteClick(tx)}>
                                     <Trash2 className="h-3 w-3 sm:h-4 sm:w-4 text-destructive" />
                                   </Button>
                                 </div>
@@ -642,6 +683,16 @@ const Transactions = () => {
         open={editExpenseOpen}
         onOpenChange={setEditExpenseOpen}
         expense={selectedExpense}
+      />
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDeleteExpense}
+        title="Delete Transaction?"
+        description="This will permanently delete:"
+        itemName={transactionToDelete ? `"${transactionToDelete.description || 'Transaction'}" - ₹${transactionToDelete.amount.toLocaleString()}` : ""}
+        isLoading={deleteExpense.isPending}
       />
     </AppSidebar>
   );

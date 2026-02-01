@@ -12,6 +12,7 @@ import { Expense } from "@/hooks/useExpenses";
 import { Trash2, CalendarIcon } from "lucide-react";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 import { getTodayInIST } from "@/lib/dateUtils";
+import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 
 interface EditExpenseModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState("");
   const [type, setType] = useState<'expense' | 'income'>('expense');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { data: accounts } = useBankAccounts();
   const updateExpense = useUpdateExpense();
@@ -81,11 +83,16 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
     }
   };
 
+  const handleDeleteClick = () => {
+    setDeleteDialogOpen(true);
+  };
+
   const handleDelete = async () => {
     if (!expense) return;
     try {
       await deleteExpense.mutateAsync(expense.id);
-      toast({ title: "Deleted", description: "Expense deleted successfully" });
+      toast({ title: "Deleted", description: "Transaction deleted successfully" });
+      setDeleteDialogOpen(false);
       onOpenChange(false);
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -202,7 +209,7 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
               type="button"
               variant="destructive"
               size="icon"
-              onClick={handleDelete}
+              onClick={handleDeleteClick}
               disabled={deleteExpense.isPending}
             >
               <Trash2 className="w-4 h-4" />
@@ -210,6 +217,16 @@ export const EditExpenseModal = ({ open, onOpenChange, expense }: EditExpenseMod
           </div>
         </form>
       </DialogContent>
+
+      <ConfirmDeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDelete}
+        title="Delete Transaction?"
+        description="This will permanently delete:"
+        itemName={expense ? `"${expense.description || 'Transaction'}" - ₹${expense.amount.toLocaleString()}` : ""}
+        isLoading={deleteExpense.isPending}
+      />
     </Dialog>
   );
 };

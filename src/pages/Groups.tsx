@@ -9,6 +9,7 @@ import { CreateGroupModal } from "@/components/groups/CreateGroupModal";
 import { JoinGroupModal } from "@/components/groups/JoinGroupModal";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 
@@ -94,21 +95,21 @@ export default function Groups() {
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
           ) : groups.length === 0 ? (
-            <Card className="border-border">
-              <CardContent className="p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                  <Users className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="font-display text-lg font-semibold mb-2 text-foreground">No groups yet</h3>
-                <p className="text-muted-foreground mb-4">
-                  Create your first group to start splitting expenses with friends.
-                </p>
-                <Button onClick={() => setCreateModalOpen(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Group
-                </Button>
-              </CardContent>
-            </Card>
+            <EmptyState
+              icon={<Users className="w-16 h-16" />}
+              title="No Groups Yet"
+              description="Create groups to split expenses with roommates, friends, or family. Track who owes what and settle balances easily."
+              action={{
+                label: "Create Your First Group",
+                onClick: () => setCreateModalOpen(true),
+                icon: <Plus />,
+              }}
+              secondaryAction={{
+                label: "Join Existing Group",
+                onClick: () => setJoinModalOpen(true),
+              }}
+              tip="Great for: Roommate expenses, trip planning, shared subscriptions, family budgets"
+            />
           ) : (
             <Tabs defaultValue="active" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-4">
@@ -119,7 +120,7 @@ export default function Groups() {
                   Archived ({archivedGroups.length})
                 </TabsTrigger>
               </TabsList>
-              
+
               <TabsContent value="active">
                 {activeGroups.length === 0 ? (
                   <Card className="border-border">
@@ -145,7 +146,7 @@ export default function Groups() {
                   </div>
                 )}
               </TabsContent>
-              
+
               <TabsContent value="archived">
                 {archivedGroups.length === 0 ? (
                   <Card className="border-border">

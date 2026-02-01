@@ -172,6 +172,22 @@ export const recurringExpensesService = {
   },
 
   /**
+   * Update recurring expense
+   */
+  updateRecurringExpense: async (id: string, expense: {
+    amount?: number;
+    description?: string;
+    category_id?: string | null;
+    bank_account_id?: string | null;
+    frequency?: string;
+    type?: string;
+    next_due_date?: string;
+  }) => {
+    const response = await apiClient.put(`/recurring-expenses/${id}`, expense);
+    return response.data.data;
+  },
+
+  /**
    * Toggle recurring expense active status
    */
   toggleRecurringExpense: async (id: string, is_active: boolean) => {

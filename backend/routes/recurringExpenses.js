@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const {
   getRecurringExpenses,
   createRecurringExpense,
+  updateRecurringExpense,
   toggleRecurringExpense,
   deleteRecurringExpense,
   processRecurringExpenses
@@ -24,6 +25,13 @@ router.get('/', getRecurringExpenses);
  * @access  Private
  */
 router.post('/', createRecurringExpense);
+
+/**
+ * @route   PUT /api/recurring-expenses/:id
+ * @desc    Update recurring expense
+ * @access  Private
+ */
+router.put('/:id', updateRecurringExpense);
 
 /**
  * @route   PUT /api/recurring-expenses/:id/toggle

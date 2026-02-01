@@ -54,6 +54,31 @@ export const useAddRecurringExpense = () => {
   });
 };
 
+export const useUpdateRecurringExpense = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...data
+    }: {
+      id: string;
+      amount?: number;
+      description?: string;
+      category_id?: string | null;
+      bank_account_id?: string | null;
+      frequency?: FrequencyType;
+      type?: TransactionType;
+      next_due_date?: string;
+    }) => {
+      return await recurringExpensesService.updateRecurringExpense(id, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recurring_expenses"] });
+    },
+  });
+};
+
 export const useToggleRecurringExpense = () => {
   const queryClient = useQueryClient();
 

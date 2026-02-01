@@ -90,6 +90,61 @@ const createRecurringExpense = async (req, res, next) => {
 };
 
 /**
+ * Update recurring expense
+ */
+const updateRecurringExpense = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { amount, description, category_id, bank_account_id, frequency, type, next_due_date } = req.body;
+
+    // Check ownership
+    const checkResult = await query(
+      'SELECT id FROM recurring_expenses WHERE id = $1 AND user_id = $2',
+      [id, req.user.id]
+    );
+
+    if (checkResult.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Recurring expense not found'
+      });
+    }
+
+    const result = await query(
+      `UPDATE recurring_expenses 
+       SET amount = COALESCE($1, amount),
+           description = COALESCE($2, description),
+           category_id = COALESCE($3, category_id),
+           bank_account_id = COALESCE($4, bank_account_id),
+           frequency = COALESCE($5, frequency),
+           type = COALESCE($6, type),
+           next_due_date = COALESCE($7, next_due_date)
+       WHERE id = $8 AND user_id = $9
+       RETURNING *`,
+      [amount, description, category_id, bank_account_id, frequency, type, next_due_date, id, req.user.id]
+    );
+
+    res.json({
+      success: true,
+      message: 'Recurring expense updated successfully',
+      data: {
+        id: result.rows[0].id,
+        amount: parseFloat(result.rows[0].amount),
+        description: result.rows[0].description,
+        category_id: result.rows[0].category_id,
+        bank_account_id: result.rows[0].bank_account_id,
+        frequency: result.rows[0].frequency,
+        type: result.rows[0].type,
+        next_due_date: result.rows[0].next_due_date,
+        is_active: result.rows[0].is_active
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
  * Toggle recurring expense active status
  */
 const toggleRecurringExpense = async (req, res, next) => {
@@ -181,6 +236,7 @@ const processRecurringExpenses = async (req, res, next) => {
 module.exports = {
   getRecurringExpenses,
   createRecurringExpense,
+  updateRecurringExpense,
   toggleRecurringExpense,
   deleteRecurringExpense,
   processRecurringExpenses
