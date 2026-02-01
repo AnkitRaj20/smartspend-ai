@@ -98,7 +98,9 @@ export const ExpenseAnalytics = () => {
 
   // Budget progress (only for current month)
   const monthlyLimit = budgetLimits?.monthly_limit || 0;
-  const monthlySpent = currentMonthExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+  const monthlySpent = currentMonthExpenses
+    .filter(exp => exp.type !== 'income')
+    .reduce((sum, exp) => sum + Number(exp.amount), 0);
   const budgetPercent = monthlyLimit > 0 ? Math.min((monthlySpent / monthlyLimit) * 100, 100) : 0;
 
   // Spending trend data
