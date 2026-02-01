@@ -16,14 +16,14 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { 
-  format, 
-  startOfWeek, 
-  startOfMonth, 
-  subDays, 
-  subMonths, 
-  eachDayOfInterval, 
-  eachWeekOfInterval, 
+import {
+  format,
+  startOfWeek,
+  startOfMonth,
+  subDays,
+  subMonths,
+  eachDayOfInterval,
+  eachWeekOfInterval,
   eachMonthOfInterval,
   startOfYear,
   subYears,
@@ -72,7 +72,7 @@ export const ExpenseAnalytics = () => {
   }, [timeRange, now]);
 
   // Filter expenses by current and previous periods
-  const filteredExpenses = useMemo(() => 
+  const filteredExpenses = useMemo(() =>
     expenses.filter((exp) => {
       const expDate = new Date(exp.date);
       return expDate >= startDate && expDate <= now;
@@ -86,9 +86,13 @@ export const ExpenseAnalytics = () => {
     }), [expenses, prevStartDate, prevEndDate]
   );
 
-  // Calculate totals
-  const totalSpent = filteredExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
-  const prevPeriodTotal = prevPeriodExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+  // Calculate totals (filter out income - only count expenses)
+  const totalSpent = filteredExpenses
+    .filter(exp => exp.type !== 'income')
+    .reduce((sum, exp) => sum + Number(exp.amount), 0);
+  const prevPeriodTotal = prevPeriodExpenses
+    .filter(exp => exp.type !== 'income')
+    .reduce((sum, exp) => sum + Number(exp.amount), 0);
   const periodChange = prevPeriodTotal > 0 ? ((totalSpent - prevPeriodTotal) / prevPeriodTotal) * 100 : 0;
   const avgDaily = totalSpent / (timeRange === "week" ? 7 : timeRange === "month" ? 30 : 365);
 
@@ -98,7 +102,7 @@ export const ExpenseAnalytics = () => {
   const budgetPercent = monthlyLimit > 0 ? Math.min((monthlySpent / monthlyLimit) * 100, 100) : 0;
 
   // Spending trend data
-  const trendData = useMemo(() => 
+  const trendData = useMemo(() =>
     intervals.map((intervalStart, index) => {
       const intervalEnd = intervals[index + 1] || now;
       const total = filteredExpenses
@@ -106,6 +110,7 @@ export const ExpenseAnalytics = () => {
           const expDate = new Date(exp.date);
           return expDate >= intervalStart && expDate < intervalEnd;
         })
+        .filter(exp => exp.type !== 'income') // Only count expenses
         .reduce((sum, exp) => sum + Number(exp.amount), 0);
 
       let label: string;
@@ -127,6 +132,7 @@ export const ExpenseAnalytics = () => {
       .map((cat) => {
         const total = filteredExpenses
           .filter((exp) => exp.category_id === cat.id)
+          .filter(exp => exp.type !== 'income') // Only count expenses
           .reduce((sum, exp) => sum + Number(exp.amount), 0);
         return {
           name: cat.name,
@@ -142,6 +148,7 @@ export const ExpenseAnalytics = () => {
   // Top 5 expenses
   const topExpenses = useMemo(() =>
     [...filteredExpenses]
+      .filter(exp => exp.type !== 'income') // Exclude income from top expenses
       .sort((a, b) => Number(b.amount) - Number(a.amount))
       .slice(0, 5)
       .map((exp) => ({
@@ -156,7 +163,7 @@ export const ExpenseAnalytics = () => {
   // Day of week analysis
   const dayOfWeekData = useMemo(() => {
     const dayTotals = Array(7).fill(0);
-    filteredExpenses.forEach((exp) => {
+    filteredExpenses.filter(exp => exp.type !== 'income').forEach((exp) => {
       const day = getDay(new Date(exp.date));
       dayTotals[day] += Number(exp.amount);
     });
@@ -172,6 +179,7 @@ export const ExpenseAnalytics = () => {
       .map((acc) => {
         const total = filteredExpenses
           .filter((exp) => exp.bank_account_id === acc.id)
+          .filter(exp => exp.type !== 'income') // Only count expenses
           .reduce((sum, exp) => sum + Number(exp.amount), 0);
         return {
           name: acc.name,
@@ -186,24 +194,25 @@ export const ExpenseAnalytics = () => {
   // Spending insights
   const insights = useMemo(() => {
     const mostFrequentCategory = categoryData.length > 0 ? categoryData[0].name : "N/A";
-    
+
     const dayTotals = Array(7).fill(0);
-    filteredExpenses.forEach((exp) => {
+    filteredExpenses.filter(exp => exp.type !== 'income').forEach((exp) => {
       const day = getDay(new Date(exp.date));
       dayTotals[day] += Number(exp.amount);
     });
     const highestDayIndex = dayTotals.indexOf(Math.max(...dayTotals));
     const highestSpendingDay = DAY_NAMES[highestDayIndex];
 
-    const avgTransaction = filteredExpenses.length > 0 
-      ? totalSpent / filteredExpenses.length 
+    const expenseCount = filteredExpenses.filter(exp => exp.type !== 'income').length;
+    const avgTransaction = expenseCount > 0
+      ? totalSpent / expenseCount
       : 0;
 
     return {
       mostFrequentCategory,
       highestSpendingDay,
       avgTransaction,
-      transactionCount: filteredExpenses.length,
+      transactionCount: expenseCount,
     };
   }, [categoryData, filteredExpenses, totalSpent]);
 
@@ -278,9 +287,8 @@ export const ExpenseAnalytics = () => {
               <p className="text-2xl font-bold text-foreground">{budgetPercent.toFixed(0)}%</p>
               <div className="mt-2 h-2 rounded-full bg-secondary overflow-hidden">
                 <div
-                  className={`h-full transition-all ${
-                    budgetPercent > 100 ? "bg-destructive" : budgetPercent > 80 ? "bg-warning" : "bg-success"
-                  }`}
+                  className={`h-full transition-all ${budgetPercent > 100 ? "bg-destructive" : budgetPercent > 80 ? "bg-warning" : "bg-success"
+                    }`}
                   style={{ width: `${Math.min(budgetPercent, 100)}%` }}
                 />
               </div>

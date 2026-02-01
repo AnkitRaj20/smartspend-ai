@@ -144,7 +144,7 @@ const Transactions = () => {
       const account = bankAccounts.find((a) => a.id === exp.bank_account_id);
       transactions.push({
         id: exp.id,
-        type: "expense",
+        type: (exp.type === 'income' ? 'income' : 'expense') as "expense" | "income",
         amount: Number(exp.amount),
         description: exp.description,
         date: exp.date || exp.created_at || "",
@@ -208,7 +208,7 @@ const Transactions = () => {
       // Type filter
       if (typeFilter !== "all") {
         if (typeFilter === "expense" && tx.type !== "expense" && tx.type !== "recurring_expense") return false;
-        if (typeFilter === "income" && tx.type !== "recurring_income") return false;
+        if (typeFilter === "income" && tx.type !== "recurring_income" && tx.type !== "income") return false;
         if (typeFilter === "recurring" && !tx.is_recurring) return false;
         if (typeFilter === "normal" && tx.is_recurring) return false;
       }
@@ -520,8 +520,8 @@ const Transactions = () => {
                             </TableCell>
                             <TableCell className="hidden lg:table-cell text-xs">{tx.bank_account_name || "-"}</TableCell>
                             <TableCell>
-                              <span className={`font-semibold text-xs sm:text-sm ${tx.type === "recurring_income" ? "text-success" : ""}`}>
-                                {tx.type === "recurring_income" ? "+" : "-"}₹{tx.amount.toLocaleString()}
+                              <span className={`font-semibold text-xs sm:text-sm ${(tx.type === "recurring_income" || tx.type === "income") ? "text-success" : ""}`}>
+                                {(tx.type === "recurring_income" || tx.type === "income") ? "+" : "-"}₹{tx.amount.toLocaleString()}
                               </span>
                             </TableCell>
                             <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
@@ -558,7 +558,7 @@ const Transactions = () => {
                                   )}
                                   <div className="flex justify-between">
                                     <span className="text-muted-foreground">Type:</span>
-                                    <span>{tx.type === "recurring_income" ? "Income" : "Expense"}</span>
+                                    <span>{(tx.type === "recurring_income" || tx.type === "income") ? "Income" : "Expense"}</span>
                                   </div>
                                 </div>
                               </TableCell>
