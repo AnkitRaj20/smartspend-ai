@@ -99,7 +99,8 @@ const updateNotificationPreferences = async (req, res, next) => {
 const getNotifications = async (req, res, next) => {
     try {
         const userId = req.user.id;
-        const { limit = 20, unreadOnly = false } = req.query;
+        const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+        const { unreadOnly = false } = req.query;
 
         let queryText = `
             SELECT id, type, title, message, data, read, created_at

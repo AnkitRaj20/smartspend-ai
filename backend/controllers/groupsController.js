@@ -65,10 +65,24 @@ const createGroup = async (req, res, next) => {
   try {
     const { name, description } = req.body;
 
-    if (!name) {
+    if (!name || name.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: 'Group name is required'
+      });
+    }
+
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Group name must be less than 100 characters'
+      });
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
       });
     }
 
@@ -214,6 +228,21 @@ const addGroupMember = async (req, res, next) => {
       });
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid email format'
+      });
+    }
+
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name must be less than 100 characters'
+      });
+    }
+
     // Check if email already exists in group
     const existing = await query(
       'SELECT id FROM group_members WHERE group_id = $1 AND email = $2',
@@ -326,8 +355,8 @@ const removeGroupMember = async (req, res, next) => {
 const getGroupExpenses = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
     // Get total count
@@ -404,6 +433,20 @@ const createGroupExpense = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'Description, amount, and paid_by_member_id are required'
+      });
+    }
+
+    if (isNaN(amount) || amount <= 0 || amount > 999999999) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid amount'
+      });
+    }
+
+    if (description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
       });
     }
 
@@ -639,8 +682,8 @@ const getGroupBalances = async (req, res, next) => {
 const getGroupSettlements = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
     // Get total count
@@ -694,6 +737,20 @@ const createSettlement = async (req, res, next) => {
       return res.status(400).json({
         success: false,
         message: 'paid_by_member_id, paid_to_member_id, and amount are required'
+      });
+    }
+
+    if (isNaN(amount) || amount <= 0 || amount > 999999999) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid amount'
+      });
+    }
+
+    if (note && note.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Note must be less than 500 characters'
       });
     }
 

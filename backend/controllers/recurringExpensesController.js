@@ -61,6 +61,28 @@ const createRecurringExpense = async (req, res, next) => {
       });
     }
 
+    if (isNaN(amount) || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Amount must be a positive number'
+      });
+    }
+
+    const validFrequencies = ['daily', 'weekly', 'monthly', 'weekdays_5', 'weekdays_6', 'yearly'];
+    if (!validFrequencies.includes(frequency)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid frequency. Must be daily, weekly, monthly, weekdays_5, weekdays_6 or yearly'
+      });
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
+      });
+    }
+
     const result = await query(
       `INSERT INTO recurring_expenses (user_id, amount, description, category_id, bank_account_id, frequency, type, next_due_date)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -96,6 +118,30 @@ const updateRecurringExpense = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { amount, description, category_id, bank_account_id, frequency, type, next_due_date } = req.body;
+
+    if (amount !== undefined && (isNaN(amount) || amount <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Amount must be a positive number'
+      });
+    }
+
+    if (frequency) {
+      const validFrequencies = ['daily', 'weekly', 'monthly', 'yearly'];
+      if (!validFrequencies.includes(frequency)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid frequency'
+        });
+      }
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
+      });
+    }
 
     // Check ownership
     const checkResult = await query(

@@ -6,10 +6,15 @@ const rateLimit = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
+const { validateEnv } = require('./utils/envValidator');
 const { healthCheck } = require('./config/database');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
-const { sanitizeInput, preventParameterPollution } = require('./middleware/security');
+const { sanitizeInput, preventParameterPollution, addSecurityHeaders } = require('./middleware/security');
+const { checkSuspiciousPatterns } = require('./middleware/securityLogger');
 const { initializeCronJobs, stopCronJobs } = require('./services/cronJobs');
+
+// Validate environment variables before starting
+validateEnv();
 
 // Initialize Express app
 const app = express();
@@ -37,12 +42,25 @@ app.use(helmet({
 }));
 
 // CORS configuration
+const allowedOrigins = process.env.FRONTEND_URL 
+  ? process.env.FRONTEND_URL.split(',').map(url => url.trim())
+  : ["https://finoryx.vercel.app"];
 
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || "https://finoryx.vercel.app",
+  origin: (origin, callback) => {
+    // Allow requests with no origin (mobile apps, Postman, etc.)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 86400, // 24 hours
 };
 
 app.use(cors(corsOptions));
@@ -65,12 +83,14 @@ app.use('/api/', limiter);
 
 // Body parsing middleware
 app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb', parameterLimit: 10000 }));
 app.use(cookieParser());
 
 // Security middleware
+app.use(checkSuspiciousPatterns);
 app.use(sanitizeInput);
 app.use(preventParameterPollution);
+app.use(addSecurityHeaders);
 
 // Logging middleware
 if (process.env.NODE_ENV === 'development') {
@@ -125,6 +145,11 @@ const server = app.listen(PORT, () => {
   // Initialize cron jobs after server starts
   initializeCronJobs();
 });
+
+// Set server timeout (2 minutes)
+server.timeout = 120000;
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

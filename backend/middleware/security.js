@@ -44,6 +44,17 @@ const validateUUID = (req, res, next) => {
     });
   }
 
+  // Also validate other common ID parameters
+  const idParams = ['memberId', 'expenseId', 'settlementId', 'categoryId', 'accountId'];
+  for (const param of idParams) {
+    if (req.params[param] && !uuidRegex.test(req.params[param])) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid ID format'
+      });
+    }
+  }
+
   next();
 };
 
@@ -68,8 +79,20 @@ const preventParameterPollution = (req, res, next) => {
   next();
 };
 
+/**
+ * Add security headers to responses
+ */
+const addSecurityHeaders = (req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+};
+
 module.exports = {
   sanitizeInput,
   validateUUID,
-  preventParameterPollution
+  preventParameterPollution,
+  addSecurityHeaders
 };

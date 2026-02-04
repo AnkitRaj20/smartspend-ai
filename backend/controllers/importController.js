@@ -166,7 +166,13 @@ const importExpenses = async (req, res) => {
         }
 
         // Delete uploaded file after processing
-        fs.unlinkSync(filePath);
+        try {
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+            }
+        } catch (cleanupError) {
+            console.error('Error cleaning up file:', cleanupError);
+        }
 
         res.json({
             success: true,
@@ -180,8 +186,12 @@ const importExpenses = async (req, res) => {
         console.error('Error importing expenses:', error);
 
         // Clean up file if it exists
-        if (req.file && fs.existsSync(req.file.path)) {
-            fs.unlinkSync(req.file.path);
+        try {
+            if (req.file && fs.existsSync(req.file.path)) {
+                fs.unlinkSync(req.file.path);
+            }
+        } catch (cleanupError) {
+            console.error('Error cleaning up file:', cleanupError);
         }
 
         res.status(500).json({
