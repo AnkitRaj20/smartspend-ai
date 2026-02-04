@@ -33,10 +33,31 @@ const createCategory = async (req, res, next) => {
   try {
     const { name, icon, color } = req.body;
 
-    if (!name) {
+    if (!name || name.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: 'Category name is required'
+      });
+    }
+
+    if (name.length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category name must be less than 50 characters'
+      });
+    }
+
+    if (icon && icon.length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: 'Icon name must be less than 50 characters'
+      });
+    }
+
+    if (color && !/^#[0-9A-Fa-f]{6}$/.test(color)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Color must be a valid hex color code'
       });
     }
 

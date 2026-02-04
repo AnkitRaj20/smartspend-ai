@@ -69,8 +69,7 @@ const exportExpensesToCSV = async (req, res) => {
         console.error('Error exporting expenses:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to export expenses',
-            error: error.message,
+            message: 'Failed to export expenses'
         });
     }
 };
@@ -107,8 +106,7 @@ const exportCategoriesToCSV = async (req, res) => {
         console.error('Error exporting categories:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to export categories',
-            error: error.message,
+            message: 'Failed to export categories'
         });
     }
 };

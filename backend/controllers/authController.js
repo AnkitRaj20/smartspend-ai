@@ -27,10 +27,26 @@ const register = async (req, res, next) => {
       });
     }
 
-    if (password.length < 6) {
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 6 characters long",
+        message: "Invalid email format",
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters long",
+      });
+    }
+
+    if (fullName.length < 2 || fullName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Full name must be between 2 and 100 characters",
       });
     }
 
@@ -413,8 +429,8 @@ const changePassword = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Current password and new password are required");
   }
 
-  if (newPassword.length < 6) {
-    throw new ApiError(400, "New password must be at least 6 characters long");
+  if (newPassword.length < 8) {
+    throw new ApiError(400, "New password must be at least 8 characters long");
   }
 
   const result = await query(

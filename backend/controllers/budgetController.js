@@ -38,6 +38,20 @@ const updateBudget = async (req, res, next) => {
   try {
     const { monthly_limit, weekly_limit } = req.body;
 
+    if (monthly_limit !== undefined && (isNaN(monthly_limit) || monthly_limit < 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Monthly limit must be a non-negative number'
+      });
+    }
+
+    if (weekly_limit !== undefined && (isNaN(weekly_limit) || weekly_limit < 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Weekly limit must be a non-negative number'
+      });
+    }
+
     const result = await query(
       `UPDATE budget_limits 
        SET monthly_limit = COALESCE($1, monthly_limit),

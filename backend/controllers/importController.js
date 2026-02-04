@@ -26,9 +26,15 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    limits: { 
+        fileSize: 5 * 1024 * 1024, // 5MB limit
+        files: 1 // Only allow 1 file
+    },
     fileFilter: (req, file, cb) => {
-        if (file.mimetype === 'text/csv' || path.extname(file.originalname) === '.csv') {
+        const allowedMimes = ['text/csv', 'application/vnd.ms-excel'];
+        const ext = path.extname(file.originalname).toLowerCase();
+        
+        if (allowedMimes.includes(file.mimetype) && ext === '.csv') {
             cb(null, true);
         } else {
             cb(new Error('Only CSV files are allowed'));
@@ -85,7 +91,7 @@ const importExpenses = async (req, res) => {
 
                 // Parse and validate amount
                 const amount = parseFloat(record.Amount);
-                if (isNaN(amount) || amount <= 0) {
+                if (isNaN(amount) || amount <= 0 || amount > 999999999) {
                     errors.push({
                         row: results.length + errors.length + 1,
                         error: 'Invalid amount',
@@ -94,12 +100,16 @@ const importExpenses = async (req, res) => {
                     continue;
                 }
 
+                // Validate description length
+                const description = record.Description ? record.Description.substring(0, 500) : '';
+
                 // Find or create category
                 let categoryId = null;
                 if (record.Category) {
+                    const sanitizedCategory = record.Category.substring(0, 50);
                     const categoryResult = await query(
                         'SELECT id FROM categories WHERE user_id = $1 AND name = $2',
-                        [userId, record.Category]
+                        [userId, sanitizedCategory]
                     );
 
                     if (categoryResult.rows.length > 0) {
@@ -108,7 +118,7 @@ const importExpenses = async (req, res) => {
                         // Create new category
                         const newCategory = await query(
                             'INSERT INTO categories (user_id, name, icon, color) VALUES ($1, $2, $3, $4) RETURNING id',
-                            [userId, record.Category, '📁', '#10b981']
+                            [userId, sanitizedCategory, '📁', '#10b981']
                         );
                         categoryId = newCategory.rows[0].id;
                     }
@@ -131,10 +141,10 @@ const importExpenses = async (req, res) => {
                 await client.query('BEGIN');
 
                 const expenseResult = await client.query(
-                    `INSERT INTO expenses (user_id, amount, description, date, category_id, account_id)
+                    `INSERT INTO expenses (user_id, amount, description, date, category_id, bank_account_id)
            VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING id`,
-                    [userId, amount, record.Description || '', expenseDate, categoryId, accountId]
+                    [userId, amount, description, expenseDate, categoryId, accountId]
                 );
 
                 await client.query('COMMIT');
@@ -142,7 +152,7 @@ const importExpenses = async (req, res) => {
                 results.push({
                     id: expenseResult.rows[0].id,
                     amount,
-                    description: record.Description || '',
+                    description,
                     date: expenseDate,
                 });
             } catch (err) {
@@ -176,8 +186,7 @@ const importExpenses = async (req, res) => {
 
         res.status(500).json({
             success: false,
-            message: 'Failed to import expenses',
-            error: error.message,
+            message: 'Failed to import expenses'
         });
     } finally {
         client.release();

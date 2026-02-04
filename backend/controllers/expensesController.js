@@ -134,10 +134,17 @@ const createExpense = async (req, res, next) => {
     const { amount, description, category_id, bank_account_id, date, type } =
       req.body;
 
-    if (!amount) {
+    if (!amount || isNaN(amount) || amount <= 0) {
       return res.status(400).json({
         success: false,
-        message: "Amount is required",
+        message: "Valid positive amount is required",
+      });
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Description must be less than 500 characters",
       });
     }
 
@@ -193,6 +200,20 @@ const updateExpense = async (req, res, next) => {
     const { id } = req.params;
     const { amount, description, category_id, bank_account_id, date, type } =
       req.body;
+
+    if (amount !== undefined && (isNaN(amount) || amount <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: "Amount must be a positive number",
+      });
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: "Description must be less than 500 characters",
+      });
+    }
 
     // Check ownership
     const checkResult = await query(
@@ -343,6 +364,12 @@ const searchExpenses = async (req, res, next) => {
     const sortColumn = allowedSortColumns.includes(sort_by) ? sort_by : "date";
     const sortOrder = order.toUpperCase() === "ASC" ? "ASC" : "DESC";
 
+    // Build ORDER BY clause safely
+    const orderByClause = sortColumn === "date" ? "e.date" :
+                          sortColumn === "amount" ? "e.amount" :
+                          sortColumn === "description" ? "e.description" :
+                          "e.created_at";
+
     const result = await query(
       `SELECT e.*, 
               c.name as category_name, c.icon as category_icon, c.color as category_color,
@@ -351,7 +378,7 @@ const searchExpenses = async (req, res, next) => {
        LEFT JOIN categories c ON c.id = e.category_id
        LEFT JOIN bank_accounts ba ON ba.id = e.bank_account_id
        WHERE ${whereConditions.join(" AND ")}
-       ORDER BY e.${sortColumn} ${sortOrder}, e.created_at DESC`,
+       ORDER BY ${orderByClause} ${sortOrder}, e.created_at DESC`,
       params,
     );
 
