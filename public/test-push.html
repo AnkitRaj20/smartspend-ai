@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Push Notification Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    .status {
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 5px;
+      background: #f0f0f0;
+    }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .warning { background: #fff3cd; color: #856404; }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background: #007bff;
+      color: white;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    pre {
+      background: #f5f5f5;
+      padding: 10px;
+      border-radius: 5px;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔔 Push Notification Test</h1>
+  
+  <div id="status" class="status">Checking...</div>
+  
+  <div>
+    <button id="checkBtn" onclick="checkStatus()">Check Status</button>
+    <button id="subscribeBtn" onclick="subscribe()" disabled>Subscribe</button>
+    <button id="unregisterBtn" onclick="unregisterSW()">Unregister SW</button>
+    <button id="reloadBtn" onclick="location.reload()">Reload Page</button>
+  </div>
+  
+  <h2>Logs:</h2>
+  <pre id="logs"></pre>
+  
+  <h2>Instructions:</h2>
+  <ol>
+    <li>Click "Check Status" to see current state</li>
+    <li>If service worker is not registered, reload the page</li>
+    <li>Click "Subscribe" to subscribe to push notifications</li>
+    <li>Run: <code>node backend/scripts/debug-push.js</code></li>
+    <li>You should see a notification!</li>
+  </ol>
+  
+  <script>
+    const VAPID_PUBLIC_KEY = 'BJ2Yi1-rgPbZhIELIN4mCXQBP-wm8_OQXnWviRTHXyqsNHAz-qn2KH29hjlUE-9-BglWUIM6WJqoJghDfSSCM9g';
+    
+    function log(message, data = null) {
+      const logs = document.getElementById('logs');
+      const timestamp = new Date().toLocaleTimeString();
+      logs.textContent += `[${timestamp}] ${message}\n`;
+      if (data) {
+        logs.textContent += JSON.stringify(data, null, 2) + '\n';
+      }
+      logs.textContent += '\n';
+      logs.scrollTop = logs.scrollHeight;
+    }
+    
+    function setStatus(message, type = 'status') {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = `status ${type}`;
+    }
+    
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+    
+    async function checkStatus() {
+      log('Checking status...');
+      
+      // Check browser support
+      if (!('serviceWorker' in navigator)) {
+        setStatus('❌ Service Worker not supported', 'error');
+        log('Service Worker not supported in this browser');
+        return;
+      }
+      
+      if (!('PushManager' in window)) {
+        setStatus('❌ Push notifications not supported', 'error');
+        log('Push notifications not supported in this browser');
+        return;
+      }
+      
+      log('✅ Browser supports Service Workers and Push');
+      
+      // Check permission
+      const permission = Notification.permission;
+      log(`Notification permission: ${permission}`);
+      
+      // Check service worker
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      log(`Service worker registrations: ${registrations.length}`);
+      
+      if (registrations.length === 0) {
+        setStatus('⚠️ No service worker registered. Registering...', 'warning');
+        await registerServiceWorker();
+        return;
+      }
+      
+      const registration = registrations[0];
+      log('Service worker state:', {
+        installing: registration.installing?.state,
+        waiting: registration.waiting?.state,
+        active: registration.active?.state,
+        scope: registration.scope
+      });
+      
+      // Check subscription
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        log('✅ Push subscription exists');
+        log('Subscription:', {
+          endpoint: subscription.endpoint.substring(0, 50) + '...',
+          keys: subscription.toJSON().keys
+        });
+        setStatus('✅ Ready! Run: node backend/scripts/debug-push.js', 'success');
+      } else {
+        log('⚠️ No push subscription');
+        setStatus('⚠️ Not subscribed. Click Subscribe button.', 'warning');
+        document.getElementById('subscribeBtn').disabled = false;
+      }
+    }
+    
+    async function registerServiceWorker() {
+      try {
+        log('Registering service worker...');
+        const registration = await navigator.serviceWorker.register('/sw.js');
+        log('✅ Service worker registered');
+        log('Waiting for activation...');
+        
+        await navigator.serviceWorker.ready;
+        log('✅ Service worker activated');
+        
+        setStatus('✅ Service worker ready. Click Subscribe.', 'success');
+        document.getElementById('subscribeBtn').disabled = false;
+      } catch (error) {
+        log('❌ Error registering service worker:', error);
+        setStatus('❌ Failed to register service worker', 'error');
+      }
+    }
+    
+    async function subscribe() {
+      try {
+        log('Requesting notification permission...');
+        const permission = await Notification.requestPermission();
+        log(`Permission: ${permission}`);
+        
+        if (permission !== 'granted') {
+          setStatus('❌ Notification permission denied', 'error');
+          return;
+        }
+        
+        log('Getting service worker registration...');
+        const registration = await navigator.serviceWorker.ready;
+        
+        log('Subscribing to push...');
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+        
+        log('✅ Subscribed!');
+        log('Subscription:', subscription.toJSON());
+        
+        setStatus('✅ Subscribed! Run: node backend/scripts/debug-push.js', 'success');
+        
+        // You can send this to your backend
+        console.log('Send this to backend:', JSON.stringify(subscription.toJSON(), null, 2));
+      } catch (error) {
+        log('❌ Error subscribing:', error);
+        setStatus('❌ Failed to subscribe', 'error');
+      }
+    }
+    
+    async function unregisterSW() {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        await registration.unregister();
+      }
+      log('✅ All service workers unregistered');
+      setStatus('✅ Unregistered. Reload page to re-register.', 'success');
+    }
+    
+    // Auto-check on load
+    window.addEventListener('load', () => {
+      setTimeout(checkStatus, 500);
+    });
+    
+    // Listen for service worker messages
+    navigator.serviceWorker.addEventListener('message', event => {
+      log('Message from SW:', event.data);
+    });
+  </script>
+</body>
+</html>

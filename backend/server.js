@@ -153,6 +153,7 @@ const server = app.listen(PORT, () => {
 
   // Initialize cron jobs after server starts
   initializeCronJobs();
+  
 });
 
 // Set server timeout (2 minutes)

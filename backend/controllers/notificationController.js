@@ -218,8 +218,9 @@ const subscribeToPush = async (req, res, next) => {
     await query(
       `INSERT INTO push_subscriptions (user_id, endpoint, keys)
        VALUES ($1, $2, $3)
-       ON CONFLICT (user_id, endpoint) DO NOTHING`,
-      [userId, subscription.endpoint, subscription.keys],
+       ON CONFLICT (user_id, endpoint) 
+       DO UPDATE SET keys = $3, created_at = NOW()`,
+      [userId, subscription.endpoint, JSON.stringify(subscription.keys)],
     );
 
     res
@@ -235,22 +236,32 @@ const subscribeToPush = async (req, res, next) => {
  */
 const sendPushNotification = async (userId, payload) => {
   try {
+    console.log("Sending push notification to user", userId, payload)
     // Get all user subscriptions
     const result = await query(
       "SELECT endpoint, keys FROM push_subscriptions WHERE user_id = $1",
       [userId],
     );
 
+    console.log("result", result.rows)
+
     const subscriptions = result.rows;
     if (subscriptions.length === 0) return;
 
-    const notificationPayload = JSON.stringify(payload);
+    const notificationPayload = JSON.stringify({
+      title: payload.title || "Notification",
+      body: payload.body || payload.message || "",
+      icon: payload.icon || "/favicon.png",
+      url: payload.url || "/",
+      data: payload.data || {},
+      tag: payload.tag || "default",
+    });
 
     // Send to all subscriptions in parallel
     const promises = subscriptions.map(async (sub) => {
       const pushSubscription = {
         endpoint: sub.endpoint,
-        keys: sub.keys,
+        keys: typeof sub.keys === 'string' ? JSON.parse(sub.keys) : sub.keys,
       };
 
       try {

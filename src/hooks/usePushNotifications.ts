@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
-const PUBLIC_VAPID_KEY =
-  "BJ2Yi1-rgPbZhIELIN4mCXQBP-wm8_OQXnWviRTHXyqsNHAz-qn2KH29hjlUE-9-BglWUIM6WJqoJghDfSSCM9g";
+const PUBLIC_VAPID_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY || "";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -36,17 +35,29 @@ export function usePushNotifications() {
   }, []);
 
   const subscribeUser = async () => {
-    if (!("serviceWorker" in navigator)) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      console.error("Push notifications not supported");
+      return false;
+    }
+
+    if (!PUBLIC_VAPID_KEY) {
+      console.error("VAPID public key not configured");
+      return false;
+    }
 
     try {
-      const registration = await navigator.serviceWorker.ready;
+      const permissionResult = await Notification.requestPermission();
+      if (permissionResult !== "granted") {
+        setPermission(permissionResult);
+        return false;
+      }
 
+      const registration = await navigator.serviceWorker.ready;
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(PUBLIC_VAPID_KEY),
       });
 
-      // Send subscription to backend
       const token = localStorage.getItem("accessToken");
       await axios.post(
         `${import.meta.env.VITE_API_URL}/notifications/subscribe`,
@@ -61,6 +72,26 @@ export function usePushNotifications() {
       return true;
     } catch (error) {
       console.error("Failed to subscribe to push notifications:", error);
+      setPermission("denied");
+      return false;
+    }
+  };
+
+  const unsubscribeUser = async () => {
+    if (!("serviceWorker" in navigator)) return false;
+
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+
+      if (subscription) {
+        await subscription.unsubscribe();
+        setIsSubscribed(false);
+        return true;
+      }
+      return false;
+    } catch (error) {
+      console.error("Failed to unsubscribe from push notifications:", error);
       return false;
     }
   };
@@ -69,5 +100,6 @@ export function usePushNotifications() {
     isSubscribed,
     permission,
     subscribeUser,
+    unsubscribeUser,
   };
 }

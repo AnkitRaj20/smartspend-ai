@@ -329,3 +329,69 @@ export const groupsService = {
     return response.data.data;
   },
 };
+
+export const notificationsService = {
+  /**
+   * Subscribe to push notifications
+   */
+  subscribeToPush: async (subscription: PushSubscription) => {
+    const response = await apiClient.post('/notifications/subscribe', subscription);
+    return response.data;
+  },
+
+  /**
+   * Get all notifications
+   */
+  getNotifications: async (unreadOnly = false) => {
+    const response = await apiClient.get('/notifications', {
+      params: { unreadOnly },
+    });
+    return response.data;
+  },
+
+  /**
+   * Mark notification as read
+   */
+  markAsRead: async (notificationId: string) => {
+    const response = await apiClient.put(`/notifications/${notificationId}/read`);
+    return response.data;
+  },
+
+  /**
+   * Mark all notifications as read
+   */
+  markAllAsRead: async () => {
+    const response = await apiClient.put('/notifications/read-all');
+    return response.data;
+  },
+
+  /**
+   * Delete notification
+   */
+  deleteNotification: async (notificationId: string) => {
+    await apiClient.delete(`/notifications/${notificationId}`);
+  },
+
+  /**
+   * Get notification preferences
+   */
+  getPreferences: async () => {
+    const response = await apiClient.get('/notifications/preferences');
+    return response.data.preferences;
+  },
+
+  /**
+   * Update notification preferences
+   */
+  updatePreferences: async (preferences: {
+    budget_alerts?: boolean;
+    weekly_summary?: boolean;
+    monthly_recap?: boolean;
+    group_updates?: boolean;
+    marketing_emails?: boolean;
+    payment_receipts?: boolean;
+  }) => {
+    const response = await apiClient.put('/notifications/preferences', preferences);
+    return response.data.preferences;
+  },
+};

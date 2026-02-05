@@ -3,6 +3,7 @@ const { sendBudgetAlertEmail } = require("../services/emailService");
 const checkAndSendBudgetAlert = require("../services/budgetAlertService");
 const asyncHandler = require("../utils/asyncHandler.util");
 const ApiResponse = require("../utils/ApiResponse.util");
+const { sendPushNotification } = require("./notificationController");
 
 /**
  * Get all expenses for current user
@@ -187,6 +188,13 @@ const createExpense = async (req, res, next) => {
         category_id,
       ).catch((err) => console.error("Failed to check budget alert:", err));
     }
+
+    // Send push notification
+    sendPushNotification(req.user.id, {
+      title: type === 'income' ? "Income Added" : "Expense Created",
+      body: `${type === 'income' ? 'Income' : 'Expense'} of ₹${amount} ${description ? `for ${description}` : ''} added successfully`,
+      url: '/dashboard',
+    }).catch((err) => console.error("Failed to send push notification:", err));
   } catch (error) {
     next(error);
   }

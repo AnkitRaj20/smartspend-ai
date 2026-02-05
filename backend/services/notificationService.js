@@ -1,4 +1,5 @@
 const { query } = require('../config/database');
+const { sendPushNotification } = require('../controllers/notificationController');
 
 /**
  * Create a notification for a user
@@ -11,6 +12,15 @@ async function createNotification(userId, { type, title, message, data = null })
        RETURNING *`,
       [userId, type, title, message, data ? JSON.stringify(data) : null]
     );
+    
+    // Send push notification
+    await sendPushNotification(userId, {
+      title,
+      body: message,
+      data,
+      url: '/',
+    }).catch(err => console.error('Push notification failed:', err));
+    
     return result.rows[0];
   } catch (error) {
     console.error('Error creating notification:', error);
