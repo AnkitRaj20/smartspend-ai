@@ -40,8 +40,7 @@ async function sendEmail({ to, subject, html }) {
     try {
         const response = await resend.emails.send({
             // from: EMAIL_CONFIG.from,
-            // from: "onboarding@resend.dev",
-            from: "ankitcodes.tech",
+            from: "Finoryx <no-reply@ankitcodes.tech>",
             to,
             subject,
             html,
