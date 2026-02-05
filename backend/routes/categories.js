@@ -3,7 +3,9 @@ const router = express.Router();
 const { authenticate } = require('../middleware/auth');
 const {
   getCategories,
-  createCategory
+  createCategory,
+  updateCategory,
+  deleteCategory
 } = require('../controllers/categoriesController');
 
 router.use(authenticate);
@@ -21,5 +23,19 @@ router.get('/', getCategories);
  * @access  Private
  */
 router.post('/', createCategory);
+
+/**
+ * @route   PUT /api/categories/:id
+ * @desc    Update category
+ * @access  Private
+ */
+router.put('/:id', updateCategory);
+
+/**
+ * @route   DELETE /api/categories/:id
+ * @desc    Delete category
+ * @access  Private
+ */
+router.delete('/:id', deleteCategory);
 
 module.exports = router;

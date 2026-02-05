@@ -75,6 +75,25 @@ export const categoriesService = {
     const response = await apiClient.post('/categories', category);
     return response.data.data;
   },
+
+  /**
+   * Update category
+   */
+  updateCategory: async (id: string, category: {
+    name?: string;
+    icon?: string;
+    color?: string;
+  }) => {
+    const response = await apiClient.put(`/categories/${id}`, category);
+    return response.data.data;
+  },
+
+  /**
+   * Delete category
+   */
+  deleteCategory: async (id: string) => {
+    await apiClient.delete(`/categories/${id}`);
+  },
 };
 
 export const bankAccountsService = {

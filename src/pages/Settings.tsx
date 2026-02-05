@@ -4,7 +4,7 @@ import {
     Bell, Mail, CreditCard, Users, TrendingUp, User, Shield, 
     Moon, Sun, Monitor, Globe, Download, Trash2, Key, 
     Smartphone, Eye, EyeOff, AlertTriangle, Save, 
-    Settings as SettingsIcon, Palette, Languages
+    Settings as SettingsIcon, Palette, Languages, FolderOpen, Edit, Trash
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import { authService } from '@/services/authService';
+import { categoriesService } from '@/services/dataService';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import axios from 'axios';
 import { ThemeMode, applyTheme } from '@/lib/theme';
@@ -45,10 +46,20 @@ interface UserProfile {
     createdAt: string;
 }
 
+interface Category {
+    id: string;
+    name: string;
+    // icon: string;
+    color: string;
+    is_default: boolean;
+}
+
 export default function Settings() {
     const { user } = useAuth();
     const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [editingCategory, setEditingCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [theme, setTheme] = useState<ThemeMode>('system');
@@ -86,17 +97,19 @@ export default function Settings() {
                 return;
             }
 
-            const [preferencesRes, profileRes] = await Promise.all([
+            const [preferencesRes, profileRes, categoriesData] = await Promise.all([
                 axios.get(`${API_URL}/notifications/preferences`, {
                     headers: { Authorization: `Bearer ${token}` },
                 }),
                 axios.get(`${API_URL}/auth/me`, {
                     headers: { Authorization: `Bearer ${token}` },
-                })
+                }),
+                categoriesService.getCategories()
             ]);
 
             setPreferences(preferencesRes.data.preferences);
             setProfile(profileRes.data.data);
+            setCategories(categoriesData);
             setFormData(prev => ({ ...prev, fullName: profileRes.data.data.fullName }));
         } catch (error) {
             console.error('Error fetching user data:', error);
@@ -241,6 +254,44 @@ export default function Settings() {
         }
     };
 
+    const updateCategory = async (category: Category) => {
+        if (!editingCategory) return;
+        
+        setSaving(true);
+        try {
+            await categoriesService.updateCategory(editingCategory.id, {
+                name: editingCategory.name,
+                // icon: editingCategory.icon,
+                color: editingCategory.color
+            });
+            
+            setCategories(prev => prev.map(c => 
+                c.id === editingCategory.id ? editingCategory : c
+            ));
+            setEditingCategory(null);
+            toast.success('Category updated successfully');
+        } catch (error) {
+            console.error('Error updating category:', error);
+            toast.error('Failed to update category');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const deleteCategory = async (id: string) => {
+        setSaving(true);
+        try {
+            await categoriesService.deleteCategory(id);
+            setCategories(prev => prev.filter(c => c.id !== id));
+            toast.success('Category deleted successfully');
+        } catch (error: any) {
+            console.error('Error deleting category:', error);
+            toast.error(error.response?.data?.message || 'Failed to delete category');
+        } finally {
+            setSaving(false);
+        }
+    };
+
     if (loading) {
         return (
             <AppSidebar>
@@ -268,10 +319,14 @@ export default function Settings() {
                 </div>
 
                 <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
-                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 h-auto">
+                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto">
                         <TabsTrigger value="profile" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
                             <User className="h-3 w-3 sm:h-4 sm:w-4" />
                             <span className="hidden sm:inline">Profile</span>
+                        </TabsTrigger>
+                        <TabsTrigger value="categories" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
+                            <FolderOpen className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span className="hidden sm:inline">Categories</span>
                         </TabsTrigger>
                         <TabsTrigger value="notifications" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
                             <Bell className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -358,6 +413,129 @@ export default function Settings() {
                                 </div>
                             </CardContent>
                         </Card>
+                    </TabsContent>
+
+                    {/* Categories Tab */}
+                    <TabsContent value="categories" className="space-y-4 sm:space-y-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                                    <FolderOpen className="h-4 w-4 sm:h-5 sm:w-5" />
+                                    Manage Categories
+                                </CardTitle>
+                                <CardDescription className="text-xs sm:text-sm">
+                                    Edit or delete your custom categories (default categories cannot be modified)
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-3">
+                                    {categories.filter(c => !c.is_default).length === 0 ? (
+                                        <p className="text-sm text-muted-foreground text-center py-8">
+                                            No custom categories yet. Create one from the expense form.
+                                        </p>
+                                    ) : (
+                                        categories.filter(c => !c.is_default).map(category => (
+                                            <div key={category.id} className="flex items-center justify-between p-3 border rounded-lg">
+                                                <div className="flex items-center gap-3">
+                                                    {/* <div 
+                                                        className="w-8 h-8 rounded-full flex items-center justify-center text-lg"
+                                                        style={{ backgroundColor: category.color + '20' }}
+                                                    >
+                                                        {category.icon}
+                                                    </div> */}
+                                                    <span className="font-medium">{category.name}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => setEditingCategory(category)}
+                                                        disabled={saving}
+                                                    >
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                disabled={saving}
+                                                            >
+                                                                <Trash className="h-4 w-4 text-destructive" />
+                                                            </Button>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Delete Category?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    This will remove the category. Existing expenses will keep their category reference.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                                <AlertDialogAction
+                                                                    onClick={() => deleteCategory(category.id)}
+                                                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                                                >
+                                                                    Delete
+                                                                </AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Edit Category Dialog */}
+                        {editingCategory && (
+                            <AlertDialog open={!!editingCategory} onOpenChange={() => setEditingCategory(null)}>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Edit Category</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Update the category name, and color
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <div className="space-y-4 py-4">
+                                        <div className="space-y-2">
+                                            <Label>Category Name</Label>
+                                            <Input
+                                                value={editingCategory.name}
+                                                onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                                                placeholder="Category name"
+                                            />
+                                        </div>
+                                        {/* <div className="space-y-2">
+                                            <Label>Icon (emoji)</Label>
+                                            <Input
+                                                value={editingCategory.icon}
+                                                onChange={(e) => setEditingCategory({ ...editingCategory, icon: e.target.value })}
+                                                placeholder="📁"
+                                                maxLength={2}
+                                            />
+                                        </div> */}
+                                        <div className="space-y-2">
+                                            <Label>Color</Label>
+                                            <Input
+                                                type="color"
+                                                value={editingCategory.color}
+                                                onChange={(e) => setEditingCategory({ ...editingCategory, color: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={() => updateCategory(editingCategory)} disabled={saving}>
+                                            {saving ? 'Saving...' : 'Save Changes'}
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        )}
                     </TabsContent>
 
                     {/* Notifications Tab */}
