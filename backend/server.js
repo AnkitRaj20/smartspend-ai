@@ -132,6 +132,7 @@ app.use("/api/recurring-expenses", require("./routes/recurringExpenses"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/export", require("./routes/export"));
 app.use("/api/import", require("./routes/import"));
+app.use("/api/ai", require("./routes/aiInsights"));
 
 // 404 handler
 app.use(notFound);

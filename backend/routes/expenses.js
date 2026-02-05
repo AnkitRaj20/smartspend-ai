@@ -11,6 +11,7 @@ const {
   bulkDeleteExpenses,
   bulkUpdateExpenses
 } = require('../controllers/expensesController');
+const { parseExpense } = require('../controllers/expenseParserController');
 
 // All routes require authentication
 router.use(authenticate);
@@ -70,5 +71,7 @@ router.post('/bulk-delete', bulkDeleteExpenses);
  * @access  Private
  */
 router.post('/bulk-update', bulkUpdateExpenses);
+
+router.post('/parse', parseExpense);
 
 module.exports = router;

@@ -6,6 +6,7 @@
 # implement user onboarding
 # implement admin dashboard
 # implement monitoring
+# integrate AI insights for financial advice [done]
 
 # when deleting a transaction from a group, delete all the expenses and transactions and notifications associated with it [done]
 

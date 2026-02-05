@@ -13,6 +13,7 @@ import {
   Repeat,
   DollarSign,
   Receipt,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -26,8 +27,9 @@ import { NotificationBell } from "@/components/NotificationBell";
 const navItems = [
   { icon: Home, label: "Dashboard", href: "/dashboard" },
   { icon: CreditCard, label: "Transactions", href: "/transactions" },
-  { icon: Users, label: "Groups", href: "/groups" },
   { icon: Repeat, label: "Recurring", href: "/recurring" },
+  { icon: Users, label: "Groups", href: "/groups" },
+  { icon: Sparkles, label: "AI Insights", href: "/insights" },
   { icon: DollarSign, label: "Pricing", href: "/pricing" },
   { icon: Receipt, label: "Billing", href: "/billing" },
 ];

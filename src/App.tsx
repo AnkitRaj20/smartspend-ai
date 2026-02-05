@@ -16,6 +16,7 @@ import GroupDetail from "./pages/GroupDetail";
 import Pricing from "./pages/Pricing";
 import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
+import Insights from "./pages/Insights";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -39,6 +40,7 @@ const App = () => (
             <Route path="/groups/:groupId" element={<GroupDetail />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/billing" element={<Billing />} />
+            <Route path="/insights" element={<Insights />} />
             <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<NotFound />} />
           </Routes>
