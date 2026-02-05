@@ -188,13 +188,6 @@ const createExpense = async (req, res, next) => {
         category_id,
       ).catch((err) => console.error("Failed to check budget alert:", err));
     }
-
-    // Send push notification
-    sendPushNotification(req.user.id, {
-      title: type === 'income' ? "Income Added" : "Expense Created",
-      body: `${type === 'income' ? 'Income' : 'Expense'} of ₹${amount} ${description ? `for ${description}` : ''} added successfully`,
-      url: '/dashboard',
-    }).catch((err) => console.error("Failed to send push notification:", err));
   } catch (error) {
     next(error);
   }

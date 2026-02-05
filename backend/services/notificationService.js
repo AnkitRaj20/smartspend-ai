@@ -2,7 +2,7 @@ const { query } = require('../config/database');
 const { sendPushNotification } = require('../controllers/notificationController');
 
 /**
- * Create a notification for a user
+ * Create a notification for a user (with smart throttling)
  */
 async function createNotification(userId, { type, title, message, data = null }) {
   try {
@@ -13,13 +13,17 @@ async function createNotification(userId, { type, title, message, data = null })
       [userId, type, title, message, data ? JSON.stringify(data) : null]
     );
     
-    // Send push notification
-    await sendPushNotification(userId, {
-      title,
-      body: message,
-      data,
-      url: '/',
-    }).catch(err => console.error('Push notification failed:', err));
+    // Only send push for important notifications to avoid annoying users
+    const shouldSendPush = ['budget_alert', 'group_update'].includes(type);
+    
+    if (shouldSendPush) {
+      await sendPushNotification(userId, {
+        title,
+        body: message,
+        data,
+        url: '/',
+      }).catch(err => console.error('Push notification failed:', err));
+    }
     
     return result.rows[0];
   } catch (error) {
