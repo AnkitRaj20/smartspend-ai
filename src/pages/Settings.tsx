@@ -68,6 +68,8 @@ import axios from "axios";
 import { ThemeMode, applyTheme } from "@/lib/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { OneSignalNotificationSettings } from "@/components/OneSignalNotificationSettings";
+import { OneSignalDebug } from "@/components/OneSignalDebug";
 
 import { PushDebugPanel } from "@/components/PushDebugPanel";
 
@@ -368,6 +370,7 @@ export default function Settings() {
     <AppSidebar>
       {/* Debug Panel - Shows in dev, or in prod with ?debug=true */}
       {(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === 'true') && <PushDebugPanel />}
+      {import.meta.env.DEV && <OneSignalDebug />}
       
       <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 max-w-6xl">
         <div className="mb-6 sm:mb-8">
@@ -664,37 +667,19 @@ export default function Settings() {
 
           {/* Notifications Tab */}
           <TabsContent value="notifications" className="space-y-4 sm:space-y-6">
-            {/* Device Notifications */}
+            {/* OneSignal Push Notifications */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                   <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
-                  Device Notifications
+                  Push Notifications
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm">
-                  Receive alerts on this device without opening the app
+                  Receive instant alerts on all your devices
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="space-y-0.5">
-                    <Label className="text-base font-medium">
-                      Push Notifications
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      {isSubscribed
-                        ? "This device is registered to receive notifications"
-                        : "Enable to get instant updates on this device"}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={isSubscribed}
-                    onCheckedChange={(checked) => {
-                      if (checked) subscribeUser();
-                    }}
-                    disabled={isSubscribed && permission === "granted"}
-                  />
-                </div>
+                <OneSignalNotificationSettings />
               </CardContent>
             </Card>
 

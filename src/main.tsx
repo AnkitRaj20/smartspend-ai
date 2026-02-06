@@ -2,8 +2,12 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { initTheme } from "./lib/theme";
+import { initOneSignal } from "./services/oneSignalService";
 
 initTheme();
+
+// Initialize OneSignal
+initOneSignal();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

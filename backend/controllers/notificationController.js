@@ -254,7 +254,7 @@ const sendPushNotification = async (userId, payload) => {
     
     if (subscriptions.length === 0) {
       console.log("⚠️ No push subscriptions found for user", userId);
-      return;
+      return false; // Return false to indicate no subscriptions
     }
 
     const notificationPayload = JSON.stringify({
@@ -276,6 +276,7 @@ const sendPushNotification = async (userId, payload) => {
       try {
         await webpush.sendNotification(pushSubscription, notificationPayload);
         console.log(`✅ Push sent to device ${index + 1}/${subscriptions.length}`);
+        return true;
       } catch (error) {
         console.error(`❌ Failed to send to device ${index + 1}:`, error.message);
         // If subscription is invalid (410 or 404), delete it
@@ -285,13 +286,18 @@ const sendPushNotification = async (userId, payload) => {
             sub.endpoint,
           ]);
         }
+        return false;
       }
     });
 
-    await Promise.all(promises);
-    console.log(`✅ Push notification processing complete for user ${userId}`);
+    const results = await Promise.all(promises);
+    const successCount = results.filter(r => r).length;
+    
+    console.log(`✅ Push notification processing complete for user ${userId} (${successCount}/${subscriptions.length} sent)`);
+    return successCount > 0; // Return true if at least one notification was sent
   } catch (error) {
     console.error("❌ Failed to process push notifications:", error);
+    return false;
   }
 };
 

@@ -1,8 +1,9 @@
 const { query } = require('../config/database');
+const { sendToUser } = require('./oneSignalService');
 const { sendPushNotification } = require('../controllers/notificationController');
 
 /**
- * Create a notification for a user (with smart throttling)
+ * Create a notification for a user (with hybrid push notification)
  */
 async function createNotification(userId, { type, title, message, data = null }) {
   try {
@@ -13,16 +14,31 @@ async function createNotification(userId, { type, title, message, data = null })
       [userId, type, title, message, data ? JSON.stringify(data) : null]
     );
     
-    // Only send push for important notifications to avoid annoying users
+    // Only send push for important notifications
     const shouldSendPush = ['budget_alert', 'group_update'].includes(type);
     
     if (shouldSendPush) {
-      await sendPushNotification(userId, {
+      // Try OneSignal first (better mobile reliability)
+      const oneSignalSent = await sendToUser(userId, {
         title,
-        body: message,
-        data,
+        message,
         url: '/',
-      }).catch(err => console.error('Push notification failed:', err));
+        data: data || {},
+      }).catch(err => {
+        console.error('OneSignal failed:', err);
+        return { success: false };
+      });
+      
+      // Fallback to web-push if OneSignal fails or not configured
+      if (!oneSignalSent || !oneSignalSent.success) {
+        console.log('Falling back to web-push');
+        await sendPushNotification(userId, {
+          title,
+          body: message,
+          data,
+          url: '/',
+        }).catch(err => console.error('Web-push also failed:', err));
+      }
     }
     
     return result.rows[0];

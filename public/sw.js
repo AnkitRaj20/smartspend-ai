@@ -1,12 +1,17 @@
 self.addEventListener("push", function (event) {
+  console.log('[SW] Push event received', event);
+  
   if (event.data) {
     try {
       const data = event.data.json();
+      console.log('[SW] Push data:', data);
+      
       const options = {
         body: data.body || data.message || "New notification",
         icon: data.icon || "/favicon.png",
         badge: "/favicon.png",
-        vibrate: [100, 50, 100],
+        vibrate: [200, 100, 200],
+        requireInteraction: false,
         data: {
           dateOfArrival: Date.now(),
           url: data.url || "/",
@@ -15,12 +20,18 @@ self.addEventListener("push", function (event) {
         tag: data.tag || "default",
       };
       
+      console.log('[SW] Showing notification:', data.title, options);
+      
       event.waitUntil(
         self.registration.showNotification(data.title || "Notification", options)
+          .then(() => console.log('[SW] Notification shown successfully'))
+          .catch(err => console.error('[SW] Failed to show notification:', err))
       );
     } catch (error) {
-      console.error('Push notification error:', error);
+      console.error('[SW] Push notification error:', error);
     }
+  } else {
+    console.log('[SW] Push event has no data');
   }
 });
 
