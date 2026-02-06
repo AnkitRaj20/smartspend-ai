@@ -13,8 +13,28 @@ export function OneSignalProductionDebug() {
     newLogs.push(`API URL: ${import.meta.env.VITE_API_URL}`);
     newLogs.push(`OneSignal App ID: ${import.meta.env.VITE_ONESIGNAL_APP_ID}`);
     newLogs.push(`Current URL: ${window.location.href}`);
+    newLogs.push(`Protocol: ${window.location.protocol}`);
+    newLogs.push(`Host: ${window.location.host}`);
 
-    // 2. Check OneSignal
+    // 2. Check Service Worker
+    newLogs.push('\n=== SERVICE WORKER ===');
+    if (!('serviceWorker' in navigator)) {
+      newLogs.push('❌ Service Worker not supported');
+    } else {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) {
+          newLogs.push('❌ Service Worker not registered');
+        } else {
+          newLogs.push(`✅ Service Worker registered: ${reg.scope}`);
+          newLogs.push(`SW script: ${reg.active?.scriptURL || reg.installing?.scriptURL || reg.waiting?.scriptURL || 'unknown'}`);
+        }
+      } catch (error: any) {
+        newLogs.push(`❌ Service Worker check failed: ${error.message}`);
+      }
+    }
+
+    // 3. Check OneSignal
     newLogs.push('\n=== ONESIGNAL ===');
     if (window.OneSignal) {
       newLogs.push('✅ OneSignal loaded');
@@ -25,6 +45,9 @@ export function OneSignalProductionDebug() {
         
         const userId = await window.OneSignal.User.PushSubscription.id;
         newLogs.push(`Subscription ID: ${userId ? '✅ ' + userId.substring(0, 20) + '...' : '❌ Not subscribed'}`);
+
+        const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+        newLogs.push(`Opted In: ${optedIn ? '✅ Yes' : '❌ No'}`);
         
         const externalId = await window.OneSignal.User.externalId;
         newLogs.push(`External User ID: ${externalId || '❌ Not set'}`);
@@ -35,7 +58,7 @@ export function OneSignalProductionDebug() {
       newLogs.push('❌ OneSignal NOT loaded');
     }
 
-    // 3. Check backend connection
+    // 4. Check backend connection
     newLogs.push('\n=== BACKEND ===');
     const token = localStorage.getItem('accessToken');
     if (!token) {

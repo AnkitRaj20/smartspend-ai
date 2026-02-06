@@ -17,20 +17,15 @@ export async function initOneSignal() {
 
 export async function setOneSignalUserId(userId: string) {
   try {
-    // Wait for OneSignal to be ready
-    let attempts = 0;
-    while (!window.OneSignal && attempts < 50) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-      attempts++;
+    // Defer until OneSignal is ready (more reliable in production)
+    if (!window.OneSignalDeferred) {
+      window.OneSignalDeferred = [];
     }
-    
-    if (!window.OneSignal) {
-      console.warn('OneSignal not ready after 5 seconds, skipping user ID set');
-      return;
-    }
-    
-    await window.OneSignal.login(userId);
-    console.log('✅ OneSignal user ID set:', userId);
+
+    window.OneSignalDeferred.push(async function (OneSignal: any) {
+      await OneSignal.login(userId);
+      console.log('✅ OneSignal user ID set:', userId);
+    });
   } catch (error) {
     console.error('❌ Failed to set OneSignal user ID:', error);
   }
@@ -38,9 +33,14 @@ export async function setOneSignalUserId(userId: string) {
 
 export async function removeOneSignalUserId() {
   try {
-    if (!window.OneSignal) return;
-    await window.OneSignal.logout();
-    console.log('✅ OneSignal user ID removed');
+    if (!window.OneSignalDeferred) {
+      window.OneSignalDeferred = [];
+    }
+
+    window.OneSignalDeferred.push(async function (OneSignal: any) {
+      await OneSignal.logout();
+      console.log('✅ OneSignal user ID removed');
+    });
   } catch (error) {
     console.error('❌ Failed to remove OneSignal user ID:', error);
   }

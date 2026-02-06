@@ -1,3 +1,5 @@
+importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+
 self.addEventListener("push", function (event) {
   console.log('[SW] Push event received', event);
   
@@ -51,5 +53,4 @@ self.addEventListener("notificationclick", function (event) {
     })
   );
 });
-
 
