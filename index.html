@@ -32,12 +32,16 @@
     <script>
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       OneSignalDeferred.push(async function(OneSignal) {
+        const isLocalhost =
+          location.hostname === "localhost" ||
+          location.hostname === "127.0.0.1" ||
+          location.hostname === "[::1]";
         await OneSignal.init({
           appId: "%VITE_ONESIGNAL_APP_ID%",
           serviceWorkerPath: "/OneSignalSDKWorker.js",
           serviceWorkerUpdaterPath: "/OneSignalSDKUpdaterWorker.js",
           serviceWorkerParam: { scope: "/" },
-          allowLocalhostAsSecureOrigin: true,
+          allowLocalhostAsSecureOrigin: isLocalhost,
         });
       });
     </script>

@@ -11,6 +11,9 @@ async function waitForOneSignal(timeoutMs = 10000) {
   while (!window.OneSignal && Date.now() - start < timeoutMs) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  if (!window.OneSignal) {
+    console.error('❌ OneSignal failed to load within timeout');
+  }
   return window.OneSignal || null;
 }
 
@@ -29,8 +32,15 @@ async function waitForSubscriptionId(timeoutMs = 10000) {
 }
 
 export async function initOneSignal() {
-  // OneSignal is already initialized via CDN script in index.html
-  if (window.OneSignal) {
+  const appId = import.meta.env.VITE_ONESIGNAL_APP_ID;
+  if (!appId) {
+    console.error('❌ VITE_ONESIGNAL_APP_ID is missing');
+    return;
+  }
+
+  // OneSignal is initialized via CDN script in index.html
+  const OneSignal = await waitForOneSignal(20000);
+  if (OneSignal) {
     console.log('✅ OneSignal loaded via CDN');
   } else {
     console.warn('⚠️ OneSignal not loaded yet');
@@ -77,17 +87,20 @@ export async function requestNotificationPermission(): Promise<boolean> {
     }
     
     console.log('Requesting notification permission...');
-    const permission = await OneSignal.Notifications.requestPermission();
-    console.log('Permission result:', permission);
+    const permissionResult = await OneSignal.Notifications.requestPermission();
+    console.log('Permission result:', permissionResult);
     
-    if (permission) {
+    const granted =
+      permissionResult === true || permissionResult === 'granted';
+
+    if (granted) {
       // Also opt in to push subscription
       console.log('Opting in to push subscription...');
       await OneSignal.User.PushSubscription.optIn();
       console.log('✅ Opted in to push subscription');
     }
     
-    return permission;
+    return granted;
   } catch (error) {
     console.error('❌ Failed to request notification permission:', error);
     return false;
@@ -99,7 +112,7 @@ export async function isNotificationEnabled(): Promise<boolean> {
     const OneSignal = await waitForOneSignal();
     if (!OneSignal) return false;
     const permission = await OneSignal.Notifications.permission;
-    return permission;
+    return permission === true || permission === 'granted';
   } catch (error) {
     console.error('❌ Failed to check notification permission:', error);
     return false;

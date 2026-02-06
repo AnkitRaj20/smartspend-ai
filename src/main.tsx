@@ -9,13 +9,7 @@ initTheme();
 // Initialize OneSignal
 initOneSignal();
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker
-      .register("/sw.js")
-      .then((reg) => console.log("✅ Service Worker registered", reg.scope))
-      .catch((error) => console.error("❌ SW registration failed:", error));
-  });
-}
+// OneSignal manages its own service worker registration via index.html.
+// Registering another SW here can take over the scope and break OneSignal.
 
 createRoot(document.getElementById("root")!).render(<App />);

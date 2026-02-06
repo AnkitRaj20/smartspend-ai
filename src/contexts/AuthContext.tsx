@@ -77,6 +77,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         fullName: response.data.user.fullName,
       });
       setSession({ accessToken: response.data.accessToken });
+      
+      // Set OneSignal user ID after sign up
+      await setOneSignalUserId(response.data.user.id);
 
       return { error: null };
     } catch (error: any) {

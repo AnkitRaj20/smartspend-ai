@@ -67,12 +67,10 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import axios from "axios";
 import { ThemeMode, applyTheme } from "@/lib/theme";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { OneSignalNotificationSettings } from "@/components/OneSignalNotificationSettings";
 import { OneSignalDebug } from "@/components/OneSignalDebug";
 import { OneSignalProductionDebug } from "@/components/OneSignalProductionDebug";
 
-import { PushDebugPanel } from "@/components/PushDebugPanel";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -105,7 +103,6 @@ interface Category {
 
 export default function Settings() {
   const { user } = useAuth();
-  const { isSubscribed, permission, subscribeUser } = usePushNotifications();
   const [preferences, setPreferences] =
     useState<NotificationPreferences | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -370,7 +367,6 @@ export default function Settings() {
   return (
     <AppSidebar>
       {/* Debug Panel - Shows in dev, or in prod with ?debug=true */}
-      {(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === 'true') && <PushDebugPanel />}
       {import.meta.env.DEV && <OneSignalDebug />}
       {new URLSearchParams(window.location.search).get('debug') === 'true' && <OneSignalProductionDebug />}
       
