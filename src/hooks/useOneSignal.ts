@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { requestNotificationPermission, isNotificationEnabled, getSubscriptionStatus } from '@/services/oneSignalService';
+import { requestNotificationPermission, getSubscriptionStatus, ensureOneSignalSubscribed } from '@/services/oneSignalService';
 
 export function useOneSignal() {
   const [isEnabled, setIsEnabled] = useState(false);
@@ -43,6 +43,9 @@ export function useOneSignal() {
     setLoading(true);
     try {
       const granted = await requestNotificationPermission();
+      if (granted) {
+        await ensureOneSignalSubscribed();
+      }
       await checkStatus();
       return granted;
     } catch (error) {

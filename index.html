@@ -35,6 +35,8 @@
         await OneSignal.init({
           appId: "%VITE_ONESIGNAL_APP_ID%",
           serviceWorkerPath: "/sw.js",
+          serviceWorkerUpdaterPath: "/OneSignalSDKUpdaterWorker.js",
+          serviceWorkerParam: { scope: "/" },
           allowLocalhostAsSecureOrigin: true,
         });
       });

@@ -1,8 +1,22 @@
 import { useOneSignal } from '@/hooks/useOneSignal';
+import { ensureOneSignalSubscribed, getSubscriptionStatus } from '@/services/oneSignalService';
 import { Bell, BellOff, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
+import { useState } from 'react';
 
 export function OneSignalNotificationSettings() {
   const { isEnabled, isSubscribed, loading, isReady, enableNotifications } = useOneSignal();
+  const [repairing, setRepairing] = useState(false);
+
+  const repairSubscription = async () => {
+    setRepairing(true);
+    try {
+      await ensureOneSignalSubscribed();
+      await getSubscriptionStatus();
+      window.location.reload();
+    } finally {
+      setRepairing(false);
+    }
+  };
 
   if (!isReady) {
     return (
@@ -69,6 +83,17 @@ export function OneSignalNotificationSettings() {
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {loading ? 'Enabling...' : isEnabled ? 'Complete Subscription' : 'Enable Notifications'}
+        </button>
+      )}
+
+      {isEnabled && !isSubscribed && (
+        <button
+          onClick={repairSubscription}
+          disabled={repairing}
+          className="w-full px-4 py-2 bg-amber-600 text-white rounded hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        >
+          {repairing && <Loader2 className="h-4 w-4 animate-spin" />}
+          {repairing ? 'Repairing...' : 'Repair Subscription'}
         </button>
       )}
 

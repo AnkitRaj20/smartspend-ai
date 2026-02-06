@@ -43,13 +43,22 @@ export function OneSignalProductionDebug() {
         const permission = await window.OneSignal.Notifications.permission;
         newLogs.push(`Permission: ${permission ? '✅ Granted' : '❌ Denied'}`);
         
-        const userId = await window.OneSignal.User.PushSubscription.id;
+        let userId: string | null = null;
+        try {
+          userId = await window.OneSignal.User.PushSubscription.id;
+        } catch {}
         newLogs.push(`Subscription ID: ${userId ? '✅ ' + userId.substring(0, 20) + '...' : '❌ Not subscribed'}`);
-
-        const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+        
+        let optedIn = false;
+        try {
+          optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+        } catch {}
         newLogs.push(`Opted In: ${optedIn ? '✅ Yes' : '❌ No'}`);
         
-        const externalId = await window.OneSignal.User.externalId;
+        let externalId: string | null = null;
+        try {
+          externalId = await window.OneSignal.User.externalId;
+        } catch {}
         newLogs.push(`External User ID: ${externalId || '❌ Not set'}`);
       } catch (error: any) {
         newLogs.push(`❌ Error: ${error.message}`);

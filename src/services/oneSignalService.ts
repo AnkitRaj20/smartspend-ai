@@ -6,6 +6,28 @@ declare global {
   }
 }
 
+async function waitForOneSignal(timeoutMs = 10000) {
+  const start = Date.now();
+  while (!window.OneSignal && Date.now() - start < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return window.OneSignal || null;
+}
+
+async function waitForSubscriptionId(timeoutMs = 10000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const id = await window.OneSignal?.User?.PushSubscription?.id;
+      if (id) return id;
+    } catch {
+      // ignore and retry
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return null;
+}
+
 export async function initOneSignal() {
   // OneSignal is already initialized via CDN script in index.html
   if (window.OneSignal) {
@@ -48,19 +70,20 @@ export async function removeOneSignalUserId() {
 
 export async function requestNotificationPermission(): Promise<boolean> {
   try {
-    if (!window.OneSignal) {
+    const OneSignal = await waitForOneSignal();
+    if (!OneSignal) {
       console.error('OneSignal not loaded');
       return false;
     }
     
     console.log('Requesting notification permission...');
-    const permission = await window.OneSignal.Notifications.requestPermission();
+    const permission = await OneSignal.Notifications.requestPermission();
     console.log('Permission result:', permission);
     
     if (permission) {
       // Also opt in to push subscription
       console.log('Opting in to push subscription...');
-      await window.OneSignal.User.PushSubscription.optIn();
+      await OneSignal.User.PushSubscription.optIn();
       console.log('✅ Opted in to push subscription');
     }
     
@@ -73,8 +96,9 @@ export async function requestNotificationPermission(): Promise<boolean> {
 
 export async function isNotificationEnabled(): Promise<boolean> {
   try {
-    if (!window.OneSignal) return false;
-    const permission = await window.OneSignal.Notifications.permission;
+    const OneSignal = await waitForOneSignal();
+    if (!OneSignal) return false;
+    const permission = await OneSignal.Notifications.permission;
     return permission;
   } catch (error) {
     console.error('❌ Failed to check notification permission:', error);
@@ -84,11 +108,29 @@ export async function isNotificationEnabled(): Promise<boolean> {
 
 export async function isPushSubscribed(): Promise<boolean> {
   try {
-    if (!window.OneSignal) return false;
-    const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+    const OneSignal = await waitForOneSignal();
+    if (!OneSignal) return false;
+    const optedIn = await OneSignal.User.PushSubscription.optedIn;
     return optedIn;
   } catch (error) {
     console.error('❌ Failed to check push subscription:', error);
+    return false;
+  }
+}
+
+export async function ensureOneSignalSubscribed(): Promise<boolean> {
+  try {
+    const OneSignal = await waitForOneSignal();
+    if (!OneSignal) return false;
+
+    const permission = await OneSignal.Notifications.requestPermission();
+    if (!permission) return false;
+
+    await OneSignal.User.PushSubscription.optIn();
+    const subId = await waitForSubscriptionId();
+    return !!subId;
+  } catch (error) {
+    console.error('❌ Failed to ensure OneSignal subscription:', error);
     return false;
   }
 }
@@ -100,7 +142,8 @@ export async function getSubscriptionStatus(): Promise<{
   subscriptionId: string | null;
 }> {
   try {
-    if (!window.OneSignal) {
+    const OneSignal = await waitForOneSignal();
+    if (!OneSignal) {
       return {
         hasPermission: false,
         isSubscribed: false,
@@ -109,10 +152,26 @@ export async function getSubscriptionStatus(): Promise<{
       };
     }
 
-    const permission = await window.OneSignal.Notifications.permission;
-    const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
-    const externalId = await window.OneSignal.User.externalId;
-    const subscriptionId = await window.OneSignal.User.PushSubscription.id;
+    let permission = false;
+    let optedIn = false;
+    let externalId: string | null = null;
+    let subscriptionId: string | null = null;
+
+    try {
+      permission = await OneSignal.Notifications.permission;
+    } catch {}
+
+    try {
+      optedIn = await OneSignal.User.PushSubscription.optedIn;
+    } catch {}
+
+    try {
+      externalId = await OneSignal.User.externalId;
+    } catch {}
+
+    try {
+      subscriptionId = await OneSignal.User.PushSubscription.id;
+    } catch {}
 
     return {
       hasPermission: permission,
