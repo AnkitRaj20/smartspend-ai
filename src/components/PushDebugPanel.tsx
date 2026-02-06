@@ -113,10 +113,27 @@ export function PushDebugPanel() {
           {},
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        log('✅ Test notification sent!');
-        log('📱 Check your device for notification');
+        log('✅ Test notification sent from backend!');
+        log('📱 Waiting 3 seconds...');
+        
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        log('');
+        log('❓ Did you receive the notification?');
+        log('');
+        log('If YES: ✅ Everything works!');
+        log('');
+        log('If NO on Android:');
+        log('⚠️ Android Chrome has background restrictions');
+        log('💡 SOLUTION: Install as PWA (Add to Home Screen)');
+        log('1. Chrome menu → "Install app"');
+        log('2. Open from home screen (not Chrome)');
+        log('3. Notifications will work reliably');
+        log('');
+        log('OR keep Chrome open in foreground when testing');
       } catch (error: any) {
         log(`❌ Test failed: ${error.response?.data?.message || error.message}`);
+        return;
       }
 
       log('');
