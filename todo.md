@@ -9,3 +9,6 @@
 
 # when deleting a transaction from a group, delete all the expenses and transactions and notifications associated with it [done]
 
+# Fix push notification
+
+
