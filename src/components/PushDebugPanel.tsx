@@ -44,6 +44,7 @@ export function PushDebugPanel() {
       log(`📋 Permission: ${Notification.permission}`);
       if (Notification.permission === 'denied') {
         log('❌ Notifications blocked - Enable in browser settings');
+        log('📱 Mobile: Settings > Site Settings > Notifications');
         return;
       }
       if (Notification.permission === 'default') {
@@ -56,10 +57,18 @@ export function PushDebugPanel() {
       if (!subscription) {
         log('❌ Not subscribed to push notifications');
         log('💡 Go to Settings and enable push notifications');
+        log('📱 Mobile: May need to "Add to Home Screen" first');
         return;
       }
       log('✅ Push subscription exists');
       log(`📍 Endpoint: ${subscription.endpoint.substring(0, 50)}...`);
+      
+      // Check if it's a mobile device
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) {
+        log('📱 Mobile device detected');
+        log('⚠️ Note: Some mobile browsers require "Add to Home Screen"');
+      }
 
       // 5. Check VAPID Key
       log('🔍 Checking VAPID key...');
@@ -137,8 +146,8 @@ export function PushDebugPanel() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 w-96 bg-white border-2 border-gray-300 rounded-lg shadow-xl p-4 max-h-96 overflow-hidden flex flex-col z-50">
-      <h3 className="font-bold text-lg mb-2">🔧 Push Debug Panel</h3>
+    <div className="fixed bottom-4 right-4 w-96 bg-gray-900 text-gray-100 border-2 border-gray-700 rounded-lg shadow-xl p-4 max-h-96 overflow-hidden flex flex-col z-50">
+      <h3 className="font-bold text-lg mb-2 text-white">🔧 Push Debug Panel</h3>
       
       <div className="flex gap-2 mb-3 flex-wrap">
         <button
@@ -162,20 +171,20 @@ export function PushDebugPanel() {
         </button>
         <button
           onClick={() => setLogs([])}
-          className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-700"
+          className="px-3 py-1 bg-gray-700 text-white rounded text-sm hover:bg-gray-600"
         >
           🗑️ Clear
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-gray-50 p-2 rounded text-xs font-mono space-y-1 min-h-[200px]">
+      <div className="flex-1 overflow-y-auto bg-gray-800 p-2 rounded text-xs font-mono space-y-1 min-h-[200px]">
         {logs.length === 0 ? (
           <div className="text-gray-400 text-center py-8">
             Click "Run Diagnostics" to start
           </div>
         ) : (
           logs.map((log, i) => (
-            <div key={i} className="whitespace-pre-wrap break-all">
+            <div key={i} className="whitespace-pre-wrap break-all text-gray-100">
               {log}
             </div>
           ))
