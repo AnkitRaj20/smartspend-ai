@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/OneSignalSDKWorker.js",
+      "destination": "/OneSignalSDKWorker.js"
+    },
+    {
+      "source": "/OneSignalSDKUpdaterWorker.js",
+      "destination": "/OneSignalSDKUpdaterWorker.js"
+    },
+    {
+      "source": "/sw.js",
+      "destination": "/sw.js"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
