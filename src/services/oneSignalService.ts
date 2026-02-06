@@ -17,10 +17,18 @@ export async function initOneSignal() {
 
 export async function setOneSignalUserId(userId: string) {
   try {
+    // Wait for OneSignal to be ready
+    let attempts = 0;
+    while (!window.OneSignal && attempts < 50) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      attempts++;
+    }
+    
     if (!window.OneSignal) {
-      console.warn('OneSignal not ready, skipping user ID set');
+      console.warn('OneSignal not ready after 5 seconds, skipping user ID set');
       return;
     }
+    
     await window.OneSignal.login(userId);
     console.log('✅ OneSignal user ID set:', userId);
   } catch (error) {
@@ -48,6 +56,14 @@ export async function requestNotificationPermission(): Promise<boolean> {
     console.log('Requesting notification permission...');
     const permission = await window.OneSignal.Notifications.requestPermission();
     console.log('Permission result:', permission);
+    
+    if (permission) {
+      // Also opt in to push subscription
+      console.log('Opting in to push subscription...');
+      await window.OneSignal.User.PushSubscription.optIn();
+      console.log('✅ Opted in to push subscription');
+    }
+    
     return permission;
   } catch (error) {
     console.error('❌ Failed to request notification permission:', error);
@@ -63,5 +79,54 @@ export async function isNotificationEnabled(): Promise<boolean> {
   } catch (error) {
     console.error('❌ Failed to check notification permission:', error);
     return false;
+  }
+}
+
+export async function isPushSubscribed(): Promise<boolean> {
+  try {
+    if (!window.OneSignal) return false;
+    const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+    return optedIn;
+  } catch (error) {
+    console.error('❌ Failed to check push subscription:', error);
+    return false;
+  }
+}
+
+export async function getSubscriptionStatus(): Promise<{
+  hasPermission: boolean;
+  isSubscribed: boolean;
+  hasExternalId: boolean;
+  subscriptionId: string | null;
+}> {
+  try {
+    if (!window.OneSignal) {
+      return {
+        hasPermission: false,
+        isSubscribed: false,
+        hasExternalId: false,
+        subscriptionId: null,
+      };
+    }
+
+    const permission = await window.OneSignal.Notifications.permission;
+    const optedIn = await window.OneSignal.User.PushSubscription.optedIn;
+    const externalId = await window.OneSignal.User.externalId;
+    const subscriptionId = await window.OneSignal.User.PushSubscription.id;
+
+    return {
+      hasPermission: permission,
+      isSubscribed: optedIn,
+      hasExternalId: !!externalId,
+      subscriptionId,
+    };
+  } catch (error) {
+    console.error('❌ Failed to get subscription status:', error);
+    return {
+      hasPermission: false,
+      isSubscribed: false,
+      hasExternalId: false,
+      subscriptionId: null,
+    };
   }
 }

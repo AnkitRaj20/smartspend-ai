@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { requestNotificationPermission, isNotificationEnabled } from '@/services/oneSignalService';
+import { requestNotificationPermission, isNotificationEnabled, getSubscriptionStatus } from '@/services/oneSignalService';
 
 export function useOneSignal() {
   const [isEnabled, setIsEnabled] = useState(false);
+  const [isSubscribed, setIsSubscribed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
@@ -12,7 +13,7 @@ export function useOneSignal() {
       if (window.OneSignal) {
         setIsReady(true);
         clearInterval(checkReady);
-        checkPermission();
+        checkStatus();
       }
     }, 100);
 
@@ -22,13 +23,14 @@ export function useOneSignal() {
     return () => clearInterval(checkReady);
   }, []);
 
-  const checkPermission = async () => {
+  const checkStatus = async () => {
     if (!window.OneSignal) return;
     try {
-      const enabled = await isNotificationEnabled();
-      setIsEnabled(enabled);
+      const status = await getSubscriptionStatus();
+      setIsEnabled(status.hasPermission);
+      setIsSubscribed(status.isSubscribed && status.hasExternalId);
     } catch (error) {
-      console.error('Failed to check permission:', error);
+      console.error('Failed to check status:', error);
     }
   };
 
@@ -41,7 +43,7 @@ export function useOneSignal() {
     setLoading(true);
     try {
       const granted = await requestNotificationPermission();
-      setIsEnabled(granted);
+      await checkStatus();
       return granted;
     } catch (error) {
       console.error('Failed to enable notifications:', error);
@@ -53,6 +55,7 @@ export function useOneSignal() {
 
   return {
     isEnabled,
+    isSubscribed,
     loading,
     isReady,
     enableNotifications,

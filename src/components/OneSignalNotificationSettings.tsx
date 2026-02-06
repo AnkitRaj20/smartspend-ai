@@ -1,8 +1,8 @@
 import { useOneSignal } from '@/hooks/useOneSignal';
-import { Bell, BellOff, Loader2 } from 'lucide-react';
+import { Bell, BellOff, Loader2, AlertCircle, CheckCircle } from 'lucide-react';
 
 export function OneSignalNotificationSettings() {
-  const { isEnabled, loading, isReady, enableNotifications } = useOneSignal();
+  const { isEnabled, isSubscribed, loading, isReady, enableNotifications } = useOneSignal();
 
   if (!isReady) {
     return (
@@ -22,36 +22,53 @@ export function OneSignalNotificationSettings() {
     <div className="space-y-4 p-4 border rounded-lg">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          {isEnabled ? (
-            <Bell className="h-5 w-5 text-green-600" />
+          {isSubscribed ? (
+            <CheckCircle className="h-5 w-5 text-green-600" />
+          ) : isEnabled ? (
+            <AlertCircle className="h-5 w-5 text-yellow-600" />
           ) : (
             <BellOff className="h-5 w-5 text-gray-400" />
           )}
           <div>
             <h3 className="text-lg font-semibold">Push Notifications</h3>
             <p className="text-sm text-gray-600">
-              {isEnabled 
-                ? 'You will receive notifications on this device' 
+              {isSubscribed
+                ? 'You will receive notifications on this device'
+                : isEnabled
+                ? 'Permission granted but not subscribed'
                 : 'Enable to get instant updates'}
             </p>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium">
-            {isEnabled ? '✅ Enabled' : '🔕 Disabled'}
+            {isSubscribed ? '✅ Subscribed' : isEnabled ? '⚠️ Partial' : '🔕 Disabled'}
           </span>
         </div>
       </div>
 
-      {!isEnabled && (
+      {/* Status Details */}
+      <div className="text-sm bg-gray-50 dark:bg-gray-800 p-3 rounded space-y-2">
+        <div className="font-medium mb-2">Status:</div>
+        <div className="flex items-center gap-2">
+          <span>{isEnabled ? '✅' : '❌'}</span>
+          <span>Browser Permission</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span>{isSubscribed ? '✅' : '❌'}</span>
+          <span>Push Subscription</span>
+        </div>
+      </div>
+
+      {!isSubscribed && (
         <button
           onClick={enableNotifications}
           disabled={loading}
           className="w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {loading ? 'Enabling...' : 'Enable Notifications'}
+          {loading ? 'Enabling...' : isEnabled ? 'Complete Subscription' : 'Enable Notifications'}
         </button>
       )}
 

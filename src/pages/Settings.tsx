@@ -70,6 +70,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { OneSignalNotificationSettings } from "@/components/OneSignalNotificationSettings";
 import { OneSignalDebug } from "@/components/OneSignalDebug";
+import { OneSignalProductionDebug } from "@/components/OneSignalProductionDebug";
 
 import { PushDebugPanel } from "@/components/PushDebugPanel";
 
@@ -371,6 +372,7 @@ export default function Settings() {
       {/* Debug Panel - Shows in dev, or in prod with ?debug=true */}
       {(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === 'true') && <PushDebugPanel />}
       {import.meta.env.DEV && <OneSignalDebug />}
+      {new URLSearchParams(window.location.search).get('debug') === 'true' && <OneSignalProductionDebug />}
       
       <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 max-w-6xl">
         <div className="mb-6 sm:mb-8">

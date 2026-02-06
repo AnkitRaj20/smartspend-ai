@@ -27,6 +27,7 @@ async function sendNotification(userIds, { title, message, url, data = {} }) {
 
   try {
     console.log(`📤 Sending OneSignal notification to ${userIds.length} user(s)`);
+    console.log(`   User IDs: ${userIds.join(', ')}`);
     
     const notification = {
       contents: { en: message },
@@ -41,9 +42,17 @@ async function sendNotification(userIds, { title, message, url, data = {} }) {
     console.log(`✅ OneSignal notification sent successfully`);
     console.log(`   Recipients: ${response.body.recipients || 0}`);
     
+    if (response.body.recipients === 0) {
+      console.log(`⚠️  No recipients! Users may not have external_user_id set in OneSignal`);
+      console.log(`   Check: https://dashboard.onesignal.com`);
+    }
+    
     return { success: true, response: response.body };
   } catch (error) {
     console.error('❌ OneSignal notification failed:', error.message);
+    if (error.body) {
+      console.error('   Error details:', JSON.stringify(error.body));
+    }
     return { success: false, error: error.message };
   }
 }
