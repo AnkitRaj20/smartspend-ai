@@ -69,6 +69,8 @@ import { ThemeMode, applyTheme } from "@/lib/theme";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 
+import { PushDebugPanel } from "@/components/PushDebugPanel";
+
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 interface NotificationPreferences {
@@ -364,6 +366,9 @@ export default function Settings() {
 
   return (
     <AppSidebar>
+      {/* Debug Panel - Shows in dev, or in prod with ?debug=true */}
+      {(import.meta.env.DEV || new URLSearchParams(window.location.search).get('debug') === 'true') && <PushDebugPanel />}
+      
       <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 max-w-6xl">
         <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">

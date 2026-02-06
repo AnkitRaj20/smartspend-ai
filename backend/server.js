@@ -124,6 +124,7 @@ app.get("/health", async (req, res) => {
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/subscription", require("./routes/subscription"));
 app.use("/api/notifications", require("./routes/notifications"));
+app.use("/api/notifications", require("./routes/test-notifications")); // Test endpoint
 app.use("/api/expenses", require("./routes/expenses"));
 app.use("/api/categories", require("./routes/categories"));
 app.use("/api/bank-accounts", require("./routes/bankAccounts"));
