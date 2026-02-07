@@ -9,7 +9,7 @@ initTheme();
 // Initialize OneSignal
 initOneSignal();
 
-// OneSignal manages its own service worker registration via index.html.
-// Registering another SW here can take over the scope and break OneSignal.
+// VitePWA handles service worker registration automatically
+// The update notification system in useServiceWorker.ts will handle updates
 
 createRoot(document.getElementById("root")!).render(<App />);

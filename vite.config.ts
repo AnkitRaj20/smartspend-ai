@@ -12,8 +12,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.png'],
+      injectRegister: 'auto',
       manifest: {
         name: 'Finoryx - Smart Expense Tracker',
         short_name: 'Finoryx',
@@ -41,6 +42,10 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        skipWaiting: false,
+        clientsClaim: true,
+        // Add message listener to handle SKIP_WAITING
+        navigateFallback: null,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
