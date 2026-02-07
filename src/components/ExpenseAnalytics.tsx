@@ -337,6 +337,12 @@ export const ExpenseAnalytics = () => {
                         border: "1px solid hsl(var(--border))",
                         borderRadius: "8px",
                       }}
+                      itemStyle={{
+                        color: "hsl(var(--foreground))",
+                      }}
+                      labelStyle={{
+                        color: "hsl(var(--foreground))",
+                      }}
                       formatter={(value: number) => [`₹${value.toFixed(2)}`, "Spent"]}
                     />
                     <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
@@ -378,6 +384,12 @@ export const ExpenseAnalytics = () => {
                         backgroundColor: "hsl(var(--card))",
                         border: "1px solid hsl(var(--border))",
                         borderRadius: "8px",
+                      }}
+                      itemStyle={{
+                        color: "hsl(var(--foreground))",
+                      }}
+                      labelStyle={{
+                        color: "hsl(var(--foreground))",
                       }}
                       formatter={(value: number) => [`₹${value.toFixed(2)}`, "Spent"]}
                     />
@@ -440,6 +452,12 @@ export const ExpenseAnalytics = () => {
                         backgroundColor: "hsl(var(--card))",
                         border: "1px solid hsl(var(--border))",
                         borderRadius: "8px",
+                      }}
+                      itemStyle={{
+                        color: "hsl(var(--foreground))",
+                      }}
+                      labelStyle={{
+                        color: "hsl(var(--foreground))",
                       }}
                       formatter={(value: number) => [`₹${value.toFixed(2)}`, "Spent"]}
                     />

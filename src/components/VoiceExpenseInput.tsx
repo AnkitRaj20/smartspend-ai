@@ -15,7 +15,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
   const [isListening, setIsListening] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-  
+
   const { data: categories } = useCategories();
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
@@ -71,8 +71,8 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
     setIsParsing(true);
     try {
       const { data, error } = await supabase.functions.invoke("parse-expense", {
-        body: { 
-          text, 
+        body: {
+          text,
           categories: categories || [],
           accounts: accounts || []
         },
@@ -93,7 +93,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
       const categoryId = categories?.find(
         (c) => c.name.toLowerCase() === data.category?.toLowerCase()
       )?.id;
-      
+
       const accountId = accounts?.find(
         (a) => a.name.toLowerCase().includes(data.account?.toLowerCase() || "")
       )?.id;
@@ -132,7 +132,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Say or type: '800 petrol from HDFC yesterday'"
-          className="pr-10"
+          className="pr-10 text-foreground placeholder:text-primary-foreground/90"
           onKeyDown={(e) => e.key === "Enter" && parseAndAddExpense()}
         />
         <Button
