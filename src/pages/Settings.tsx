@@ -26,6 +26,7 @@ import {
   FolderOpen,
   Edit,
   Trash,
+  RefreshCw,
 } from "lucide-react";
 import {
   Card,
@@ -67,7 +68,11 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import axios from "axios";
 import { ThemeMode, applyTheme } from "@/lib/theme";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { OneSignalNotificationSettings } from "@/components/OneSignalNotificationSettings";
+import { OneSignalDebug } from "@/components/OneSignalDebug";
+import { OneSignalProductionDebug } from "@/components/OneSignalProductionDebug";
+import { CheckForUpdatesButton } from "@/components/CheckForUpdatesButton";
+
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -100,7 +105,6 @@ interface Category {
 
 export default function Settings() {
   const { user } = useAuth();
-  const { isSubscribed, permission, subscribeUser } = usePushNotifications();
   const [preferences, setPreferences] =
     useState<NotificationPreferences | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -110,6 +114,8 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>("system");
   const [showPassword, setShowPassword] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     currentPassword: "",
@@ -121,6 +127,26 @@ export default function Settings() {
   useEffect(() => {
     fetchUserData();
     loadThemePreference();
+
+    // Listen for the beforeinstallprompt event
+    const handleBeforeInstallPrompt = (e: any) => {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      // Stash the event so it can be triggered later
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    // Check if app is already installed
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsInstallable(false);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
   }, []);
 
   const loadThemePreference = () => {
@@ -133,6 +159,29 @@ export default function Settings() {
     localStorage.setItem("theme", newTheme);
     applyTheme(newTheme);
     toast.success("Theme updated successfully");
+  };
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) {
+      toast.error("App installation is not available");
+      return;
+    }
+
+    // Show the install prompt
+    deferredPrompt.prompt();
+
+    // Wait for the user to respond to the prompt
+    const { outcome } = await deferredPrompt.userChoice;
+
+    if (outcome === 'accepted') {
+      toast.success("App installed successfully!");
+      setIsInstallable(false);
+    } else {
+      toast.info("App installation cancelled");
+    }
+
+    // Clear the deferredPrompt
+    setDeferredPrompt(null);
   };
 
   const fetchUserData = async () => {
@@ -364,6 +413,10 @@ export default function Settings() {
 
   return (
     <AppSidebar>
+      {/* Debug Panel - Shows in dev, or in prod with ?debug=true */}
+      {import.meta.env.DEV && <OneSignalDebug />}
+      {new URLSearchParams(window.location.search).get('debug') === 'true' && <OneSignalProductionDebug />}
+
       <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 lg:py-8 max-w-6xl">
         <div className="mb-6 sm:mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2 sm:gap-3">
@@ -659,37 +712,19 @@ export default function Settings() {
 
           {/* Notifications Tab */}
           <TabsContent value="notifications" className="space-y-4 sm:space-y-6">
-            {/* Device Notifications */}
+            {/* OneSignal Push Notifications */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                   <Smartphone className="h-4 w-4 sm:h-5 sm:w-5" />
-                  Device Notifications
+                  Push Notifications
                 </CardTitle>
                 <CardDescription className="text-xs sm:text-sm">
-                  Receive alerts on this device without opening the app
+                  Receive instant alerts on all your devices
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between gap-4">
-                  <div className="space-y-0.5">
-                    <Label className="text-base font-medium">
-                      Push Notifications
-                    </Label>
-                    <p className="text-sm text-muted-foreground">
-                      {isSubscribed
-                        ? "This device is registered to receive notifications"
-                        : "Enable to get instant updates on this device"}
-                    </p>
-                  </div>
-                  <Switch
-                    checked={isSubscribed}
-                    onCheckedChange={(checked) => {
-                      if (checked) subscribeUser();
-                    }}
-                    disabled={isSubscribed && permission === "granted"}
-                  />
-                </div>
+                <OneSignalNotificationSettings />
               </CardContent>
             </Card>
 
@@ -889,11 +924,10 @@ export default function Settings() {
                   </Label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                     <div
-                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
-                        theme === "light"
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-primary/50"
-                      }`}
+                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${theme === "light"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/50"
+                        }`}
                       onClick={() => handleThemeChange("light")}
                     >
                       <div className="flex items-center gap-2 sm:gap-3">
@@ -910,11 +944,10 @@ export default function Settings() {
                     </div>
 
                     <div
-                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
-                        theme === "dark"
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-primary/50"
-                      }`}
+                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${theme === "dark"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/50"
+                        }`}
                       onClick={() => handleThemeChange("dark")}
                     >
                       <div className="flex items-center gap-2 sm:gap-3">
@@ -931,11 +964,10 @@ export default function Settings() {
                     </div>
 
                     <div
-                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${
-                        theme === "system"
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-primary/50"
-                      }`}
+                      className={`p-3 sm:p-4 rounded-lg border-2 cursor-pointer transition-colors ${theme === "system"
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-primary/50"
+                        }`}
                       onClick={() => handleThemeChange("system")}
                     >
                       <div className="flex items-center gap-2 sm:gap-3">
@@ -952,6 +984,120 @@ export default function Settings() {
                     </div>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Install App Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                  <Download className="h-4 w-4 sm:h-5 sm:w-5" />
+                  Install App
+                </CardTitle>
+                <CardDescription className="text-xs sm:text-sm">
+                  Install Finoryx as a standalone app on your device for a better experience
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {window.matchMedia('(display-mode: standalone)').matches ? (
+                  <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800">
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <svg className="h-5 w-5 text-green-600 dark:text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-green-900 dark:text-green-100">
+                          App Already Installed
+                        </p>
+                        <p className="text-sm text-green-700 dark:text-green-300 mt-1">
+                          You're currently using Finoryx as an installed app.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : isInstallable ? (
+                  <div className="space-y-3">
+                    <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800">
+                      <p className="text-sm text-blue-900 dark:text-blue-100">
+                        Install Finoryx to get:
+                      </p>
+                      <ul className="mt-2 space-y-1 text-sm text-blue-800 dark:text-blue-200">
+                        <li className="flex items-center gap-2">
+                          <span className="text-blue-500">•</span>
+                          Faster loading times
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="text-blue-500">•</span>
+                          Offline access
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="text-blue-500">•</span>
+                          App icon on your home screen
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="text-blue-500">•</span>
+                          Better mobile experience
+                        </li>
+                      </ul>
+                    </div>
+                    <Button
+                      onClick={handleInstallApp}
+                      className="w-full"
+                    >
+                      <Download className="h-4 w-4 mr-2" />
+                      Install Finoryx
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-lg bg-muted">
+                    <p className="text-sm text-muted-foreground">
+                      App installation is not currently available. This could be because:
+                    </p>
+                    <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                      <li className="flex items-center gap-2">
+                        <span>•</span>
+                        The app is already installed
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span>•</span>
+                        Your browser doesn't support PWA installation
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <span>•</span>
+                        You've previously dismissed the install prompt
+                      </li>
+                    </ul>
+                    <p className="text-xs text-muted-foreground mt-3">
+                      Try using Chrome, Edge, or Safari for the best experience.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Check for Updates Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                  <RefreshCw className="h-4 w-4 sm:h-5 sm:w-5" />
+                  App Updates
+                </CardTitle>
+                <CardDescription className="text-xs sm:text-sm">
+                  Keep your app up to date with the latest features and bug fixes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-4 rounded-lg bg-muted">
+                  <p className="text-sm text-muted-foreground mb-2">
+                    When you install Finoryx as an app, we'll automatically check for updates every hour.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    You can also manually check for updates using the button below.
+                  </p>
+                </div>
+                <CheckForUpdatesButton />
               </CardContent>
             </Card>
           </TabsContent>

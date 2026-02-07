@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { InstallPrompt } from "@/components/InstallPrompt";
+import { UpdateNotification } from "@/components/UpdateNotification";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -28,6 +29,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <InstallPrompt />
+        <UpdateNotification />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
@@ -42,7 +44,7 @@ const App = () => (
             <Route path="/billing" element={<Billing />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>

@@ -38,6 +38,7 @@
     "morgan": "^1.10.0",
     "multer": "^2.0.2",
     "node-cron": "^4.2.1",
+    "onesignal-node": "^3.4.0",
     "papaparse": "^5.5.3",
     "pdfkit": "^0.17.2",
     "pg": "^8.11.3",

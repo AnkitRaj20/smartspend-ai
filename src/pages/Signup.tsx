@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Wallet, Mail, Lock, Eye, EyeOff, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -22,9 +22,12 @@ const Signup = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (password.length < 6) {
-      toast({ title: "Error", description: "Password must be at least 6 characters", variant: "destructive" });
+      toast.error("Password too short", {
+        description: "Password must be at least 6 characters",
+        duration: 5000,
+      });
       return;
     }
 
@@ -32,12 +35,17 @@ const Signup = () => {
     const { error } = await signUp(email, password, name);
 
     if (error) {
-      toast({ title: "Signup failed", description: error.message, variant: "destructive" });
+      toast.error("Signup failed", {
+        description: error.message,
+        duration: 5000,
+      });
+      setLoading(false);
     } else {
-      toast({ title: "Account created!", description: "Welcome to Finoryx" });
+      toast.success("Account created!", {
+        description: "Welcome to Finoryx",
+      });
       navigate("/dashboard");
     }
-    setLoading(false);
   };
 
   return (

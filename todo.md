@@ -10,3 +10,7 @@
 
 # when deleting a transaction from a group, delete all the expenses and transactions and notifications associated with it [done]
 
+# Fix push notification [working] - using onesignal getting issue - still geting recepient 0 issue
+# Need to give  PWA install app option on settings, as if i cross in the first time, not getting option again
+# need to fix error toast issue while login, if id and pass is incorrect, users gets refresh not able to see error properly
+# removed vapid

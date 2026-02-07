@@ -501,24 +501,24 @@ const createGroupExpense = async (req, res, next) => {
     await client.query('COMMIT');
 
     // Notify all group members about new expense
-    try {
-      const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
-      const membersResult = await client.query(
-        'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
-        [id]
-      );
+    const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
+    const membersResult = await query(
+      'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
+      [id]
+    );
 
-      console.log(`Creating notifications for ${membersResult.rows.length} members`);
+    console.log(`📢 Notifying ${membersResult.rows.length} members about new expense in group "${groupResult.rows[0]?.name}"`);
 
-      for (const member of membersResult.rows) {
-        if (member.user_id !== req.user.id) {
-          console.log(`Creating notification for user ${member.user_id}`);
+    for (const member of membersResult.rows) {
+      if (member.user_id !== req.user.id) {
+        console.log(`📤 Sending notification to user ${member.user_id}`);
+        try {
           await createGroupNotification(member.user_id, groupResult.rows[0].name, 'expense_added', amount);
+          console.log(`✅ Notification created for user ${member.user_id}`);
+        } catch (notifError) {
+          console.error(`❌ Failed to notify user ${member.user_id}:`, notifError);
         }
       }
-    } catch (notifError) {
-      console.error('Error creating notifications:', notifError);
-      // Don't fail the request if notifications fail
     }
 
     res.status(201).json({
