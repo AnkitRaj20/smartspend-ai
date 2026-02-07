@@ -43,9 +43,9 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         skipWaiting: false,
-        clientsClaim: true,
-        // Add message listener to handle SKIP_WAITING
+        clientsClaim: false, // Don't auto-claim clients, let user control
         navigateFallback: null,
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -90,7 +90,8 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       devOptions: {
-        enabled: true
+        enabled: mode === 'development', // Only enable in dev mode
+        type: 'module'
       }
     })
   ],

@@ -3,6 +3,7 @@ import App from "./App.tsx";
 import "./index.css";
 import { initTheme } from "./lib/theme";
 import { initOneSignal } from "./services/oneSignalService";
+import "./lib/pwa-utils"; // Initialize PWA debug utilities
 
 initTheme();
 
