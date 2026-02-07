@@ -45,8 +45,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUser(userData);
           setSession({ accessToken });
           
-          // Set OneSignal user ID
-          await setOneSignalUserId(userData.id);
+          // Set OneSignal user ID (non-blocking)
+          try {
+            await setOneSignalUserId(userData.id);
+          } catch (oneSignalError) {
+            console.error('OneSignal setup failed during init, but auth succeeded', oneSignalError);
+          }
         } catch (error) {
           // Token is invalid, clear it
           localStorage.removeItem('accessToken');
@@ -78,8 +82,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
       setSession({ accessToken: response.data.accessToken });
       
-      // Set OneSignal user ID after sign up
-      await setOneSignalUserId(response.data.user.id);
+      // Set OneSignal user ID after sign up (non-blocking)
+      try {
+        await setOneSignalUserId(response.data.user.id);
+      } catch (oneSignalError) {
+        console.error('OneSignal setup failed, but signup succeeded', oneSignalError);
+      }
 
       return { error: null };
     } catch (error: any) {
@@ -104,8 +112,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(userData);
       setSession({ accessToken: response.data.accessToken });
       
-      // Set OneSignal user ID
-      await setOneSignalUserId(userData.id);
+      // Set OneSignal user ID (non-blocking)
+      try {
+        await setOneSignalUserId(userData.id);
+      } catch (oneSignalError) {
+        console.error('OneSignal setup failed, but login succeeded', oneSignalError);
+      }
 
       return { error: null };
     } catch (error: any) {
