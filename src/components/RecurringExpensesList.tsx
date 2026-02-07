@@ -85,16 +85,26 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
           <CardTitle className="text-lg font-semibold">Recurring Transactions</CardTitle>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={handleProcessNow} disabled={processMutation.isPending}>
-              <RefreshCw className={`h-4 w-4 mr-1 ${processMutation.isPending ? "animate-spin" : ""}`} />
-              Process Now
+          <div className="flex gap-2 flex-wrap">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="flex-1 sm:flex-none"
+              onClick={handleProcessNow} 
+              disabled={processMutation.isPending}
+            >
+              <RefreshCw className={`h-4 w-4 sm:mr-1 ${processMutation.isPending ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline ml-1">Process Now</span>
             </Button>
-            <Button size="sm" onClick={onAddNew}>
-              <Plus className="h-4 w-4 mr-1" />
-              Add New
+            <Button 
+              size="sm" 
+              className="flex-1 sm:flex-none"
+              onClick={onAddNew}
+            >
+              <Plus className="h-4 w-4 sm:mr-1" />
+              <span className="hidden sm:inline ml-1">Add New</span>
             </Button>
           </div>
         </CardHeader>
@@ -205,59 +215,76 @@ const TransactionItem = ({ item, frequencyLabel, onToggle, onEdit, onDelete, isD
 
   return (
     <div
-      className={`flex items-center justify-between p-3 rounded-lg border ${item.is_active ? "bg-card" : "bg-muted/50 opacity-60"
-        }`}
+      className={`p-3 sm:p-4 rounded-lg border ${item.is_active ? "bg-card" : "bg-muted/50 opacity-60"}`}
     >
-      <div className="flex-1">
-        <div className="flex items-center gap-2">
-          <span className={`font-medium ${isIncome ? "text-green-600" : ""}`}>
-            {isIncome ? "+" : "-"}₹{item.amount.toLocaleString()}
-          </span>
-          <Badge variant="secondary" className="text-xs">
-            {frequencyLabel[item.frequency] || item.frequency}
-          </Badge>
-          {item.categories && (
-            <Badge
-              variant="outline"
-              style={{ borderColor: item.categories.color, color: item.categories.color }}
-            >
-              {item.categories.name}
+      {/* Mobile Layout: Stack vertically */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        {/* Main Content */}
+        <div className="flex-1 min-w-0">
+          {/* Amount and Frequency Badge */}
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <span className={`font-semibold text-base sm:text-lg ${isIncome ? "text-green-600" : ""}`}>
+              {isIncome ? "+" : "-"}₹{item.amount.toLocaleString()}
+            </span>
+            <Badge variant="secondary" className="text-xs shrink-0">
+              {frequencyLabel[item.frequency] || item.frequency}
             </Badge>
-          )}
-          {item.bank_accounts && (
-            <Badge variant="outline" className="text-xs">
-              {item.bank_accounts.name}
-            </Badge>
-          )}
+          </div>
+
+          {/* Description */}
+          <div className="text-sm text-muted-foreground mb-2 line-clamp-2">
+            {item.description || "No description"}
+          </div>
+
+          {/* Category and Bank Account Badges - Now on separate line with wrapping */}
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            {item.categories && (
+              <Badge
+                variant="outline"
+                className="text-xs"
+                style={{ borderColor: item.categories.color, color: item.categories.color }}
+              >
+                {item.categories.name}
+              </Badge>
+            )}
+            {item.bank_accounts && (
+              <Badge variant="outline" className="text-xs">
+                {item.bank_accounts.name}
+              </Badge>
+            )}
+          </div>
+
+          {/* Next Due Date */}
+          <div className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Calendar className="h-3 w-3 shrink-0" />
+            <span>Next: {format(new Date(item.next_due_date), "MMM d, yyyy")}</span>
+          </div>
         </div>
-        <div className="text-sm text-muted-foreground mt-1">
-          {item.description || "No description"}
+
+        {/* Action Buttons - Horizontal on mobile, vertical on desktop */}
+        <div className="flex sm:flex-col items-center justify-end gap-2 sm:gap-1 ml-auto sm:ml-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 sm:h-10 sm:w-10"
+            onClick={() => onEdit(item)}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Switch
+            checked={item.is_active}
+            onCheckedChange={() => onToggle(item.id, item.is_active)}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 sm:h-10 sm:w-10"
+            onClick={() => onDelete(item)}
+            disabled={isDeleting}
+          >
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-          <Calendar className="h-3 w-3" />
-          Next: {format(new Date(item.next_due_date), "MMM d, yyyy")}
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onEdit(item)}
-        >
-          <Edit className="h-4 w-4" />
-        </Button>
-        <Switch
-          checked={item.is_active}
-          onCheckedChange={() => onToggle(item.id, item.is_active)}
-        />
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onDelete(item)}
-          disabled={isDeleting}
-        >
-          <Trash2 className="h-4 w-4 text-destructive" />
-        </Button>
       </div>
     </div>
   );
