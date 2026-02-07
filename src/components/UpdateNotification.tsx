@@ -52,7 +52,8 @@ export function UpdateNotification() {
                     </div>
                     <button
                         onClick={closeNotification}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+                        aria-label="Close notification"
                     >
                         <X className="h-4 w-4" />
                     </button>
