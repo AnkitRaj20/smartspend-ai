@@ -18,6 +18,7 @@ import Pricing from "./pages/Pricing";
 import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
 import Insights from "./pages/Insights";
+import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -44,6 +45,7 @@ const App = () => (
             <Route path="/billing" element={<Billing />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

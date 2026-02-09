@@ -134,6 +134,7 @@ app.use("/api/groups", require("./routes/groups"));
 app.use("/api/export", require("./routes/export"));
 app.use("/api/import", require("./routes/import"));
 app.use("/api/ai", require("./routes/aiInsights"));
+app.use("/api/admin", require("./routes/admin"));
 
 // 404 handler
 app.use(notFound);

@@ -14,6 +14,7 @@ import {
   DollarSign,
   Receipt,
   Sparkles,
+  Shield,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -39,7 +40,7 @@ interface AppSidebarProps {
 
 export const AppSidebar = ({ children }: AppSidebarProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -104,6 +105,15 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
 
           {/* Bottom */}
           <div className="p-4 border-t border-border space-y-1 flex-shrink-0">
+            {user?.isAdmin && (
+              <Link
+                to="/admin"
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+              >
+                <Shield className="w-5 h-5" />
+                Admin
+              </Link>
+            )}
             <Link
               to="/settings"
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"

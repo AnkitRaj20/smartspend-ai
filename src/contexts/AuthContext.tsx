@@ -9,6 +9,7 @@ interface User {
   fullName?: string;
   role?: string;
   plan?: string;
+  isAdmin?: boolean;
 }
 
 interface AuthContextType {
@@ -42,6 +43,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             fullName: response.data.fullName,
             role: response.data.role,
             plan: response.data.plan,
+            isAdmin: response.data.isAdmin,
           };
           setUser(userData);
           setSession({ accessToken });

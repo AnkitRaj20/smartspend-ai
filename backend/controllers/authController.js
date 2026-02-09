@@ -369,7 +369,7 @@ const logoutAll = async (req, res, next) => {
 const getCurrentUser = async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT u.id, u.email, u.full_name, u.email_verified, u.created_at,
+      `SELECT u.id, u.email, u.full_name, u.email_verified, u.created_at, u.is_admin,
               p.role, p.plan
        FROM users u
        LEFT JOIN profiles p ON p.id = u.id
@@ -395,6 +395,7 @@ const getCurrentUser = async (req, res, next) => {
         emailVerified: user.email_verified,
         role: user.role,
         plan: user.plan,
+        isAdmin: user.is_admin,
         createdAt: user.created_at,
       },
     });

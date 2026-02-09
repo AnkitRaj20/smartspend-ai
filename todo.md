@@ -4,7 +4,7 @@
 # remove Language & Region [done]
 # implement logging(activity and error)
 # implement user onboarding
-# implement admin dashboard
+# implement admin dashboard [done]
 # implement monitoring
 # integrate AI insights for financial advice [done]
 
