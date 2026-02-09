@@ -14,3 +14,5 @@
 # Need to give  PWA install app option on settings, as if i cross in the first time, not getting option again
 # need to fix error toast issue while login, if id and pass is incorrect, users gets refresh not able to see error properly
 # removed vapid
+
+# need to add ocr text extract in add expense so that a bill can be scanned and uploaded and can be extract the amount , description and automatic categories and other stuff with the help of ai or ocr extractor

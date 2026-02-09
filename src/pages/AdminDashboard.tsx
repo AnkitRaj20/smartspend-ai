@@ -454,18 +454,29 @@ const AdminDashboard = () => {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Admin</TableHead>
+                      <TableHead>User</TableHead>
                       <TableHead>Action</TableHead>
-                      <TableHead>Target</TableHead>
+                      <TableHead>Resource</TableHead>
+                      <TableHead>IP Address</TableHead>
                       <TableHead>Time</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {logs.logs?.map((log) => (
                       <TableRow key={log.id}>
-                        <TableCell>{log.admin_email}</TableCell>
+                        <TableCell>
+                          <div>
+                            <div className="font-medium">{log.user_name || 'System'}</div>
+                            <div className="text-sm text-muted-foreground">{log.user_email || '-'}</div>
+                          </div>
+                        </TableCell>
                         <TableCell><Badge>{log.action}</Badge></TableCell>
-                        <TableCell>{log.target_email || '-'}</TableCell>
+                        <TableCell>
+                          {log.resource_type && (
+                            <span className="text-sm">{log.resource_type}</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{log.ip_address || '-'}</TableCell>
                         <TableCell>{new Date(log.created_at).toLocaleString()}</TableCell>
                       </TableRow>
                     ))}

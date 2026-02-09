@@ -161,20 +161,40 @@ const deleteUser = asyncHandler(async (req, res) => {
 });
 
 const getActivityLogs = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 50 } = req.query;
+  const { page = 1, limit = 50, userId = '', action = '' } = req.query;
   const offset = (page - 1) * limit;
 
+  let whereClause = 'WHERE 1=1';
+  const params = [];
+  let paramCount = 1;
+
+  if (userId) {
+    whereClause += ` AND a.user_id = $${paramCount}`;
+    params.push(userId);
+    paramCount++;
+  }
+
+  if (action) {
+    whereClause += ` AND a.action = $${paramCount}`;
+    params.push(action);
+    paramCount++;
+  }
+
+  params.push(limit, offset);
   const result = await query(
-    `SELECT l.*, u.email as admin_email, t.email as target_email
-     FROM admin_activity_logs l
-     LEFT JOIN users u ON u.id = l.admin_id
-     LEFT JOIN users t ON t.id = l.target_user_id
-     ORDER BY l.created_at DESC
-     LIMIT $1 OFFSET $2`,
-    [limit, offset]
+    `SELECT a.*, u.email as user_email, u.full_name as user_name
+     FROM activity_logs a
+     LEFT JOIN users u ON u.id = a.user_id
+     ${whereClause}
+     ORDER BY a.created_at DESC
+     LIMIT $${paramCount} OFFSET $${paramCount + 1}`,
+    params
   );
 
-  const countResult = await query('SELECT COUNT(*) FROM admin_activity_logs');
+  const countResult = await query(
+    `SELECT COUNT(*) FROM activity_logs a ${whereClause}`,
+    params.slice(0, -2)
+  );
 
   return res.status(200).json(new ApiResponse(200, {
     logs: result.rows,

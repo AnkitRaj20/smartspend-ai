@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth');
+const { activityLogger } = require('../middleware/activityLogger');
 const {
   getBudget,
   updateBudget
@@ -8,18 +9,7 @@ const {
 
 router.use(authenticate);
 
-/**
- * @route   GET /api/budget
- * @desc    Get budget limits
- * @access  Private
- */
 router.get('/', getBudget);
-
-/**
- * @route   PUT /api/budget
- * @desc    Update budget limits
- * @access  Private
- */
-router.put('/', updateBudget);
+router.put('/', activityLogger('UPDATE_BUDGET', 'budget'), updateBudget);
 
 module.exports = router;
