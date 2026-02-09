@@ -106,7 +106,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Say or type: '800 petrol from HDFC yesterday'"
-          className="pr-10"
+          className="pr-10 text-foreground placeholder:text-primary-foreground/90"
           onKeyDown={(e) => e.key === "Enter" && parseAndAddExpense()}
         />
         <Button

@@ -23,19 +23,27 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await signIn(email, password);
+    try {
+      const { error } = await signIn(email, password);
 
-    if (error) {
+      if (error) {
+        toast.error("Login failed", {
+          description: error.message,
+          duration: 5000,
+        });
+        setLoading(false);
+      } else {
+        toast.success("Welcome back!", {
+          description: "Successfully logged in",
+        });
+        navigate("/dashboard");
+      }
+    } catch (err: any) {
       toast.error("Login failed", {
-        description: error.message,
+        description: err.message || "An unexpected error occurred",
         duration: 5000,
       });
       setLoading(false);
-    } else {
-      toast.success("Welcome back!", {
-        description: "Successfully logged in",
-      });
-      navigate("/dashboard");
     }
   };
 

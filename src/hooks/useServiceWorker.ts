@@ -1,91 +1,130 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
-const UPDATE_CHECK_KEY = 'pwa-last-update-check';
 const OFFLINE_READY_KEY = 'pwa-offline-ready-shown';
+const UPDATE_DISMISSED_KEY = 'pwa-update-dismissed';
+const UPDATE_CHECK_INTERVAL = 60 * 60 * 1000; // 1 hour
+
+function isPWAInstalled(): boolean {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const isIOSStandalone = (window.navigator as any).standalone === true;
+  return isStandalone || isIOSStandalone;
+}
 
 export function useServiceWorker() {
   const [needRefresh, setNeedRefresh] = useState(false);
   const [offlineReady, setOfflineReady] = useState(false);
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
-  const [lastUpdateCheck, setLastUpdateCheck] = useState<number>(() => {
-    // Initialize from localStorage
-    const stored = localStorage.getItem(UPDATE_CHECK_KEY);
-    return stored ? parseInt(stored, 10) : 0;
-  });
+  const isInstalled = isPWAInstalled();
+  const updateShownRef = useRef(false);
 
   useEffect(() => {
-    // Check if service worker is supported
     if (!('serviceWorker' in navigator)) {
+      console.log('[PWA] Service Worker not supported');
       return;
     }
 
-    // Get the service worker registration
-    navigator.serviceWorker.ready.then((reg) => {
-      setRegistration(reg);
+    // Only process updates if app is installed
+    if (!isInstalled) {
+      console.log('[PWA] Not installed - skipping update checks');
+      return;
+    }
+
+    let updateCheckInterval: NodeJS.Timeout;
+    let isRefreshing = false;
+
+    const showUpdateNotification = () => {
+      if (updateShownRef.current) return;
       
-      // Show offline ready notification only once
-      const hasShownOfflineReady = localStorage.getItem(OFFLINE_READY_KEY);
-      if (!hasShownOfflineReady) {
-        setOfflineReady(true);
-        localStorage.setItem(OFFLINE_READY_KEY, 'true');
+      const dismissed = sessionStorage.getItem(UPDATE_DISMISSED_KEY);
+      if (dismissed) {
+        console.log('[PWA] Update already dismissed this session');
+        return;
       }
 
-      // Check for updates every hour
-      const interval = setInterval(() => {
-        console.log('Checking for SW updates...');
-        reg.update();
-      }, 60 * 60 * 1000); // 1 hour
+      console.log('[PWA] Showing update notification');
+      setNeedRefresh(true);
+      updateShownRef.current = true;
+    };
 
-      return () => clearInterval(interval);
-    });
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        console.log('[PWA] Service Worker ready');
+        setRegistration(reg);
 
-    // Listen for controller change (new service worker activated)
-    let updateTimeout: NodeJS.Timeout;
+        const hasShownOfflineReady = localStorage.getItem(OFFLINE_READY_KEY);
+        if (!hasShownOfflineReady) {
+          console.log('[PWA] Showing offline ready notification');
+          setOfflineReady(true);
+          localStorage.setItem(OFFLINE_READY_KEY, 'true');
+        }
+
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateNotification();
+        }
+
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          console.log('[PWA] Update found');
+          
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateNotification();
+              }
+            });
+          }
+        });
+
+        updateCheckInterval = setInterval(() => {
+          reg.update().catch(err => console.error('[PWA] Update check failed:', err));
+        }, UPDATE_CHECK_INTERVAL);
+      })
+      .catch(err => {
+        console.error('[PWA] Service Worker ready error:', err);
+      });
+
     const handleControllerChange = () => {
-      const now = Date.now();
-      const stored = localStorage.getItem(UPDATE_CHECK_KEY);
-      const lastCheck = stored ? parseInt(stored, 10) : 0;
-      const timeSinceLastUpdate = now - lastCheck;
-      
-      // Prevent showing notification too frequently (cooldown: 5 minutes)
-      if (timeSinceLastUpdate > 5 * 60 * 1000) {
-        setNeedRefresh(true);
-        setLastUpdateCheck(now);
-        localStorage.setItem(UPDATE_CHECK_KEY, now.toString());
-      }
+      if (isRefreshing) return;
+      isRefreshing = true;
+      console.log('[PWA] Controller changed - reloading');
+      sessionStorage.removeItem(UPDATE_DISMISSED_KEY);
+      window.location.reload();
     };
 
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
 
     return () => {
+      if (updateCheckInterval) {
+        clearInterval(updateCheckInterval);
+      }
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
-      if (updateTimeout) clearTimeout(updateTimeout);
     };
-  }, []);
+  }, [isInstalled]);
 
-  const checkForUpdate = async () => {
-    if (registration) {
-      await registration.update();
+  const updateApp = async () => {
+    console.log('[PWA] User clicked update');
+    
+    if (!registration?.waiting) {
+      console.log('[PWA] No waiting service worker');
+      return;
     }
-  };
 
-  const updateApp = () => {
-    // Clear the notification state and timestamp before reloading
+    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     setNeedRefresh(false);
-    localStorage.removeItem(UPDATE_CHECK_KEY);
-    window.location.reload();
   };
 
   const closeNotification = () => {
+    console.log('[PWA] Notification dismissed');
     setNeedRefresh(false);
     setOfflineReady(false);
+    sessionStorage.setItem(UPDATE_DISMISSED_KEY, 'true');
   };
 
   return {
-    needRefresh,
-    offlineReady,
+    needRefresh: needRefresh && isInstalled,
+    offlineReady: offlineReady && isInstalled,
     updateApp,
     closeNotification,
-    checkForUpdate,
+    isInstalled,
   };
 }

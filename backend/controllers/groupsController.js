@@ -271,10 +271,11 @@ const addGroupMember = async (req, res, next) => {
       [id, userId, name, email]
     );
 
-    // Send notification to the added member if they're a registered user
+    // Send notification to the added member if they're a registered user (async)
     if (userId) {
       const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
-      await createGroupNotification(userId, groupResult.rows[0].name, 'added');
+      createGroupNotification(userId, groupResult.rows[0].name, 'added')
+        .catch(err => console.error('Failed to send member added notification:', err.message));
     }
 
     res.status(201).json({
@@ -500,26 +501,25 @@ const createGroupExpense = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify all group members about new expense
+    // Notify all group members about new expense (in parallel)
     const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
     const membersResult = await query(
-      'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
-      [id]
+      'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL AND user_id != $2',
+      [id, req.user.id]
     );
 
-    console.log(`📢 Notifying ${membersResult.rows.length} members about new expense in group "${groupResult.rows[0]?.name}"`);
+    const groupName = groupResult.rows[0]?.name;
+    console.log(`📢 Notifying ${membersResult.rows.length} members about new expense in group "${groupName}"`);
 
-    for (const member of membersResult.rows) {
-      if (member.user_id !== req.user.id) {
-        console.log(`📤 Sending notification to user ${member.user_id}`);
-        try {
-          await createGroupNotification(member.user_id, groupResult.rows[0].name, 'expense_added', amount);
-          console.log(`✅ Notification created for user ${member.user_id}`);
-        } catch (notifError) {
-          console.error(`❌ Failed to notify user ${member.user_id}:`, notifError);
-        }
-      }
-    }
+    // Send notifications in parallel (don't wait for completion)
+    const notificationPromises = membersResult.rows.map(member => 
+      createGroupNotification(member.user_id, groupName, 'expense_added', amount)
+        .then(() => console.log(`✅ Notification sent to user ${member.user_id}`))
+        .catch(err => console.error(`❌ Failed to notify user ${member.user_id}:`, err.message))
+    );
+
+    // Don't wait for notifications to complete
+    Promise.all(notificationPromises).catch(() => {});
 
     res.status(201).json({
       success: true,
@@ -796,17 +796,29 @@ const createSettlement = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify involved members about settlement
+    // Notify involved members about settlement (in parallel)
     const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
     const payerResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_by_member_id]);
     const recipientResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_to_member_id]);
 
+    const groupName = groupResult.rows[0]?.name;
+    const notificationPromises = [];
+
     if (payerResult.rows[0]?.user_id) {
-      await createGroupNotification(payerResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+      notificationPromises.push(
+        createGroupNotification(payerResult.rows[0].user_id, groupName, 'settled', amount)
+          .catch(err => console.error(`Failed to notify payer:`, err.message))
+      );
     }
     if (recipientResult.rows[0]?.user_id) {
-      await createGroupNotification(recipientResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+      notificationPromises.push(
+        createGroupNotification(recipientResult.rows[0].user_id, groupName, 'settled', amount)
+          .catch(err => console.error(`Failed to notify recipient:`, err.message))
+      );
     }
+
+    // Don't wait for notifications
+    Promise.all(notificationPromises).catch(() => {});
 
     res.status(201).json({
       success: true,
@@ -925,8 +937,9 @@ const joinGroupByInvite = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify user about joining group
-    await createGroupNotification(req.user.id, group.name, 'added');
+    // Notify user about joining group (async)
+    createGroupNotification(req.user.id, group.name, 'added')
+      .catch(err => console.error('Failed to send join notification:', err.message));
 
     res.json({
       success: true,

@@ -3,13 +3,14 @@ import App from "./App.tsx";
 import "./index.css";
 import { initTheme } from "./lib/theme";
 import { initOneSignal } from "./services/oneSignalService";
+import "./lib/pwa-utils"; // Initialize PWA debug utilities
 
 initTheme();
 
 // Initialize OneSignal
 initOneSignal();
 
-// OneSignal manages its own service worker registration via index.html.
-// Registering another SW here can take over the scope and break OneSignal.
+// VitePWA handles service worker registration automatically
+// The update notification system in useServiceWorker.ts will handle updates
 
 createRoot(document.getElementById("root")!).render(<App />);

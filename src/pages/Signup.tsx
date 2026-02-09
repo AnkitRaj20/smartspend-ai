@@ -32,19 +32,28 @@ const Signup = () => {
     }
 
     setLoading(true);
-    const { error } = await signUp(email, password, name);
+    
+    try {
+      const { error } = await signUp(email, password, name);
 
-    if (error) {
+      if (error) {
+        toast.error("Signup failed", {
+          description: error.message,
+          duration: 5000,
+        });
+        setLoading(false);
+      } else {
+        toast.success("Account created!", {
+          description: "Welcome to Finoryx",
+        });
+        navigate("/dashboard");
+      }
+    } catch (err: any) {
       toast.error("Signup failed", {
-        description: error.message,
+        description: err.message || "An unexpected error occurred",
         duration: 5000,
       });
       setLoading(false);
-    } else {
-      toast.success("Account created!", {
-        description: "Welcome to Finoryx",
-      });
-      navigate("/dashboard");
     }
   };
 

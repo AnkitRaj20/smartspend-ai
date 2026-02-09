@@ -72,6 +72,7 @@ import { OneSignalNotificationSettings } from "@/components/OneSignalNotificatio
 import { OneSignalDebug } from "@/components/OneSignalDebug";
 import { OneSignalProductionDebug } from "@/components/OneSignalProductionDebug";
 import { CheckForUpdatesButton } from "@/components/CheckForUpdatesButton";
+import { clearPWAData } from "@/lib/pwa-utils";
 
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -182,6 +183,18 @@ export default function Settings() {
 
     // Clear the deferredPrompt
     setDeferredPrompt(null);
+  };
+
+  const handlePWAReset = () => {
+    try {
+      clearPWAData();
+      toast.success("PWA cache cleared! Refresh to apply.", {
+        description: "Update notifications have been reset.",
+        duration: 3000,
+      });
+    } catch (error) {
+      toast.error("Failed to clear PWA cache");
+    }
   };
 
   const fetchUserData = async () => {
@@ -1098,6 +1111,28 @@ export default function Settings() {
                   </p>
                 </div>
                 <CheckForUpdatesButton />
+                
+                {/* PWA Reset Option */}
+                {window.matchMedia('(display-mode: standalone)').matches && (
+                  <div className="pt-4 border-t">
+                    <div className="p-4 rounded-lg bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800 mb-3">
+                      <p className="text-sm font-medium text-orange-900 dark:text-orange-100 mb-1">
+                        Seeing repeated update notifications?
+                      </p>
+                      <p className="text-xs text-orange-700 dark:text-orange-300">
+                        Reset the app cache if you keep seeing update notifications after updating.
+                      </p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={handlePWAReset}
+                      className="w-full"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Reset App Cache
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

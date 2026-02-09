@@ -59,6 +59,14 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Skip auth redirects for login/register endpoints
+    const isAuthEndpoint = originalRequest.url?.includes('/auth/login') || 
+                          originalRequest.url?.includes('/auth/register');
+    
+    if (isAuthEndpoint) {
+      return Promise.reject(error);
+    }
+
     // Handle token revocation
     if (error.response?.data?.code === 'TOKEN_REVOKED') {
       localStorage.removeItem('accessToken');
@@ -115,7 +123,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    // Other 401 errors
+    // Other 401 errors - but not on auth endpoints
     if (error.response?.status === 401) {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
