@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { authService } from "@/services/authService";
 import { setOneSignalUserId, removeOneSignalUserId } from "@/services/oneSignalService";
+import { scheduleTokenRefresh } from "@/services/api";
 
 interface User {
   id: string;
@@ -45,6 +46,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setUser(userData);
           setSession({ accessToken });
           
+          // Schedule automatic token refresh
+          scheduleTokenRefresh();
+          
           // Set OneSignal user ID (non-blocking)
           try {
             await setOneSignalUserId(userData.id);
@@ -82,6 +86,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       });
       setSession({ accessToken: response.data.accessToken });
       
+      // Schedule automatic token refresh
+      scheduleTokenRefresh();
+      
       // Set OneSignal user ID after sign up (non-blocking)
       try {
         await setOneSignalUserId(response.data.user.id);
@@ -111,6 +118,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       };
       setUser(userData);
       setSession({ accessToken: response.data.accessToken });
+      
+      // Schedule automatic token refresh
+      scheduleTokenRefresh();
       
       // Set OneSignal user ID (non-blocking)
       try {
