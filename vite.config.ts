@@ -43,9 +43,10 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
         skipWaiting: false,
-        clientsClaim: false, // Don't auto-claim clients, let user control
+        clientsClaim: false,
         navigateFallback: null,
         cleanupOutdatedCaches: true,
+        sourcemap: false,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
