@@ -19,6 +19,7 @@ import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
 import Insights from "./pages/Insights";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboardExtended from "./pages/AdminDashboardExtended";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();

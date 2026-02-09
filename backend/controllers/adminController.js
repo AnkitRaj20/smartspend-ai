@@ -47,7 +47,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
 });
 
 const getUsers = asyncHandler(async (req, res) => {
-  const { page = 1, limit = 20, search = '', plan = '' } = req.query;
+  const { page = 1, limit = 20, search = '', plan = '', status = '' } = req.query;
   const offset = (page - 1) * limit;
 
   let whereClause = 'WHERE 1=1';
@@ -63,6 +63,12 @@ const getUsers = asyncHandler(async (req, res) => {
   if (plan) {
     whereClause += ` AND p.plan = $${paramCount}`;
     params.push(plan);
+    paramCount++;
+  }
+
+  if (status) {
+    whereClause += ` AND u.status = $${paramCount}`;
+    params.push(status);
     paramCount++;
   }
 
