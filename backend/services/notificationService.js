@@ -18,33 +18,56 @@ async function createNotification(userId, { type, title, message, data = null })
     const shouldSendPush = ['budget_alert', 'group_update'].includes(type);
     
     if (shouldSendPush) {
-      // Try OneSignal first (better mobile reliability)
-      const oneSignalSent = await sendToUser(userId, {
-        title,
-        message,
-        url: '/',
-        data: data || {},
-      }).catch(err => {
-        console.error('OneSignal failed:', err);
-        return { success: false };
-      });
-      
-      // Fallback to web-push if OneSignal fails or not configured
-      if (!oneSignalSent || !oneSignalSent.success) {
-        console.log('Falling back to web-push');
-        await sendPushNotification(userId, {
-          title,
-          body: message,
-          data,
-          url: '/',
-        }).catch(err => console.error('Web-push also failed:', err));
-      }
+      // Send push notification asynchronously (don't block)
+      sendPushToUser(userId, title, message, data).catch(err => 
+        console.error(`Push notification failed for user ${userId}:`, err.message)
+      );
     }
     
     return result.rows[0];
   } catch (error) {
     console.error('Error creating notification:', error);
     throw error;
+  }
+}
+
+/**
+ * Send push notification to a user (tries OneSignal first, then web-push)
+ */
+async function sendPushToUser(userId, title, message, data) {
+  try {
+    // Try OneSignal first
+    const oneSignalResult = await sendToUser(userId, {
+      title,
+      message,
+      url: '/',
+      data: data || {},
+    }).catch(err => ({ success: false, error: err.message }));
+    
+    if (oneSignalResult.success) {
+      console.log(`✅ OneSignal notification sent to user ${userId}`);
+      return true;
+    }
+    
+    // Fallback to web-push
+    console.log(`Trying web-push for user ${userId}`);
+    const webPushSent = await sendPushNotification(userId, {
+      title,
+      body: message,
+      data,
+      url: '/',
+    });
+    
+    if (webPushSent) {
+      console.log(`✅ Web-push notification sent to user ${userId}`);
+      return true;
+    }
+    
+    console.log(`⚠️ No push subscriptions for user ${userId}`);
+    return false;
+  } catch (error) {
+    console.error(`❌ Push failed for user ${userId}:`, error.message);
+    return false;
   }
 }
 
