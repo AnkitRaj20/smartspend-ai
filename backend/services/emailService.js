@@ -36,16 +36,23 @@ function loadTemplate(templateName, variables = {}) {
  * @param {object} options - Email options
  * @returns {Promise} Resend response
  */
-async function sendEmail({ to, subject, html }) {
+async function sendEmail({ to, subject, html, text }) {
     try {
-        const response = await resend.emails.send({
-            // from: EMAIL_CONFIG.from,
+        const emailData = {
             from: "Finoryx <no-reply@ankitcodes.tech>",
             to,
             subject,
-            html,
             reply_to: EMAIL_CONFIG.replyTo,
-        });
+        };
+        
+        // Use HTML if provided, otherwise use text
+        if (html) {
+            emailData.html = html;
+        } else if (text) {
+            emailData.text = text;
+        }
+        
+        const response = await resend.emails.send(emailData);
 
         console.log(`✅ Email sent to ${to}: ${subject}`);
         return response;

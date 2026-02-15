@@ -65,10 +65,24 @@ const createGroup = async (req, res, next) => {
   try {
     const { name, description } = req.body;
 
-    if (!name) {
+    if (!name || name.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: 'Group name is required'
+      });
+    }
+
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Group name must be less than 100 characters'
+      });
+    }
+
+    if (description && description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
       });
     }
 
@@ -214,6 +228,21 @@ const addGroupMember = async (req, res, next) => {
       });
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid email format'
+      });
+    }
+
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name must be less than 100 characters'
+      });
+    }
+
     // Check if email already exists in group
     const existing = await query(
       'SELECT id FROM group_members WHERE group_id = $1 AND email = $2',
@@ -242,10 +271,11 @@ const addGroupMember = async (req, res, next) => {
       [id, userId, name, email]
     );
 
-    // Send notification to the added member if they're a registered user
+    // Send notification to the added member if they're a registered user (async)
     if (userId) {
       const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
-      await createGroupNotification(userId, groupResult.rows[0].name, 'added');
+      createGroupNotification(userId, groupResult.rows[0].name, 'added')
+        .catch(err => console.error('Failed to send member added notification:', err.message));
     }
 
     res.status(201).json({
@@ -326,8 +356,8 @@ const removeGroupMember = async (req, res, next) => {
 const getGroupExpenses = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
     // Get total count
@@ -399,11 +429,27 @@ const createGroupExpense = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id } = req.body;
+    console.log('🔍 RAW BODY:', JSON.stringify(req.body, null, 2));
+    console.log('🔍 splits after destructure:', splits, typeof splits, Array.isArray(splits));
 
     if (!description || !amount || !paid_by_member_id) {
       return res.status(400).json({
         success: false,
         message: 'Description, amount, and paid_by_member_id are required'
+      });
+    }
+
+    if (isNaN(amount) || amount <= 0 || amount > 999999999) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid amount'
+      });
+    }
+
+    if (description.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be less than 500 characters'
       });
     }
 
@@ -419,16 +465,56 @@ const createGroupExpense = async (req, res, next) => {
 
     const expense = expenseResult.rows[0];
 
-    // Create splits
-    if (splits && splits.length > 0) {
-      for (const split of splits) {
-        await client.query(
-          `INSERT INTO group_expense_splits (expense_id, member_id, amount)
-           VALUES ($1, $2, $3)`,
-          [expense.id, split.member_id, split.amount]
-        );
-      }
+    // Debug logging
+    console.log('✅ Created expense:', {
+      id: expense.id,
+      description: expense.description,
+      amount: expense.amount,
+      splitType: expense.split_type
+    });
+    console.log('📋 Received splits:', splits, 'Type:', typeof splits, 'Is Array:', Array.isArray(splits));
+
+    // CRITICAL: Always create splits
+    if (!Array.isArray(splits) || splits.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: 'Splits are required! Please provide an array of splits.'
+      });
     }
+
+    // Validate splits sum to expense amount (with small tolerance for rounding)
+    const splitsTotal = splits.reduce((sum, split) => sum + parseFloat(split.amount), 0);
+    const expenseAmount = parseFloat(expense.amount);
+    if (Math.abs(splitsTotal - expenseAmount) > 0.02) {
+      console.error('❌ Splits sum mismatch:', {
+        splitsTotal,
+        expenseAmount,
+        difference: splitsTotal - expenseAmount
+      });
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        success: false,
+        message: `Splits total (₹${splitsTotal.toFixed(2)}) must equal expense amount (₹${expenseAmount.toFixed(2)})`
+      });
+    }
+
+    // Create splits
+    for (const split of splits) {
+      console.log('💾 Creating split:', {
+        expense_id: expense.id,
+        member_id: split.memberId || split.member_id,
+        amount: split.amount
+      });
+
+      await client.query(
+        `INSERT INTO group_expense_splits (expense_id, member_id, amount)
+         VALUES ($1, $2, $3)`,
+        [expense.id, split.memberId || split.member_id, split.amount]
+      );
+    }
+
+    console.log('✅ All splits created successfully');
 
     // Create personal expense if requested
     if (record_in_personal) {
@@ -457,26 +543,25 @@ const createGroupExpense = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify all group members about new expense
-    try {
-      const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
-      const membersResult = await client.query(
-        'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL',
-        [id]
-      );
+    // Notify all group members about new expense (in parallel)
+    const groupResult = await query('SELECT name FROM groups WHERE id = $1', [id]);
+    const membersResult = await query(
+      'SELECT user_id FROM group_members WHERE group_id = $1 AND user_id IS NOT NULL AND user_id != $2',
+      [id, req.user.id]
+    );
 
-      console.log(`Creating notifications for ${membersResult.rows.length} members`);
+    const groupName = groupResult.rows[0]?.name;
+    console.log(`📢 Notifying ${membersResult.rows.length} members about new expense in group "${groupName}"`);
 
-      for (const member of membersResult.rows) {
-        if (member.user_id !== req.user.id) {
-          console.log(`Creating notification for user ${member.user_id}`);
-          await createGroupNotification(member.user_id, groupResult.rows[0].name, 'expense_added', amount);
-        }
-      }
-    } catch (notifError) {
-      console.error('Error creating notifications:', notifError);
-      // Don't fail the request if notifications fail
-    }
+    // Send notifications in parallel (don't wait for completion)
+    const notificationPromises = membersResult.rows.map(member =>
+      createGroupNotification(member.user_id, groupName, 'expense_added', amount)
+        .then(() => console.log(`✅ Notification sent to user ${member.user_id}`))
+        .catch(err => console.error(`❌ Failed to notify user ${member.user_id}:`, err.message))
+    );
+
+    // Don't wait for notifications to complete
+    Promise.all(notificationPromises).catch(() => { });
 
     res.status(201).json({
       success: true,
@@ -639,8 +724,8 @@ const getGroupBalances = async (req, res, next) => {
 const getGroupSettlements = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
     const offset = (page - 1) * limit;
 
     // Get total count
@@ -697,6 +782,20 @@ const createSettlement = async (req, res, next) => {
       });
     }
 
+    if (isNaN(amount) || amount <= 0 || amount > 999999999) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid amount'
+      });
+    }
+
+    if (note && note.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Note must be less than 500 characters'
+      });
+    }
+
     await client.query('BEGIN');
 
     const result = await client.query(
@@ -739,17 +838,29 @@ const createSettlement = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify involved members about settlement
+    // Notify involved members about settlement (in parallel)
     const groupResult = await client.query('SELECT name FROM groups WHERE id = $1', [id]);
     const payerResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_by_member_id]);
     const recipientResult = await client.query('SELECT user_id FROM group_members WHERE id = $1', [paid_to_member_id]);
 
+    const groupName = groupResult.rows[0]?.name;
+    const notificationPromises = [];
+
     if (payerResult.rows[0]?.user_id) {
-      await createGroupNotification(payerResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+      notificationPromises.push(
+        createGroupNotification(payerResult.rows[0].user_id, groupName, 'settled', amount)
+          .catch(err => console.error(`Failed to notify payer:`, err.message))
+      );
     }
     if (recipientResult.rows[0]?.user_id) {
-      await createGroupNotification(recipientResult.rows[0].user_id, groupResult.rows[0].name, 'settled', amount);
+      notificationPromises.push(
+        createGroupNotification(recipientResult.rows[0].user_id, groupName, 'settled', amount)
+          .catch(err => console.error(`Failed to notify recipient:`, err.message))
+      );
     }
+
+    // Don't wait for notifications
+    Promise.all(notificationPromises).catch(() => { });
 
     res.status(201).json({
       success: true,
@@ -868,8 +979,9 @@ const joinGroupByInvite = async (req, res, next) => {
 
     await client.query('COMMIT');
 
-    // Notify user about joining group
-    await createGroupNotification(req.user.id, group.name, 'added');
+    // Notify user about joining group (async)
+    createGroupNotification(req.user.id, group.name, 'added')
+      .catch(err => console.error('Failed to send join notification:', err.message));
 
     res.json({
       success: true,
@@ -881,6 +993,208 @@ const joinGroupByInvite = async (req, res, next) => {
     next(error);
   } finally {
     client.release();
+  }
+};
+
+/**
+ * Get aggregated expense splits by member (for analytics)
+ * Returns total amount owed by each member based on expense splits
+ */
+const getGroupExpenseSplitsSummary = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      `SELECT 
+        ges.member_id,
+        gm.name,
+        gm.email,
+        SUM(ges.amount) as total_owed
+       FROM group_expense_splits ges
+       JOIN group_expenses ge ON ge.id = ges.expense_id
+       JOIN group_members gm ON gm.id = ges.member_id
+       WHERE ge.group_id = $1
+       GROUP BY ges.member_id, gm.name, gm.email
+       ORDER BY total_owed DESC`,
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: result.rows
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Debug endpoint: Get group debug info
+ * Shows all members, balances, and checks for duplicates
+ */
+const getGroupDebugInfo = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    // Get all members
+    const membersResult = await query(
+      `SELECT id, user_id, name, email, joined_at
+       FROM group_members
+       WHERE group_id = $1
+       ORDER BY joined_at`,
+      [id]
+    );
+
+    // Get balances
+    const balancesResult = await query(
+      'SELECT * FROM get_group_balances($1)',
+      [id]
+    );
+
+    // Check for duplicate user_ids
+    const duplicatesResult = await query(
+      `SELECT user_id, COUNT(*) as count
+       FROM group_members
+       WHERE group_id = $1 AND user_id IS NOT NULL
+       GROUP BY user_id
+       HAVING COUNT(*) > 1`,
+      [id]
+    );
+
+    // Calculate sum of balances (should be 0)
+    const sumResult = await query(
+      'SELECT SUM(balance) as total FROM get_group_balances($1)',
+      [id]
+    );
+
+    // Get all expenses
+    const expensesResult = await query(
+      `SELECT ge.id, ge.description, ge.amount, ge.split_type, ge.date,
+              gm.name as paid_by_name
+       FROM group_expenses ge
+       JOIN group_members gm ON gm.id = ge.paid_by_member_id
+       WHERE ge.group_id = $1
+       ORDER BY ge.date DESC`,
+      [id]
+    );
+
+    // Get all expense splits
+    const splitsResult = await query(
+      `SELECT ge.description as expense_desc, ge.amount as total_amount,
+              gm.name as member_name, ges.amount as owed_amount
+       FROM group_expense_splits ges
+       JOIN group_expenses ge ON ge.id = ges.expense_id
+       JOIN group_members gm ON gm.id = ges.member_id
+       WHERE ge.group_id = $1
+       ORDER BY ge.date DESC, gm.name`,
+      [id]
+    );
+
+    // Calculate detailed breakdown
+    const breakdownResult = await query(
+      `SELECT 
+        gm.name,
+        COALESCE(SUM(CASE WHEN ge.paid_by_member_id = gm.id THEN ge.amount ELSE 0 END), 0) as total_paid,
+        COALESCE(SUM(ges.amount), 0) as total_owed
+       FROM group_members gm
+       LEFT JOIN group_expenses ge ON ge.group_id = gm.group_id
+       LEFT JOIN group_expense_splits ges ON ges.member_id = gm.id
+       WHERE gm.group_id = $1
+       GROUP BY gm.id, gm.name`,
+      [id]
+    );
+
+    res.json({
+      success: true,
+      data: {
+        members: membersResult.rows,
+        balances: balancesResult.rows,
+        duplicates: duplicatesResult.rows,
+        balanceSum: Number(sumResult.rows[0]?.total || 0),
+        isValid: Math.abs(Number(sumResult.rows[0]?.total || 0)) < 0.01,
+        expenses: expensesResult.rows,
+        splits: splitsResult.rows,
+        breakdown: breakdownResult.rows
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Repair endpoint: Fix missing expense splits
+ * Finds expenses with no splits and creates them based on split_type
+ */
+const repairGroupExpenseSplits = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+
+      // Find all members in the group
+      const membersResult = await client.query(
+        'SELECT id FROM group_members WHERE group_id = $1',
+        [id]
+      );
+      const members = membersResult.rows;
+
+      // Find expenses with missing or incomplete splits
+      const expensesWithoutSplitsResult = await client.query(
+        `SELECT ge.id, ge.amount, ge.split_type
+         FROM group_expenses ge
+         LEFT JOIN group_expense_splits ges ON ges.expense_id = ge.id
+         WHERE ge.group_id = $1
+         GROUP BY ge.id, ge.amount, ge.split_type
+         HAVING COUNT(ges.id) < $2`,
+        [id, members.length]
+      );
+
+      let repairedCount = 0;
+
+      for (const expense of expensesWithoutSplitsResult.rows) {
+        // Delete existing splits for this expense (if any partial splits exist)
+        await client.query(
+          'DELETE FROM group_expense_splits WHERE expense_id = $1',
+          [expense.id]
+        );
+
+        // Create new splits based on split_type
+        if (expense.split_type === 'equal') {
+          const splitAmount = (parseFloat(expense.amount) / members.length).toFixed(2);
+
+          for (const member of members) {
+            await client.query(
+              'INSERT INTO group_expense_splits (expense_id, member_id, amount) VALUES ($1, $2, $3)',
+              [expense.id, member.id, splitAmount]
+            );
+          }
+          repairedCount++;
+        }
+        // For unequal/percentage splits without data, we can't auto-repair
+        // Those would need manual intervention
+      }
+
+      await client.query('COMMIT');
+
+      res.json({
+        success: true,
+        message: `Repaired ${repairedCount} expenses`,
+        data: {
+          repairedCount,
+          totalChecked: expensesWithoutSplitsResult.rows.length
+        }
+      });
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -896,6 +1210,7 @@ module.exports = {
   removeGroupMember,
   getGroupExpenses,
   getExpenseSplits,
+  getGroupExpenseSplitsSummary,
   createGroupExpense,
   updateGroupExpense,
   deleteGroupExpense,
@@ -903,5 +1218,7 @@ module.exports = {
   getGroupSettlements,
   createSettlement,
   deleteSettlement,
-  joinGroupByInvite
+  joinGroupByInvite,
+  getGroupDebugInfo,
+  repairGroupExpenseSplits
 };

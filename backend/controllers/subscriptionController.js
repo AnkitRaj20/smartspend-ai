@@ -63,8 +63,7 @@ const createSubscription = async (req, res) => {
         console.error('Error creating subscription:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to create subscription',
-            error: error.message,
+            message: 'Failed to create subscription'
         });
     }
 };
@@ -115,8 +114,7 @@ const getCurrentSubscription = async (req, res) => {
         console.error('Error getting subscription:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to get subscription',
-            error: error.message,
+            message: 'Failed to get subscription'
         });
     }
 };
@@ -147,8 +145,7 @@ const getBillingHistory = async (req, res) => {
         console.error('Error getting billing history:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to get billing history',
-            error: error.message,
+            message: 'Failed to get billing history'
         });
     }
 };
@@ -192,8 +189,7 @@ const cancelSubscription = async (req, res) => {
         console.error('Error canceling subscription:', error);
         res.status(500).json({
             success: false,
-            message: 'Failed to cancel subscription',
-            error: error.message,
+            message: 'Failed to cancel subscription'
         });
     }
 };
@@ -204,7 +200,17 @@ const cancelSubscription = async (req, res) => {
 const handleWebhook = async (req, res) => {
     try {
         const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+        
+        if (!webhookSecret) {
+            console.error('Webhook secret not configured');
+            return res.status(500).json({ error: 'Server configuration error' });
+        }
+        
         const signature = req.headers['x-razorpay-signature'];
+        
+        if (!signature) {
+            return res.status(400).json({ error: 'Missing signature' });
+        }
 
         // Verify webhook signature
         const expectedSignature = crypto

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Wallet, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -23,15 +23,28 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await signIn(email, password);
+    try {
+      const { error } = await signIn(email, password);
 
-    if (error) {
-      toast({ title: "Login failed", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Welcome back!", description: "Successfully logged in" });
-      navigate("/dashboard");
+      if (error) {
+        toast.error("Login failed", {
+          description: error.message,
+          duration: 5000,
+        });
+        setLoading(false);
+      } else {
+        toast.success("Welcome back!", {
+          description: "Successfully logged in",
+        });
+        navigate("/dashboard");
+      }
+    } catch (err: any) {
+      toast.error("Login failed", {
+        description: err.message || "An unexpected error occurred",
+        duration: 5000,
+      });
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (

@@ -147,7 +147,7 @@ const Recurring = () => {
     <AppSidebar>
       {/* Header */}
       <header className="glass border-b border-border">
-        <div className="flex items-center justify-between p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4">
           <div>
             <h1 className="font-display text-xl font-bold text-foreground">
               Recurring Transactions
@@ -163,11 +163,11 @@ const Recurring = () => {
             </div>
             <Button
               variant="hero"
-              className="gap-2"
+              className="gap-2 w-full sm:w-auto"
               onClick={() => setAddRecurringOpen(true)}
             >
               <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Add Recurring</span>
+              <span>Add Recurring</span>
             </Button>
           </div>
         </div>
@@ -197,13 +197,13 @@ const Recurring = () => {
         {/* Net Monthly Impact */}
         <Card className={stats.netMonthly >= 0 ? "border-success/50" : "border-destructive/50"}>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground mb-1">
                   Estimated Monthly Net Impact
                 </p>
                 <p
-                  className={`text-3xl font-bold font-display ${
+                  className={`text-2xl sm:text-3xl font-bold font-display ${
                     stats.netMonthly >= 0 ? "text-success" : "text-destructive"
                   }`}
                 >
@@ -211,7 +211,7 @@ const Recurring = () => {
                   {Math.abs(stats.netMonthly).toFixed(2)}
                 </p>
               </div>
-              <div className="text-muted-foreground text-sm text-right">
+              <div className="text-muted-foreground text-sm flex gap-4 sm:flex-col sm:gap-0 sm:text-right">
                 <p>Income: ₹{stats.monthlyIncome.toFixed(2)}</p>
                 <p>Expenses: ₹{stats.monthlyExpenses.toFixed(2)}</p>
               </div>

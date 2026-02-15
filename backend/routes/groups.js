@@ -13,6 +13,7 @@ const {
   removeGroupMember,
   getGroupExpenses,
   getExpenseSplits,
+  getGroupExpenseSplitsSummary,
   createGroupExpense,
   updateGroupExpense,
   deleteGroupExpense,
@@ -20,7 +21,9 @@ const {
   getGroupSettlements,
   createSettlement,
   deleteSettlement,
-  joinGroupByInvite
+  joinGroupByInvite,
+  getGroupDebugInfo,
+  repairGroupExpenseSplits
 } = require('../controllers/groupsController');
 
 router.use(authenticate);
@@ -47,6 +50,9 @@ router.delete('/:id/expenses/:expenseId', deleteGroupExpense);
 // Get expense splits
 router.get('/expenses/:expenseId/splits', getExpenseSplits);
 
+// Get aggregated expense splits summary (for analytics)
+router.get('/:id/expense-splits-summary', getGroupExpenseSplitsSummary);
+
 // Group balance routes
 router.get('/:id/balances', getGroupBalances);
 
@@ -54,6 +60,12 @@ router.get('/:id/balances', getGroupBalances);
 router.get('/:id/settlements', getGroupSettlements);
 router.post('/:id/settlements', createSettlement);
 router.delete('/:id/settlements/:settlementId', deleteSettlement);
+
+// Debug route (remove in production)
+router.get('/:id/debug', getGroupDebugInfo);
+
+// Repair route - Fix missing expense splits
+router.post('/:id/repair-splits', repairGroupExpenseSplits);
 
 // Join group by invite code
 router.post('/join/:inviteCode', joinGroupByInvite);

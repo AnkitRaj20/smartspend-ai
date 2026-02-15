@@ -12,8 +12,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.png'],
+      injectRegister: 'auto',
       manifest: {
         name: 'Finoryx - Smart Expense Tracker',
         short_name: 'Finoryx',
@@ -41,6 +42,11 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        skipWaiting: false,
+        clientsClaim: false,
+        navigateFallback: null,
+        cleanupOutdatedCaches: true,
+        sourcemap: false,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -85,7 +91,8 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       devOptions: {
-        enabled: false
+        enabled: mode === 'development', // Only enable in dev mode
+        type: 'module'
       }
     })
   ],

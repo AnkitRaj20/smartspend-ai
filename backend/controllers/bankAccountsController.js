@@ -36,10 +36,24 @@ const createBankAccount = async (req, res, next) => {
   try {
     const { name, initial_balance } = req.body;
 
-    if (!name) {
+    if (!name || name.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: 'Account name is required'
+      });
+    }
+
+    if (name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Account name must be less than 100 characters'
+      });
+    }
+
+    if (initial_balance !== undefined && isNaN(initial_balance)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Initial balance must be a valid number'
       });
     }
 
@@ -75,6 +89,27 @@ const updateBankAccount = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, initial_balance, current_balance } = req.body;
+
+    if (name && name.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Account name must be less than 100 characters'
+      });
+    }
+
+    if (initial_balance !== undefined && isNaN(initial_balance)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Initial balance must be a valid number'
+      });
+    }
+
+    if (current_balance !== undefined && isNaN(current_balance)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current balance must be a valid number'
+      });
+    }
 
     // Check ownership
     const checkResult = await query('SELECT id FROM bank_accounts WHERE id = $1 AND user_id = $2', [id, req.user.id]);

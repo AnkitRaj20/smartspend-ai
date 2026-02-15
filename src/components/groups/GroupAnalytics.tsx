@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useGroupExpenses, useGroupMembers, useGroupSettlements, getMemberDisplayName } from "@/hooks/useGroups";
+import { useAllGroupExpenses, useGroupMembers, useAllGroupSettlements, useGroupExpenseSplitsSummary, getMemberDisplayName } from "@/hooks/useGroups";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { BarChart3, TrendingUp, Users, Calendar } from "lucide-react";
 
@@ -20,13 +20,10 @@ const COLORS = [
 ];
 
 export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
-  const { data: expensesData } = useGroupExpenses(groupId);
+  const { data: expenses = [] } = useAllGroupExpenses(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
-  const { data: settlementsData } = useGroupSettlements(groupId);
-
-  // Extract arrays from the paginated response
-  const expenses = expensesData?.data || [];
-  const settlements = settlementsData?.data || [];
+  const { data: settlements = [] } = useAllGroupSettlements(groupId);
+  const { data: expenseSplitsSummary = [] } = useGroupExpenseSplitsSummary(groupId);
 
   const totalExpenses = useMemo(() =>
     expenses.reduce((sum, e) => sum + Number(e.amount), 0),
@@ -83,6 +80,32 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
       })),
     [expenses]
   );
+
+  // Paid vs Owed comparison
+  const paidVsOwed = useMemo(() => {
+    // Calculate how much each member paid
+    const paidMap = new Map<string, number>();
+    expenses.forEach((e) => {
+      const current = paidMap.get(e.paid_by_member_id) || 0;
+      paidMap.set(e.paid_by_member_id, current + Number(e.amount));
+    });
+
+    // Get all unique member IDs from both paid and owed
+    const allMemberIds = new Set<string>();
+    paidMap.forEach((_, memberId) => allMemberIds.add(memberId));
+    expenseSplitsSummary.forEach((split) => allMemberIds.add(split.member_id));
+
+    // Create comparison data
+    return Array.from(allMemberIds).map((memberId) => {
+      const member = members.find((m) => m.id === memberId);
+      const split = expenseSplitsSummary.find((s) => s.member_id === memberId);
+      return {
+        name: member ? getMemberDisplayName(member) : "Unknown",
+        paid: paidMap.get(memberId) || 0,
+        owed: split ? Number(split.total_owed) : 0,
+      };
+    }).sort((a, b) => (b.paid + b.owed) - (a.paid + a.owed));
+  }, [expenses, expenseSplitsSummary, members]);
 
   if (expenses.length === 0) {
     return (
@@ -188,6 +211,38 @@ export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Paid vs Owed Comparison */}
+      {paidVsOwed.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Paid vs Owed</CardTitle>
+            <p className="text-xs text-muted-foreground mt-1">
+              Compare what each member paid vs what they owe based on splits
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={paidVsOwed}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 12 }} tickFormatter={(v) => `₹${v}`} />
+                <Tooltip
+                  formatter={(value: number) => `₹${value.toFixed(2)}`}
+                  contentStyle={{ fontSize: 12 }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="paid" fill="hsl(var(--primary))" name="Paid" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="owed" fill="hsl(var(--chart-3))" name="Owed" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <div className="mt-3 p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
+              <p className="font-medium mb-1">💡 Understanding Your Balance:</p>
+              <p>• If you <span className="font-medium text-foreground">paid more</span> than you owed → You get money back</p>
+              <p>• If you <span className="font-medium text-foreground">paid less</span> than you owed → You owe money</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Top Expenses */}
       <Card>
