@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useGroupExpenses, useGroupMembers, useGroupSettlements, getMemberDisplayName } from "@/hooks/useGroups";
+import { useAllGroupExpenses, useGroupMembers, useAllGroupSettlements, getMemberDisplayName } from "@/hooks/useGroups";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { BarChart3, TrendingUp, Users, Calendar } from "lucide-react";
 
@@ -20,13 +20,9 @@ const COLORS = [
 ];
 
 export function GroupAnalytics({ groupId }: GroupAnalyticsProps) {
-  const { data: expensesData } = useGroupExpenses(groupId);
+  const { data: expenses = [] } = useAllGroupExpenses(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
-  const { data: settlementsData } = useGroupSettlements(groupId);
-
-  // Extract arrays from the paginated response
-  const expenses = expensesData?.data || [];
-  const settlements = settlementsData?.data || [];
+  const { data: settlements = [] } = useAllGroupSettlements(groupId);
 
   const totalExpenses = useMemo(() =>
     expenses.reduce((sum, e) => sum + Number(e.amount), 0),

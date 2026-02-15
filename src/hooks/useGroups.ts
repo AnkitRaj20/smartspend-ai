@@ -142,6 +142,22 @@ export function useGroupExpenses(groupId: string | undefined, page: number = 1, 
   });
 }
 
+// Fetch ALL group expenses (for analytics)
+export function useAllGroupExpenses(groupId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["group-expenses-all", groupId],
+    queryFn: async () => {
+      if (!groupId) return [];
+      // Fetch with a very high limit to get all expenses
+      const response = await apiClient.get(`/groups/${groupId}/expenses?limit=10000`);
+      return response.data.data as GroupExpense[];
+    },
+    enabled: !!user && !!groupId,
+  });
+}
+
 // Fetch expense splits for an expense
 export function useExpenseSplits(expenseId: string | undefined) {
   return useQuery({
@@ -182,6 +198,20 @@ export function useGroupSettlements(groupId: string | undefined, page: number = 
         data: response.data.data as GroupSettlement[],
         pagination: response.data.pagination as PaginationMetadata
       };
+    },
+    enabled: !!groupId,
+  });
+}
+
+// Fetch ALL group settlements (for analytics)
+export function useAllGroupSettlements(groupId: string | undefined) {
+  return useQuery({
+    queryKey: ["group-settlements-all", groupId],
+    queryFn: async () => {
+      if (!groupId) return [];
+      // Fetch with a very high limit to get all settlements
+      const response = await apiClient.get(`/groups/${groupId}/settlements?limit=10000`);
+      return response.data.data as GroupSettlement[];
     },
     enabled: !!groupId,
   });
