@@ -1,73 +1,154 @@
-# Welcome to your Lovable project
+# SmartSpend AI (SpendWise)
 
-## Project info
+SmartSpend AI is an AI-assisted personal finance and group expense management app built with React + Supabase.
+It helps users track expenses, manage budgets, split costs in groups, automate recurring entries, and receive workflow-driven alerts/reports.
 
-**URL**: https://lovable.dev/projects/e4e6a381-783b-4512-b579-87e029ba123b
+## What this project does
 
-## How can I edit this code?
+- Personal expense tracking with categories and linked bank accounts
+- Budget management (weekly/monthly limits + usage insights)
+- Recurring expenses/income with automated processing
+- Group expense splitting with balances, settlements, and invite codes
+- Offline-first expense capture with deferred sync + retry handling
+- Voice-to-expense input (natural language parsing)
+- Admin dashboard for user roles, audit logs, email actions, and workflow monitoring
+- Notification system (in-app + web push + workflow notifications)
 
-There are several ways of editing your application.
+## Core modules
 
-**Use Lovable**
+### Frontend app (Vite + React + TypeScript)
+Main SPA routes:
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/e4e6a381-783b-4512-b579-87e029ba123b) and start prompting.
+- `/` landing page
+- `/login`, `/signup` authentication
+- `/dashboard` summary, analytics, quick add
+- `/transactions` advanced filtering/sorting for all transactions
+- `/groups`, `/groups/:groupId` group management and settlement
+- `/settings` profile, display, notification, workflow preferences
+- `/admin` role-based admin panel
 
-Changes made via Lovable will be committed automatically to this repo.
+### Backend (Supabase)
 
-**Use your preferred IDE**
+- Auth: Email/password authentication
+- Database: Postgres with RLS-enabled app tables
+- RPC functions for group calculations and invite/join operations
+- Edge Functions for workflows, email, parsing, and push notifications
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Workflow/automation layer
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+The `inngest` edge function handles:
 
-Follow these steps:
+- Scheduled jobs (cron-like):
+  - recurring expense processing
+  - weekly summaries
+  - monthly reports
+  - group settlement reminders
+- Event-driven jobs:
+  - budget alert on new expense
+  - welcome email on user creation
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## Tech stack
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+- **Frontend:** React 18, TypeScript, Vite, React Router
+- **UI:** Tailwind CSS, shadcn/ui, Radix UI, Lucide icons
+- **State/Data:** TanStack Query
+- **Backend:** Supabase (Auth, Postgres, RPC, Edge Functions)
+- **Email:** Resend
+- **Push notifications:** Web Push + Firebase Cloud Messaging integration path
 
-# Step 3: Install the necessary dependencies.
-npm i
+## Repository structure
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```text
+/home/runner/work/smartspend-ai/smartspend-ai
+├── src/
+│   ├── components/         # UI, feature components, admin/group modules
+│   ├── contexts/           # Auth and offline sync providers
+│   ├── hooks/              # Data and feature hooks (expenses, groups, admin, etc.)
+│   ├── lib/                # Notification and workflow client utilities
+│   ├── pages/              # Route pages
+│   └── integrations/       # Supabase client + generated DB types
+├── supabase/
+│   ├── migrations/         # SQL schema and policy evolution
+│   └── functions/          # Edge Functions (inngest, send-email, parse-expense, push-notifications)
+├── public/                 # Static assets + push service worker
+└── README.md
+```
+
+## Local development setup
+
+### Prerequisites
+
+- Node.js 18+
+- npm
+- Supabase project configured (for full functionality)
+
+### Install and run
+
+```bash
+npm ci
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+### Build and lint
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```bash
+npm run build
+npm run lint
+```
 
-**Use GitHub Codespaces**
+## Environment variables
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Frontend (`.env`)
 
-## What technologies are used for this project?
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-This project is built with:
+### Edge Functions (Supabase secrets)
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `RESEND_API_KEY`
+- `RESEND_FROM` (optional fallback exists)
+- `LOVABLE_API_KEY` (used by `parse-expense`)
+- `FIREBASE_PROJECT_ID`
+- `FIREBASE_PRIVATE_KEY`
+- `FIREBASE_CLIENT_EMAIL`
 
-## How can I deploy this project?
+## Database model (high-level)
 
-Simply open [Lovable](https://lovable.dev/projects/e4e6a381-783b-4512-b579-87e029ba123b) and click on Share -> Publish.
+Main tables used by the app:
 
-## Can I connect a custom domain to my Lovable project?
+- `profiles`, `user_roles`, `audit_logs`
+- `expenses`, `categories`, `bank_accounts`, `budget_limits`, `recurring_expenses`
+- `groups`, `group_members`, `group_expenses`, `group_expense_splits`, `group_settlements`
+- `workflow_preferences`, `push_tokens`, `push_subscriptions`
 
-Yes, you can!
+Important RPC functions:
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+- `process_recurring_expenses`
+- `get_group_balances`
+- `get_group_by_invite_code`
+- `check_group_membership`
+- `check_group_membership_by_email`
+- `is_admin`, `has_role`
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Security and access model
+
+- Authentication via Supabase Auth
+- Role model: `user`, `admin`, `super_admin`
+- Admin-only actions enforced in UI + edge-layer checks
+- Audit logging for sensitive actions (role updates, email sends, workflow outcomes)
+
+## Notes for publishing this repository publicly
+
+Before making this repository public:
+
+1. Ensure `.env` is not committed with real keys/secrets.
+2. Verify Supabase and provider secrets are configured only in secure secret stores.
+3. Review audit/security settings and RLS policies in Supabase.
+4. Optionally add screenshots or demo GIFs for better public presentation.
+
+---
+
+If you’re adding this to `github.com/AnkitRaj20`, this README is structured to serve as the primary public-facing project documentation.
