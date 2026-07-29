@@ -142,6 +142,22 @@ export function useGroupExpenses(groupId: string | undefined, page: number = 1, 
   });
 }
 
+// Fetch ALL group expenses (for analytics)
+export function useAllGroupExpenses(groupId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["group-expenses-all", groupId],
+    queryFn: async () => {
+      if (!groupId) return [];
+      // Fetch with a very high limit to get all expenses
+      const response = await apiClient.get(`/groups/${groupId}/expenses?limit=10000`);
+      return response.data.data as GroupExpense[];
+    },
+    enabled: !!user && !!groupId,
+  });
+}
+
 // Fetch expense splits for an expense
 export function useExpenseSplits(expenseId: string | undefined) {
   return useQuery({
@@ -184,6 +200,42 @@ export function useGroupSettlements(groupId: string | undefined, page: number = 
       };
     },
     enabled: !!groupId,
+  });
+}
+
+// Fetch ALL group settlements (for analytics)
+export function useAllGroupSettlements(groupId: string | undefined) {
+  return useQuery({
+    queryKey: ["group-settlements-all", groupId],
+    queryFn: async () => {
+      if (!groupId) return [];
+      // Fetch with a very high limit to get all settlements
+      const response = await apiClient.get(`/groups/${groupId}/settlements?limit=10000`);
+      return response.data.data as GroupSettlement[];
+    },
+    enabled: !!groupId,
+  });
+}
+
+export interface MemberExpenseShare {
+  member_id: string;
+  name: string | null;
+  email: string | null;
+  total_owed: number;
+}
+
+// Fetch aggregated expense splits by member (for analytics)
+export function useGroupExpenseSplitsSummary(groupId: string | undefined) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: ["group-expense-splits-summary", groupId],
+    queryFn: async () => {
+      if (!groupId) return [];
+      const response = await apiClient.get(`/groups/${groupId}/expense-splits-summary`);
+      return response.data.data as MemberExpenseShare[];
+    },
+    enabled: !!user && !!groupId,
   });
 }
 
@@ -298,6 +350,8 @@ export function useAddGroupExpense() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-expenses", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expenses-all", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expense-splits-summary", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       if (variables.recordInPersonal) {
         queryClient.invalidateQueries({ queryKey: ["expenses"] });
@@ -322,6 +376,8 @@ export function useDeleteGroupExpense() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-expenses", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expenses-all", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expense-splits-summary", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       toast.success("Expense deleted");
     },
@@ -361,6 +417,8 @@ export function useUpdateGroupExpense() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-expenses", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expenses-all", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-expense-splits-summary", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["expense-splits", variables.expenseId] });
       toast.success("Expense updated!");
@@ -396,6 +454,7 @@ export function useRecordSettlement() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-settlements", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-settlements-all", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       toast.success("Settlement recorded!");
     },
@@ -416,6 +475,7 @@ export function useDeleteSettlement() {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["group-settlements", variables.groupId] });
+      queryClient.invalidateQueries({ queryKey: ["group-settlements-all", variables.groupId] });
       queryClient.invalidateQueries({ queryKey: ["group-balances", variables.groupId] });
       toast.success("Settlement undone");
     },

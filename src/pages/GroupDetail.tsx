@@ -14,6 +14,7 @@ import { ShareInviteModal } from "@/components/groups/ShareInviteModal";
 import { GroupAnalytics } from "@/components/groups/GroupAnalytics";
 import { ImportExpensesModal } from "@/components/groups/ImportExpensesModal";
 import { EditMemberModal } from "@/components/groups/EditMemberModal";
+import { GroupDebugPanel } from "@/components/groups/GroupDebugPanel";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -34,7 +35,7 @@ export default function GroupDetail() {
   const { groupId } = useParams<{ groupId: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
-  
+
   const { data: group, isLoading: groupLoading } = useGroup(groupId);
   const { data: members = [] } = useGroupMembers(groupId);
   const deleteGroup = useDeleteGroup();
@@ -208,8 +209,8 @@ export default function GroupDetail() {
                       </div>
                       {isCreator && !isMe && (
                         <div className="flex items-center gap-1">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="icon-sm"
                             onClick={() => handleEditMember(member)}
                           >
@@ -247,6 +248,9 @@ export default function GroupDetail() {
             </CardContent>
           </Card>
 
+          {/* Debug Panel */}
+          {/* <GroupDebugPanel groupId={groupId!} /> */}
+
           {/* Archive/Unarchive Group */}
           {isCreator && (
             <Card className="border-border">
@@ -256,7 +260,7 @@ export default function GroupDetail() {
                     {group.is_archived ? "Restore Group" : "Archive Group"}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {group.is_archived 
+                    {group.is_archived
                       ? "Move this group back to active groups."
                       : "Archive this group to hide it from your main list."}
                   </p>

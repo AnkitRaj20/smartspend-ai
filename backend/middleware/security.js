@@ -36,7 +36,7 @@ const sanitizeInput = (req, res, next) => {
  */
 const validateUUID = (req, res, next) => {
   const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  
+
   if (req.params.id && !uuidRegex.test(req.params.id)) {
     return res.status(400).json({
       success: false,
@@ -60,11 +60,12 @@ const validateUUID = (req, res, next) => {
 
 /**
  * Prevent parameter pollution
+ * Only applies to query params, NOT to request body which may have legitimate arrays
  */
 const preventParameterPollution = (req, res, next) => {
   const checkPollution = (obj) => {
     if (!obj) return;
-    
+
     Object.keys(obj).forEach(key => {
       if (Array.isArray(obj[key]) && obj[key].length > 1) {
         // Keep only the first value if multiple values provided
@@ -73,8 +74,10 @@ const preventParameterPollution = (req, res, next) => {
     });
   };
 
+  // CRITICAL: Only check query params, NOT body!
+  // Request body can have legitimate arrays (like splits array)
   checkPollution(req.query);
-  checkPollution(req.body);
+  // DO NOT apply to req.body - removed: checkPollution(req.body);
 
   next();
 };
