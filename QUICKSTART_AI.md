@@ -28,7 +28,7 @@ npm run dev
 
 ## Test It
 
-1. Open your app at http://localhost:8080
+1. Open your app at http://localhost:8082
 2. Login to your account
 3. Go to Dashboard
 4. You'll see "AI Financial Insights" card with personalized advice

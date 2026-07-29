@@ -59,7 +59,7 @@ npm run dev
 
 ### 4. Test It!
 ```
-1. Open http://localhost:8080
+1. Open http://localhost:8082
 2. Login to your account
 3. Go to Dashboard
 4. See "AI Financial Insights" card

@@ -37,7 +37,7 @@ Expected response:
 ```
 
 ### 3. Test via UI
-1. Open app: http://localhost:8080
+1. Open app: http://localhost:8082
 2. Login with your account
 3. Go to Dashboard
 4. Look for "AI Financial Insights" card

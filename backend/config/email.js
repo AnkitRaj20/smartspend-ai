@@ -9,7 +9,7 @@ const EMAIL_CONFIG = {
     from: process.env.FROM_EMAIL || 'noreply@finoryx.com',
     replyTo: process.env.SUPPORT_EMAIL || 'support@finoryx.com',
     appName: 'Finoryx',
-    appUrl: process.env.FRONTEND_URL || 'http://localhost:8080',
+    appUrl: process.env.FRONTEND_URL || 'http://localhost:8082',
 };
 
 module.exports = {
