@@ -66,9 +66,9 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
         <div className="flex flex-col h-screen">
           {/* Logo */}
           <div className="flex items-center justify-between p-4 border-b border-border flex-shrink-0">
-            <Link to="/" className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center shadow-soft">
-                <Wallet className="w-5 h-5 text-primary-foreground" />
+            <Link to="/" className="flex items-center gap-2 group">
+              <div className="w-9 h-9 rounded-xl overflow-hidden shadow-soft group-hover:scale-105 transition-transform">
+                <img src="/logo.png" alt="FinoRyx Logo" className="w-full h-full object-cover" />
               </div>
               <span className="font-display font-bold text-xl text-foreground">
                 Fino<span className="text-gradient">Ryx</span>

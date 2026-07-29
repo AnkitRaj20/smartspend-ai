@@ -148,13 +148,13 @@ const server = app.listen(PORT, () => {
   ╠═══════════════════════════════════════╣
   ║  Port: ${PORT}                        
   ║  Environment: ${process.env.NODE_ENV || "development"}
-  ║  Frontend: ${process.env.FRONTEND_URL || "http://localhost:8080"}
+  ║  Frontend: ${process.env.FRONTEND_URL || "http://localhost:8082"}
   ╚═══════════════════════════════════════╝
   `);
 
   // Initialize cron jobs after server starts
   initializeCronJobs();
-  
+
 });
 
 // Set server timeout (2 minutes)
