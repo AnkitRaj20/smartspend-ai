@@ -20,6 +20,7 @@ import Settings from "./pages/Settings";
 import Insights from "./pages/Insights";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminDashboardExtended from "./pages/AdminDashboardExtended";
+import HaloLanding from "./pages/HaloLanding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,8 @@ const App = () => (
             <Route path="/insights" element={<Insights />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/halo" element={<HaloLanding />} />
+            <Route path="/test-landing" element={<HaloLanding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
