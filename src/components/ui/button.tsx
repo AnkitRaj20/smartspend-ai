@@ -16,6 +16,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         hero: "gradient-primary text-primary-foreground shadow-medium hover:shadow-glow hover:scale-[1.02] active:scale-[0.98] font-semibold",
+        "primary-action": "bg-black dark:bg-white text-white dark:text-black rounded-full hover:scale-95 transition-transform duration-200 shadow-sm font-medium",
         "hero-outline": "border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold",
         success: "bg-success text-success-foreground hover:bg-success/90 shadow-soft",
         warning: "bg-warning text-warning-foreground hover:bg-warning/90 shadow-soft",

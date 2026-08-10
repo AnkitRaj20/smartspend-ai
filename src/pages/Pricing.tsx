@@ -4,6 +4,7 @@ import { Check, Zap, Crown, Users, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { toast } from 'sonner';
 import axios from 'axios';
 import { AppSidebar } from '@/components/layout/AppSidebar';
@@ -23,76 +24,53 @@ const plans = [
         name: 'Free',
         price: '₹0',
         period: '/forever',
-        description: 'Perfect for getting started with expense tracking',
-        icon: Sparkles,
+        description: 'Essential tracking for everyday spenders.',
         features: [
-            'Up to 50 expenses/month',
-            '2 bank accounts',
-            '1 group (5 members)',
-            'Basic reports',
-            'Recurring expenses',
-            'Mobile app access',
+            'Fast expense & income logging',
+            'Up to 2 bank accounts',
+            'Monthly budget limits',
+            'Basic category breakdown',
+            'Offline mobile PWA',
         ],
         cta: 'Get Started Free',
         popular: false,
+        dark: false,
     },
     {
         id: 'pro',
         name: 'Pro',
         price: '₹299',
         period: '/month',
-        description: 'For serious budgeters who want more control',
-        icon: Crown,
+        description: 'For serious budgeters & freelancers.',
         features: [
-            'Up to 1,000 expenses/month',
-            '10 bank accounts',
-            '5 groups (20 members each)',
-            'Advanced reports & analytics',
-            'Data export (CSV, PDF)',
-            'AI-powered insights',
-            'Custom categories',
-            'Priority email support',
+            'Unlimited accounts & wallets',
+            'Voice input & smart shortcuts',
+            'Unlimited recurring subscriptions',
+            'PDF & CSV export statements',
+            'Push notification alerts',
+            'Custom categories & icons',
         ],
-        cta: 'Subscribe Now',
-        popular: true,
+        cta: 'Subscribe Pro',
+        popular: false,
+        dark: false,
     },
     {
         id: 'premium',
-        name: 'Premium',
+        name: 'Premium AI',
         price: '₹599',
         period: '/month',
-        description: 'For power users who need unlimited everything',
-        icon: Users,
+        description: 'Self-driving AI financial intelligence.',
         features: [
-            'Unlimited expenses',
-            'Unlimited bank accounts',
-            'Unlimited groups & members',
-            'Everything in Pro, plus:',
-            'Priority chat support',
-            'Bank account sync',
-            'Multi-currency support',
-            'Advanced analytics',
+            'Everything in Pro plan',
+            'Personalized AI Financial Advisor',
+            'Predictive overspending guardrails',
+            'Receipt OCR document parser',
+            'Investment & SIP portfolio sync',
+            'Priority 24/7 dedicated support',
         ],
-        cta: 'Subscribe Now',
-        popular: false,
-    },
-    {
-        id: 'family',
-        name: 'Family',
-        price: '₹899',
-        period: '/month',
-        description: 'Perfect for families managing finances together',
-        icon: Users,
-        features: [
-            'Everything in Premium, plus:',
-            'Up to 5 family members',
-            'Shared family dashboard  ',
-            'Individual member tracking',
-            'Family budget goals',
-            'Priority family support',
-        ],
-        cta: 'Subscribe Now',
-        popular: false,
+        cta: 'Subscribe Premium',
+        popular: true,
+        dark: true,
     },
 ];
 
@@ -205,99 +183,114 @@ export default function Pricing() {
 
                 {/* Pricing Cards */}
                 <div className="container mx-auto px-4 pb-20">
-                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
-                        {plans.map((plan) => {
-                            const Icon = plan.icon;
-                            return (
-                                <Card
-                                    key={plan.id}
-                                    className={`relative flex flex-col ${plan.popular
-                                        ? 'border-primary shadow-xl scale-105'
-                                        : ''
-                                        }`}
-                                >
+                    <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+                        {plans.map((plan) => (
+                            <div
+                                key={plan.id}
+                                className={`rounded-2xl p-7 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 ${
+                                    plan.dark
+                                        ? 'bg-[#2B2644] text-white shadow-xl ring-1 ring-white/10'
+                                        : 'bg-white dark:bg-[#111111] text-black dark:text-white border border-black/5 dark:border-white/5 shadow-sm hover:shadow-md'
+                                }`}
+                            >
+                                <div>
+                                    {/* Popular pill */}
                                     {plan.popular && (
-                                        <div className="absolute -top-4 left-0 right-0 flex justify-center">
-                                            <Badge className="bg-primary text-primary-foreground px-4 py-1">
-                                                Most Popular
-                                            </Badge>
+                                        <div className="inline-block px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold tracking-wide uppercase mb-4 backdrop-blur-sm">
+                                            Most Popular
                                         </div>
                                     )}
 
-                                    <CardHeader>
-                                        <div className="flex items-center justify-between mb-4">
-                                            <Icon className="h-8 w-8 text-primary" />
-                                        </div>
-                                        <CardTitle className="text-2xl">{plan.name}</CardTitle>
-                                        <CardDescription>{plan.description}</CardDescription>
-                                    </CardHeader>
+                                    <h3
+                                        className={`text-2xl font-medium mb-1 ${plan.dark ? 'text-white' : 'text-black dark:text-white'}`}
+                                        style={{ letterSpacing: '-0.02em' }}
+                                    >
+                                        {plan.name}
+                                    </h3>
+                                    <p className={`text-sm mb-6 ${plan.dark ? 'text-white/60' : 'text-black/60 dark:text-white/60'}`}>
+                                        {plan.description}
+                                    </p>
 
-                                    <CardContent className="flex-grow">
-                                        <div className="mb-6">
-                                            <span className="text-4xl font-bold">{plan.price}</span>
-                                            <span className="text-muted-foreground">{plan.period}</span>
-                                        </div>
-
-                                        <ul className="space-y-3">
-                                            {plan.features.map((feature, index) => (
-                                                <li key={index} className="flex items-start gap-2">
-                                                    <Check className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                                                    <span className="text-sm">{feature}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </CardContent>
-
-                                    <CardFooter className="mt-auto">
-                                        <Button
-                                            className="w-full"
-                                            variant={plan.popular ? 'default' : 'outline'}
-                                            onClick={() => handleSubscribe(plan.id)}
-                                            disabled={loading === plan.id}
+                                    {/* Price Display */}
+                                    <div className="mb-6 flex items-baseline gap-1">
+                                        <span
+                                            className={`text-4xl font-medium ${plan.dark ? 'text-white' : 'text-black dark:text-white'}`}
+                                            style={{ letterSpacing: '-0.03em' }}
                                         >
-                                            {loading === plan.id ? 'Loading...' : plan.cta}
-                                        </Button>
-                                    </CardFooter>
-                                </Card>
-                            );
-                        })}
+                                            {plan.price}
+                                        </span>
+                                        <span className={`text-xs ${plan.dark ? 'text-white/60' : 'text-black/50 dark:text-white/50'}`}>
+                                            {plan.period}
+                                        </span>
+                                    </div>
+
+                                    {/* Feature List */}
+                                    <ul className="space-y-3 mb-8">
+                                        {plan.features.map((feat, fIdx) => (
+                                            <li key={fIdx} className="flex items-start gap-2.5 text-sm">
+                                                <Check
+                                                    className={`w-4 h-4 mt-0.5 shrink-0 ${
+                                                        plan.dark ? 'text-emerald-400' : 'text-black dark:text-white'
+                                                    }`}
+                                                />
+                                                <span className={plan.dark ? 'text-white/80' : 'text-black/70 dark:text-white/70'}>
+                                                    {feat}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+
+                                {/* Action Button */}
+                                <button
+                                    onClick={() => handleSubscribe(plan.id)}
+                                    disabled={loading === plan.id}
+                                    className={`w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full font-medium text-sm transition-all duration-200 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                        plan.dark
+                                            ? 'bg-white text-black hover:bg-gray-100 shadow-md'
+                                            : 'bg-black dark:bg-white text-white dark:text-black hover:scale-95'
+                                    }`}
+                                >
+                                    <span>{loading === plan.id ? 'Loading...' : plan.cta}</span>
+                                </button>
+                            </div>
+                        ))}
                     </div>
 
                     {/* FAQ Section */}
-                    <div className="max-w-3xl mx-auto mt-20">
+                    <div className="max-w-3xl mx-auto mt-20 text-left">
                         <h2 className="text-3xl font-bold text-center mb-8">
                             Frequently Asked Questions
                         </h2>
-                        <div className="space-y-6">
-                            <div>
-                                <h3 className="font-semibold mb-2">Can I cancel anytime?</h3>
-                                <p className="text-muted-foreground">
-                                    Yes! You can cancel your subscription at any time. Your access will
-                                    continue until the end of your billing period.
-                                </p>
-                            </div>
-                            <div>
-                                <h3 className="font-semibold mb-2">What payment methods do you accept?</h3>
-                                <p className="text-muted-foreground">
-                                    We accept all major payment methods through Razorpay including credit/debit cards,
-                                    UPI, net banking, and digital wallets.
-                                </p>
-                            </div>
-                            <div>
-                                <h3 className="font-semibold mb-2">What happens to my data if I downgrade?</h3>
-                                <p className="text-muted-foreground">
-                                    Your data is never deleted. However, you may lose access to certain
-                                    features until you upgrade again.
-                                </p>
-                            </div>
-                            <div>
-                                <h3 className="font-semibold mb-2">Can I upgrade or downgrade my plan?</h3>
-                                <p className="text-muted-foreground">
-                                    Yes! You can change your plan at any time from your billing dashboard.
-                                    Changes will be reflected in your next billing cycle.
-                                </p>
-                            </div>
-                        </div>
+                        <Accordion type="single" collapsible className="w-full bg-white dark:bg-[#111111] p-6 rounded-2xl border border-black/5 dark:border-white/5">
+                            <AccordionItem value="item-1">
+                                <AccordionTrigger className="text-lg font-medium">Can I cancel anytime?</AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground leading-relaxed">
+                                    Absolutely. You can cancel your subscription at any time directly from your billing dashboard. Your premium access will continue until the end of your current billing period.
+                                </AccordionContent>
+                            </AccordionItem>
+
+                            <AccordionItem value="item-2">
+                                <AccordionTrigger className="text-lg font-medium">What payment methods do you accept?</AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground leading-relaxed">
+                                    We use Razorpay to securely process all transactions. We accept all major credit and debit cards, UPI (Google Pay, PhonePe, Paytm), net banking, and digital wallets.
+                                </AccordionContent>
+                            </AccordionItem>
+
+                            <AccordionItem value="item-3">
+                                <AccordionTrigger className="text-lg font-medium">What happens to my data if I downgrade?</AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground leading-relaxed">
+                                    Your data is 100% safe and never deleted. If you downgrade, you will simply lose access to premium features (like AI insights and unlimited accounts) until you choose to upgrade again. Your existing data remains intact.
+                                </AccordionContent>
+                            </AccordionItem>
+
+                            <AccordionItem value="item-4">
+                                <AccordionTrigger className="text-lg font-medium">Can I upgrade or downgrade my plan?</AccordionTrigger>
+                                <AccordionContent className="text-muted-foreground leading-relaxed">
+                                    Yes! You can change your plan at any time. When upgrading, the new features are unlocked instantly. When downgrading, the changes will reflect at the start of your next billing cycle.
+                                </AccordionContent>
+                            </AccordionItem>
+                        </Accordion>
                     </div>
                 </div>
             </div>

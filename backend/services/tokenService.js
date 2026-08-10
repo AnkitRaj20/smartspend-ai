@@ -30,7 +30,7 @@ const getUserActiveSessions = async (userId) => {
       WHERE user_id = $1 
         AND expires_at > NOW() 
         AND revoked = false
-      ORDER BY created_at DESC
+      ORDER BY last_used_at DESC NULLS LAST, created_at DESC
     `, [userId]);
     
     return result.rows;
@@ -58,8 +58,23 @@ const revokeSession = async (userId, tokenId) => {
   }
 };
 
+/**
+ * Update last used timestamp for a token
+ */
+const updateTokenLastUsed = async (token) => {
+  try {
+    await query(
+      'UPDATE refresh_tokens SET last_used_at = NOW() WHERE token = $1',
+      [token]
+    );
+  } catch (error) {
+    console.error('[Token Service] Error updating last used:', error.message);
+  }
+};
+
 module.exports = {
   cleanupExpiredTokens,
   getUserActiveSessions,
-  revokeSession
+  revokeSession,
+  updateTokenLastUsed
 };

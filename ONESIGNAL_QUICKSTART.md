@@ -29,7 +29,7 @@
 4. Select "Web Push"
 5. Enter:
    - **App Name:** SmartSpend AI
-   - **Website URL:** https://your-domain.com (or http://localhost:8080 for testing)
+   - **Website URL:** https://your-domain.com (or http://localhost:8082 for testing)
 
 ### 2. Get Your Credentials
 After creating the app, you'll see:
@@ -60,7 +60,7 @@ npm run dev
 ```
 
 ### 5. Test
-1. Open http://localhost:8080
+1. Open http://localhost:8082
 2. Login
 3. Go to Settings → Notifications
 4. Click "Enable Notifications"

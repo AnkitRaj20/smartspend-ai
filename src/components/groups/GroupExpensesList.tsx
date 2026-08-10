@@ -73,7 +73,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
           "Expense",
           e.description,
           payer ? getMemberDisplayName(payer) : "Unknown",
-          e.amount.toFixed(2),
+          Number(e.amount).toFixed(2),
         ];
       });
       const settlementRows = allSettlements.map((s: any) => {
@@ -84,7 +84,7 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
           "Settlement",
           `${payer ? getMemberDisplayName(payer) : "Unknown"} paid ${receiver ? getMemberDisplayName(receiver) : "Unknown"}${s.note ? ` - ${s.note}` : ""}`,
           payer ? getMemberDisplayName(payer) : "Unknown",
-          s.amount.toFixed(2),
+          Number(s.amount).toFixed(2),
         ];
       });
 

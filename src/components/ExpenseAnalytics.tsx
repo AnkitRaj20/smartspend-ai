@@ -223,105 +223,97 @@ export const ExpenseAnalytics = () => {
   return (
     <div className="space-y-6">
       {/* Header with time range selector */}
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold text-foreground">Expense Analytics</h2>
-        <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Expense Analytics</h2>
+        <div className="flex gap-1.5 p-1 bg-black/5 dark:bg-white/5 rounded-full">
           {(["week", "month", "year"] as TimeRange[]).map((range) => (
-            <Button
+            <button
               key={range}
-              variant={timeRange === range ? "default" : "outline"}
-              size="sm"
               onClick={() => setTimeRange(range)}
-              className="capitalize"
+              className={`capitalize px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${
+                timeRange === range 
+                  ? "bg-white dark:bg-[#2B2644] text-black dark:text-white shadow-sm" 
+                  : "text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white"
+              }`}
             >
               {range}
-            </Button>
+            </button>
           ))}
         </div>
       </div>
 
       {/* Summary cards - 2x2 grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Total Spent</p>
-            <p className="text-2xl font-bold text-foreground">₹{totalSpent.toFixed(2)}</p>
-            <p className="text-xs text-muted-foreground">
-              Last {timeRange === "week" ? "7 days" : timeRange === "month" ? "30 days" : "12 months"}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <p className="text-sm text-black/60 dark:text-white/60">Total Spent</p>
+          <p className="text-2xl font-semibold tracking-tight text-black dark:text-white mt-1">₹{totalSpent.toFixed(2)}</p>
+          <p className="text-xs text-black/50 dark:text-white/50 mt-1">
+            Last {timeRange === "week" ? "7 days" : timeRange === "month" ? "30 days" : "12 months"}
+          </p>
+        </div>
 
-        <Card>
-          <CardContent className="p-4">
-            <p className="text-sm text-muted-foreground">Daily Average</p>
-            <p className="text-2xl font-bold text-foreground">₹{avgDaily.toFixed(2)}</p>
-            <p className="text-xs text-muted-foreground">Per day</p>
-          </CardContent>
-        </Card>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <p className="text-sm text-black/60 dark:text-white/60">Daily Average</p>
+          <p className="text-2xl font-semibold tracking-tight text-black dark:text-white mt-1">₹{avgDaily.toFixed(2)}</p>
+          <p className="text-xs text-black/50 dark:text-white/50 mt-1">Per day</p>
+        </div>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-1">
-              {periodChange >= 0 ? (
-                <TrendingUp className="w-4 h-4 text-destructive" />
-              ) : (
-                <TrendingDown className="w-4 h-4 text-success" />
-              )}
-              <p className="text-sm text-muted-foreground">vs Previous Period</p>
-            </div>
-            <p className={`text-2xl font-bold ${periodChange >= 0 ? "text-destructive" : "text-success"}`}>
-              {periodChange >= 0 ? "+" : ""}{periodChange.toFixed(1)}%
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {prevPeriodTotal > 0 ? `₹${prevPeriodTotal.toFixed(2)}` : "No previous data"}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            {periodChange >= 0 ? (
+              <TrendingUp className="w-4 h-4 text-red-500" />
+            ) : (
+              <TrendingDown className="w-4 h-4 text-emerald-500" />
+            )}
+            <p className="text-sm text-black/60 dark:text-white/60">vs Previous Period</p>
+          </div>
+          <p className={`text-2xl font-semibold tracking-tight mt-1 ${periodChange >= 0 ? "text-red-500" : "text-emerald-500"}`}>
+            {periodChange >= 0 ? "+" : ""}{periodChange.toFixed(1)}%
+          </p>
+          <p className="text-xs text-black/50 dark:text-white/50 mt-1">
+            {prevPeriodTotal > 0 ? `₹${prevPeriodTotal.toFixed(2)}` : "No previous data"}
+          </p>
+        </div>
 
         {timeRange === "month" && monthlyLimit > 0 && (
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Target className="w-4 h-4 text-primary" />
-                <p className="text-sm text-muted-foreground">Budget Status</p>
-              </div>
-              <p className="text-2xl font-bold text-foreground">{budgetPercent.toFixed(0)}%</p>
-              <div className="mt-2 h-2 rounded-full bg-secondary overflow-hidden">
-                <div
-                  className={`h-full transition-all ${budgetPercent > 100 ? "bg-destructive" : budgetPercent > 80 ? "bg-warning" : "bg-success"
-                    }`}
-                  style={{ width: `${Math.min(budgetPercent, 100)}%` }}
-                />
-              </div>
-            </CardContent>
-          </Card>
+          <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <Target className="w-4 h-4 text-emerald-500" />
+              <p className="text-sm text-black/60 dark:text-white/60">Budget Status</p>
+            </div>
+            <p className="text-2xl font-semibold tracking-tight text-black dark:text-white mt-1">{budgetPercent.toFixed(0)}%</p>
+            <div className="mt-3 h-2 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
+              <div
+                className={`h-full transition-all ${budgetPercent > 100 ? "bg-red-500" : budgetPercent > 80 ? "bg-amber-500" : "bg-emerald-500"
+                  }`}
+                style={{ width: `${Math.min(budgetPercent, 100)}%` }}
+              />
+            </div>
+          </div>
         )}
 
         {timeRange !== "month" && (
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Calendar className="w-4 h-4 text-primary" />
-                <p className="text-sm text-muted-foreground">Transactions</p>
-              </div>
-              <p className="text-2xl font-bold text-foreground">{filteredExpenses.length}</p>
-              <p className="text-xs text-muted-foreground">
-                Avg: ₹{insights.avgTransaction.toFixed(2)}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+            <div className="flex items-center gap-2 mb-1">
+              <Calendar className="w-4 h-4 text-black dark:text-white" />
+              <p className="text-sm text-black/60 dark:text-white/60">Transactions</p>
+            </div>
+            <p className="text-2xl font-semibold tracking-tight text-black dark:text-white mt-1">{filteredExpenses.length}</p>
+            <p className="text-xs text-black/50 dark:text-white/50 mt-1">
+              Avg: ₹{insights.avgTransaction.toFixed(2)}
+            </p>
+          </div>
         )}
       </div>
 
       {/* Main Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Spending Trend Chart */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Spending Trend</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="mb-6">
+            <h3 className="text-lg font-medium tracking-tight text-black dark:text-white">Spending Trend</h3>
+          </div>
+          <div>
             {trendData.length === 0 || totalSpent === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-8">No expense data for this period.</p>
             ) : (
@@ -350,15 +342,15 @@ export const ExpenseAnalytics = () => {
                 </ResponsiveContainer>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Category Breakdown Pie Chart */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Category Breakdown</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="mb-6">
+            <h3 className="text-lg font-medium tracking-tight text-black dark:text-white">Category Breakdown</h3>
+          </div>
+          <div>
             {categoryData.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-8">No category data for this period.</p>
             ) : (
@@ -397,21 +389,21 @@ export const ExpenseAnalytics = () => {
                 </ResponsiveContainer>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Insights Grid - 3 columns */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Top Expenses */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Star className="w-4 h-4" />
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-base font-medium tracking-tight text-black dark:text-white flex items-center gap-2">
+              <Star className="w-4 h-4 text-emerald-500" />
               Top 5 Expenses
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          </div>
+          <div>
             {topExpenses.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-4">No expenses yet.</p>
             ) : (
@@ -427,18 +419,18 @@ export const ExpenseAnalytics = () => {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Day of Week Analysis */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-base font-medium tracking-tight text-black dark:text-white flex items-center gap-2">
               <Calendar className="w-4 h-4" />
               Spending by Day
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          </div>
+          <div>
             {filteredExpenses.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-4">No data available.</p>
             ) : (
@@ -466,18 +458,18 @@ export const ExpenseAnalytics = () => {
                 </ResponsiveContainer>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Payment Method Breakdown */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="mb-4">
+            <h3 className="text-base font-medium tracking-tight text-black dark:text-white flex items-center gap-2">
               <CreditCard className="w-4 h-4" />
               Payment Methods
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+            </h3>
+          </div>
+          <div>
             {paymentMethodData.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-4">No payment data.</p>
             ) : (
@@ -503,16 +495,16 @@ export const ExpenseAnalytics = () => {
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Spending Insights Summary */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg">Spending Insights</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+        <div className="mb-6">
+          <h3 className="text-lg font-medium tracking-tight text-black dark:text-white">Spending Insights</h3>
+        </div>
+        <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <p className="text-xs text-muted-foreground">Most Used Category</p>
@@ -531,8 +523,8 @@ export const ExpenseAnalytics = () => {
               <p className="text-sm font-medium text-foreground mt-1">{insights.transactionCount}</p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };

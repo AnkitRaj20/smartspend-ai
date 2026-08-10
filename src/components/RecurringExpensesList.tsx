@@ -84,31 +84,28 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-4">
-          <CardTitle className="text-lg font-semibold">Recurring Transactions</CardTitle>
+      <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+          <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Recurring Transactions</h2>
           <div className="flex gap-2 flex-wrap">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="flex-1 sm:flex-none"
+            <button 
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-[#F5F5F5] dark:bg-white/5 border border-black/5 dark:border-white/10 rounded-full text-sm font-medium text-black/80 dark:text-white/80 hover:bg-black/5 dark:hover:bg-white/10 transition-colors disabled:opacity-50 flex-1 sm:flex-none"
               onClick={handleProcessNow} 
               disabled={processMutation.isPending}
             >
-              <RefreshCw className={`h-4 w-4 sm:mr-1 ${processMutation.isPending ? "animate-spin" : ""}`} />
-              <span className="hidden sm:inline ml-1">Process Now</span>
-            </Button>
-            <Button 
-              size="sm" 
-              className="flex-1 sm:flex-none"
+              <RefreshCw className={`h-4 w-4 ${processMutation.isPending ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Process Now</span>
+            </button>
+            <button 
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-black dark:bg-white text-white dark:text-black rounded-full text-sm font-medium hover:scale-95 transition-transform duration-200 shadow-sm flex-1 sm:flex-none"
               onClick={onAddNew}
             >
-              <Plus className="h-4 w-4 sm:mr-1" />
-              <span className="hidden sm:inline ml-1">Add New</span>
-            </Button>
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Add New</span>
+            </button>
           </div>
-        </CardHeader>
-        <CardContent>
+        </div>
+        <div>
           <p className="text-xs text-muted-foreground mb-4">
             Transactions are automatically processed daily at 6:00 AM
           </p>
@@ -178,8 +175,8 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
               />
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Edit Modal */}
       <EditRecurringExpenseModal
@@ -215,7 +212,7 @@ const TransactionItem = ({ item, frequencyLabel, onToggle, onEdit, onDelete, isD
 
   return (
     <div
-      className={`p-3 sm:p-4 rounded-lg border ${item.is_active ? "bg-card" : "bg-muted/50 opacity-60"}`}
+      className={`p-4 sm:p-5 rounded-2xl border transition-colors ${item.is_active ? "bg-[#F5F5F5] dark:bg-white/[0.03] border-black/5 dark:border-white/10 hover:border-black/10 dark:hover:border-white/20" : "bg-black/5 dark:bg-black/20 border-transparent opacity-60"}`}
     >
       {/* Mobile Layout: Stack vertically */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -223,67 +220,62 @@ const TransactionItem = ({ item, frequencyLabel, onToggle, onEdit, onDelete, isD
         <div className="flex-1 min-w-0">
           {/* Amount and Frequency Badge */}
           <div className="flex items-center gap-2 flex-wrap mb-2">
-            <span className={`font-semibold text-base sm:text-lg ${isIncome ? "text-green-600" : ""}`}>
+            <span className={`font-semibold text-lg sm:text-xl tracking-tight ${isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-black dark:text-white"}`}>
               {isIncome ? "+" : "-"}₹{item.amount.toLocaleString()}
             </span>
-            <Badge variant="secondary" className="text-xs shrink-0">
+            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/60 shrink-0">
               {frequencyLabel[item.frequency] || item.frequency}
-            </Badge>
+            </span>
           </div>
 
           {/* Description */}
-          <div className="text-sm text-muted-foreground mb-2 line-clamp-2">
+          <div className="text-sm text-black/60 dark:text-white/60 mb-3 line-clamp-2">
             {item.description || "No description"}
           </div>
 
           {/* Category and Bank Account Badges - Now on separate line with wrapping */}
-          <div className="flex items-center gap-2 flex-wrap mb-2">
+          <div className="flex items-center gap-2 flex-wrap mb-3">
             {item.categories && (
-              <Badge
-                variant="outline"
-                className="text-xs"
+              <span
+                className="px-2 py-0.5 rounded-full text-xs border bg-transparent"
                 style={{ borderColor: item.categories.color, color: item.categories.color }}
               >
                 {item.categories.name}
-              </Badge>
+              </span>
             )}
             {item.bank_accounts && (
-              <Badge variant="outline" className="text-xs">
+              <span className="px-2 py-0.5 rounded-full text-xs border border-black/10 dark:border-white/20 text-black/60 dark:text-white/60">
                 {item.bank_accounts.name}
-              </Badge>
+              </span>
             )}
           </div>
 
           {/* Next Due Date */}
-          <div className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Calendar className="h-3 w-3 shrink-0" />
+          <div className="flex items-center gap-1.5 text-xs text-black/50 dark:text-white/50">
+            <Calendar className="h-3.5 w-3.5 shrink-0" />
             <span>Next: {format(new Date(item.next_due_date), "MMM d, yyyy")}</span>
           </div>
         </div>
 
         {/* Action Buttons - Horizontal on mobile, vertical on desktop */}
-        <div className="flex sm:flex-col items-center justify-end gap-2 sm:gap-1 ml-auto sm:ml-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 sm:h-10 sm:w-10"
+        <div className="flex sm:flex-col items-center justify-end gap-3 sm:gap-2 ml-auto sm:ml-0">
+          <button
+            className="p-2 text-black/50 dark:text-white/50 hover:text-black dark:hover:text-white transition-colors"
             onClick={() => onEdit(item)}
           >
             <Edit className="h-4 w-4" />
-          </Button>
+          </button>
           <Switch
             checked={item.is_active}
             onCheckedChange={() => onToggle(item.id, item.is_active)}
           />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 sm:h-10 sm:w-10"
+          <button
+            className="p-2 text-red-500/70 hover:text-red-500 transition-colors"
             onClick={() => onDelete(item)}
             disabled={isDeleting}
           >
-            <Trash2 className="h-4 w-4 text-destructive" />
-          </Button>
+            <Trash2 className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </div>

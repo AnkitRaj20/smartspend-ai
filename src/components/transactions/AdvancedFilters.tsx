@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, X, Filter, Calendar } from 'lucide-react';
 import axios from 'axios';
+import { Button } from "@/components/ui/button";
 
 interface Category {
     id: string;
@@ -259,18 +260,20 @@ export default function AdvancedFilters({ onFilterChange, onClose }: AdvancedFil
 
             {/* Action Buttons */}
             <div className="flex gap-2 sm:gap-3 mt-4 sm:mt-6">
-                <button
+                <Button
                     onClick={handleApply}
-                    className="flex-1 bg-primary text-primary-foreground px-4 py-2 text-sm sm:text-base rounded-lg hover:bg-primary/90 transition-colors font-medium"
+                    variant="hero"
+                    className="flex-1 text-sm sm:text-base font-medium"
                 >
                     Apply Filters
-                </button>
-                <button
+                </Button>
+                <Button
                     onClick={handleReset}
-                    className="px-4 py-2 text-sm sm:text-base border border-border text-foreground rounded-lg hover:bg-secondary transition-colors font-medium"
+                    variant="outline"
+                    className="px-6 text-sm sm:text-base font-medium"
                 >
                     Reset
-                </button>
+                </Button>
             </div>
         </div>
     );

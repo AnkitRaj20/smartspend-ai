@@ -14,7 +14,7 @@ if (JWT_SECRET.length < 32 || JWT_REFRESH_SECRET.length < 32) {
 }
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
-const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '30d';
 const TOKEN_REFRESH_THRESHOLD = 5 * 60; // Refresh if token expires in 5 minutes
 
 // Generate access token

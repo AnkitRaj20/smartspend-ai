@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Groups() {
   const { user } = useAuth();
@@ -30,8 +31,8 @@ export default function Groups() {
 
   const GroupCard = ({ group, isArchived = false }: { group: typeof groups[0], isArchived?: boolean }) => (
     <Link key={group.id} to={`/groups/${group.id}`}>
-      <Card className={`hover:shadow-md transition-shadow cursor-pointer border-border ${isArchived ? 'opacity-70' : ''}`}>
-        <CardContent className="p-4 flex items-center justify-between">
+      <div className={`bg-white dark:bg-[#111111] rounded-[24px] border border-black/5 dark:border-white/5 hover:shadow-md transition-shadow cursor-pointer ${isArchived ? 'opacity-70' : ''}`}>
+        <div className="p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${isArchived ? 'bg-muted' : 'bg-primary/10'}`}>
               {isArchived ? (
@@ -55,8 +56,8 @@ export default function Groups() {
             </div>
           </div>
           <ChevronRight className="w-5 h-5 text-muted-foreground" />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </Link>
   );
 
@@ -72,14 +73,15 @@ export default function Groups() {
             <h1 className="font-display text-xl font-bold text-foreground">Groups</h1>
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
-            <Button variant="outline" onClick={() => setJoinModalOpen(true)}>
+            <Button variant="outline" onClick={() => setJoinModalOpen(true)} className="rounded-full hover:scale-95 transition-transform">
               <UserPlus2 className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Join</span>
             </Button>
-            <Button onClick={() => setCreateModalOpen(true)} className="gap-2">
+            <Button variant="primary-action" onClick={() => setCreateModalOpen(true)} className="gap-2">
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">New Group</span>
             </Button>
@@ -123,8 +125,8 @@ export default function Groups() {
 
               <TabsContent value="active">
                 {activeGroups.length === 0 ? (
-                  <Card className="border-border">
-                    <CardContent className="p-8 text-center">
+                  <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px]">
+                    <div className="p-8 text-center">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                         <Users className="w-8 h-8 text-primary" />
                       </div>
@@ -136,8 +138,8 @@ export default function Groups() {
                         <Plus className="w-4 h-4 mr-2" />
                         Create Group
                       </Button>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 ) : (
                   <div className="grid gap-3">
                     {activeGroups.map((group) => (
@@ -149,8 +151,8 @@ export default function Groups() {
 
               <TabsContent value="archived">
                 {archivedGroups.length === 0 ? (
-                  <Card className="border-border">
-                    <CardContent className="p-8 text-center">
+                  <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px]">
+                    <div className="p-8 text-center">
                       <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
                         <Archive className="w-8 h-8 text-muted-foreground" />
                       </div>
@@ -158,8 +160,8 @@ export default function Groups() {
                       <p className="text-muted-foreground">
                         Groups you archive will appear here.
                       </p>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  </div>
                 ) : (
                   <div className="grid gap-3">
                     {archivedGroups.map((group) => (

@@ -78,7 +78,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md dark:bg-[#111111] dark:border-white/10">
         <DialogHeader>
           <DialogTitle className="font-display">Add {type === 'income' ? 'Income' : 'Expense'}</DialogTitle>
         </DialogHeader>

@@ -6,9 +6,9 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
   
-  -- Stripe identifiers
-  stripe_customer_id TEXT UNIQUE,
-  stripe_subscription_id TEXT UNIQUE,
+  -- Razorpay identifiers
+  razorpay_customer_id TEXT UNIQUE,
+  razorpay_subscription_id TEXT UNIQUE,
   
   -- Plan and status
   plan TEXT NOT NULL DEFAULT 'free' CHECK (plan IN ('free', 'pro', 'premium', 'family')),
@@ -31,8 +31,8 @@ CREATE TABLE IF NOT EXISTS subscriptions (
 
 -- Create indexes for subscriptions
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON subscriptions(user_id);
-CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_customer_id ON subscriptions(stripe_customer_id);
-CREATE INDEX IF NOT EXISTS idx_subscriptions_stripe_subscription_id ON subscriptions(stripe_subscription_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_razorpay_customer_id ON subscriptions(razorpay_customer_id);
+CREATE INDEX IF NOT EXISTS idx_subscriptions_razorpay_subscription_id ON subscriptions(razorpay_subscription_id);
 CREATE INDEX IF NOT EXISTS idx_subscriptions_status ON subscriptions(status);
 
 -- Create payment methods table
@@ -65,8 +65,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   user_id UUID REFERENCES users(id) ON DELETE CASCADE NOT NULL,
   subscription_id UUID REFERENCES subscriptions(id) ON DELETE SET NULL,
   
-  -- Stripe identifiers
-  stripe_invoice_id TEXT UNIQUE NOT NULL,
+  -- Razorpay identifiers
+  razorpay_invoice_id TEXT UNIQUE NOT NULL,
   
   -- Invoice details
   amount_due INTEGER NOT NULL, -- in cents
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 
 CREATE INDEX IF NOT EXISTS idx_invoices_user_id ON invoices(user_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_subscription_id ON invoices(subscription_id);
-CREATE INDEX IF NOT EXISTS idx_invoices_stripe_invoice_id ON invoices(stripe_invoice_id);
+CREATE INDEX IF NOT EXISTS idx_invoices_razorpay_invoice_id ON invoices(razorpay_invoice_id);
 
 -- Trigger for subscriptions updated_at
 CREATE TRIGGER update_subscriptions_updated_at

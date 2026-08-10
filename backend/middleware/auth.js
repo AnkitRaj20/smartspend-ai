@@ -29,6 +29,33 @@ const authenticate = async (req, res, next) => {
       });
     }
 
+    // Check user status
+    const { query } = require('../config/database');
+    const result = await query('SELECT status FROM users WHERE id = $1', [decoded.userId]);
+    
+    if (result.rows.length === 0) {
+      return res.status(401).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    const userStatus = result.rows[0].status;
+    
+    if (userStatus === 'blocked') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been blocked. Please contact support.'
+      });
+    }
+
+    if (userStatus === 'inactive') {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account is inactive. Please contact support.'
+      });
+    }
+
     // Attach user info to request
     req.user = {
       id: decoded.userId,
