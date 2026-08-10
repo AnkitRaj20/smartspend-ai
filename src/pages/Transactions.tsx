@@ -329,9 +329,8 @@ const Transactions = () => {
             <ImportExport onSuccess={() => window.location.reload()} />
             <Button
               variant="outline"
-              size="sm"
               onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
-              className="gap-2 whitespace-nowrap"
+              className="gap-2 whitespace-nowrap rounded-full hover:scale-95 transition-transform"
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span className="hidden sm:inline">{showAdvancedFilters ? 'Hide' : 'Advanced'}</span>

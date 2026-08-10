@@ -75,11 +75,11 @@ export default function Groups() {
             <div className="hidden lg:block">
               <NotificationBell />
             </div>
-            <Button variant="outline" onClick={() => setJoinModalOpen(true)}>
+            <Button variant="outline" onClick={() => setJoinModalOpen(true)} className="rounded-full hover:scale-95 transition-transform">
               <UserPlus2 className="w-4 h-4 sm:mr-2" />
               <span className="hidden sm:inline">Join</span>
             </Button>
-            <Button onClick={() => setCreateModalOpen(true)} className="gap-2">
+            <Button variant="primary-action" onClick={() => setCreateModalOpen(true)} className="gap-2">
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">New Group</span>
             </Button>

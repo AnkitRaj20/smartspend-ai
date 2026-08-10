@@ -162,7 +162,7 @@ const Recurring = () => {
               <NotificationBell />
             </div>
             <Button
-              variant="hero"
+              variant="primary-action"
               className="gap-2 w-full sm:w-auto"
               onClick={() => setAddRecurringOpen(true)}
             >

@@ -160,13 +160,13 @@ const Dashboard = () => {
             <div className="hidden lg:block">
               <NotificationBell />
             </div>
-            <button
-              className="flex items-center gap-2 px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-full font-medium text-sm hover:scale-95 transition-transform duration-200 shadow-sm"
+            <Button
+              variant="primary-action"
               onClick={() => setAddExpenseOpen(true)}
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Add Expense</span>
-            </button>
+            </Button>
           </div>
         </div>
       </header>
