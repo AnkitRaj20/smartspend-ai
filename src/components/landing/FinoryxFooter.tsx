@@ -98,15 +98,15 @@ export const FinoryxFooter: React.FC = () => {
         <div className="pt-8 border-t border-black/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-black/50">
           <p>© {new Date().getFullYear()} Finoryx AI Technologies Inc. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <a href="#security" className="hover:text-black transition-colors">
+            <Link to="/privacy" className="hover:text-black transition-colors">
               Privacy
-            </a>
-            <a href="#security" className="hover:text-black transition-colors">
+            </Link>
+            <Link to="/terms" className="hover:text-black transition-colors">
               Terms of Service
-            </a>
-            <a href="#security" className="hover:text-black transition-colors">
+            </Link>
+            <Link to="/security" className="hover:text-black transition-colors">
               Security
-            </a>
+            </Link>
           </div>
         </div>
       </div>

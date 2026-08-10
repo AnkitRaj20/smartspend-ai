@@ -23,6 +23,9 @@ import AdminDashboard from "./pages/AdminDashboard";
 import AdminDashboardExtended from "./pages/AdminDashboardExtended";
 import HaloLanding from "./pages/HaloLanding";
 import NotFound from "./pages/NotFound";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
+import Security from "./pages/Security";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +55,9 @@ const App = () => (
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/halo" element={<HaloLanding />} />
             <Route path="/test-landing" element={<HaloLanding />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/security" element={<Security />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
