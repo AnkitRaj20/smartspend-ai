@@ -39,6 +39,7 @@ import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import AdvancedFilters from "@/components/transactions/AdvancedFilters";
 import BulkActionBar from "@/components/transactions/BulkActionBar";
 import ImportExport from "@/components/transactions/ImportExport";
@@ -323,7 +324,8 @@ const Transactions = () => {
             </p>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <ImportExport onSuccess={() => window.location.reload()} />

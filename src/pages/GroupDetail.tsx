@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -126,7 +127,8 @@ export default function GroupDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <Button variant="outline" size="icon-sm" onClick={() => setShareInviteOpen(true)}>

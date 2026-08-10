@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Users, DollarSign, TrendingUp, Activity, Shield, Trash2, Search, Download, CheckCircle2, XCircle, Ban, Plus, AlertCircle } from 'lucide-react';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { NotificationBell } from '@/components/NotificationBell';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import api from '@/services/api';
 
 const AdminDashboard = () => {
@@ -194,7 +195,10 @@ const AdminDashboard = () => {
             <h1 className="font-display text-responsive-xl font-bold text-foreground">Admin Dashboard</h1>
             <p className="text-responsive-xs text-muted-foreground">Manage your SaaS platform</p>
           </div>
-          <div className="hidden lg:block"><NotificationBell /></div>
+          <div className="hidden lg:flex items-center gap-2">
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
         </div>
       </header>
 

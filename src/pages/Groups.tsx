@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export default function Groups() {
   const { user } = useAuth();
@@ -72,7 +73,8 @@ export default function Groups() {
             <h1 className="font-display text-xl font-bold text-foreground">Groups</h1>
           </div>
           <div className="flex items-center gap-2">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <Button variant="outline" onClick={() => setJoinModalOpen(true)} className="rounded-full hover:scale-95 transition-transform">

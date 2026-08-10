@@ -29,6 +29,8 @@ import { EditBudgetModal } from "@/components/EditBudgetModal";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
+import { AIInsights } from "@/components/AIInsights";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 
@@ -157,7 +159,8 @@ const Dashboard = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <Button

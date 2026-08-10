@@ -15,6 +15,7 @@ import { AddRecurringExpenseModal } from "@/components/AddRecurringExpenseModal"
 import { RecurringExpensesList } from "@/components/RecurringExpensesList";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const Recurring = () => {
   const [addRecurringOpen, setAddRecurringOpen] = useState(false);
@@ -158,7 +159,8 @@ const Recurring = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden lg:block">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <Button

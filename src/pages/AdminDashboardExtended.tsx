@@ -15,7 +15,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
 import { Users, DollarSign, TrendingUp, Activity, Download, Plus } from 'lucide-react';
 import { AppSidebar } from '@/components/layout/AppSidebar';
-import { NotificationBell } from '@/components/NotificationBell';
+import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '@/services/api';
 
@@ -164,7 +165,10 @@ const AdminDashboardExtended = () => {
             <h1 className="font-display text-responsive-xl font-bold text-foreground">Admin Dashboard</h1>
             <p className="text-responsive-xs text-muted-foreground">Manage your SaaS platform</p>
           </div>
-          <div className="hidden lg:block"><NotificationBell /></div>
+          <div className="hidden lg:flex items-center gap-2">
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
         </div>
       </header>
 
