@@ -43,9 +43,10 @@ const getAIInsights = async (req, res, next) => {
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 5);
 
-      console.log("expenses, { monthlySpent, monthlyLimit }, categoryData",expenses, { monthlySpent, monthlyLimit }, categoryData)
+    const profileResult = await query("SELECT plan FROM profiles WHERE id = $1", [userId]);
+    const userPlan = profileResult.rows[0]?.plan || 'free';
 
-    const insights = await generateInsights(expenses, { monthlySpent, monthlyLimit }, categoryData);
+    const insights = await generateInsights(userId, userPlan, expenses, { monthlySpent, monthlyLimit }, categoryData);
 
     console.log("insights", insights)
 
