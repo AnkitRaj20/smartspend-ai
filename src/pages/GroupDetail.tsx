@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore, Share2, BarChart3, Upload, Pencil } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, Users, Trash2, Archive, ArchiveRestore, Share2, BarChart3, Upload, Pencil, LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useGroup, useGroupMembers, useDeleteGroup, useRemoveGroupMember, useArchiveGroup, useUnarchiveGroup, getMemberDisplayName, GroupMember } from "@/hooks/useGroups";
 import { AddMemberModal } from "@/components/groups/AddMemberModal";
@@ -209,40 +209,61 @@ export default function GroupDetail() {
                           )}
                         </div>
                       </div>
-                      {isCreator && !isMe && (
+                      {(isCreator && !isMe) || isMe ? (
                         <div className="flex items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => handleEditMember(member)}
-                          >
-                            <Pencil className="w-4 h-4 text-muted-foreground" />
-                          </Button>
+                          {isCreator && !isMe && (
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => handleEditMember(member)}
+                            >
+                              <Pencil className="w-4 h-4 text-muted-foreground" />
+                            </Button>
+                          )}
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon-sm">
-                                <Trash2 className="w-4 h-4 text-muted-foreground" />
-                              </Button>
+                              {isMe ? (
+                                <Button variant="destructive" size="sm" className="ml-2 h-8">
+                                  <LogOut className="w-3.5 h-3.5 mr-1.5" />
+                                  Leave
+                                </Button>
+                              ) : (
+                                <Button variant="ghost" size="icon-sm">
+                                  <Trash2 className="w-4 h-4 text-muted-foreground" />
+                                </Button>
+                              )}
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                               <AlertDialogHeader>
-                                <AlertDialogTitle>Remove member?</AlertDialogTitle>
+                                <AlertDialogTitle>{isMe ? "Leave group?" : "Remove member?"}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  This will remove {getMemberDisplayName(member)} from the group.
+                                  {isMe 
+                                    ? `Are you sure you want to leave ${group.name}? You will no longer have access to this group's expenses and settlements.`
+                                    : `This will remove ${getMemberDisplayName(member)} from the group.`}
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                 <AlertDialogAction
-                                  onClick={() => removeMember.mutate({ groupId: group.id, memberId: member.id })}
+                                  className={isMe ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : ""}
+                                  onClick={() => {
+                                    removeMember.mutate(
+                                      { groupId: group.id, memberId: member.id },
+                                      {
+                                        onSuccess: () => {
+                                          if (isMe) navigate('/groups');
+                                        }
+                                      }
+                                    );
+                                  }}
                                 >
-                                  Remove
+                                  {isMe ? "Leave Group" : "Remove"}
                                 </AlertDialogAction>
                               </AlertDialogFooter>
                             </AlertDialogContent>
                           </AlertDialog>
                         </div>
-                      )}
+                      ) : null}
                     </div>
                   );
                 })}

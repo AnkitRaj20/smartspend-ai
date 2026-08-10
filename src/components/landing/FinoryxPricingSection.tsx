@@ -60,20 +60,6 @@ const PRICING_PLANS: PricingPlan[] = [
     popular: true,
     dark: true,
   },
-  {
-    name: 'Family & Groups',
-    price: '$14.99',
-    period: 'per month',
-    description: 'Shared wealth management for households.',
-    features: [
-      'Everything in Premium AI',
-      'Up to 5 family/team members',
-      'Unlimited shared group ledgers',
-      'Smart debt settlement links',
-      'Shared household analytics',
-    ],
-    cta: 'Start Family',
-  },
 ];
 
 export const FinoryxPricingSection: React.FC = () => {
@@ -97,7 +83,7 @@ export const FinoryxPricingSection: React.FC = () => {
         </div>
 
         {/* Pricing Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {PRICING_PLANS.map((plan, idx) => (
             <div
               key={idx}
