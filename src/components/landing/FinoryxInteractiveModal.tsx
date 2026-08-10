@@ -68,7 +68,7 @@ export const FinoryxInteractiveModal: React.FC<FinoryxInteractiveModalProps> = (
         <div className="flex gap-2 p-1 bg-black/5 rounded-2xl mb-6 overflow-x-auto">
           {[
             { id: 'voice', label: 'Voice AI Parser', icon: Mic },
-            { id: 'groups', label: 'Group Debt Minimizer', icon: Users },
+            { id: 'groups', label: 'Group Expense', icon: Users },
             { id: 'guardrails', label: 'Budget Guardrails', icon: Target },
           ].map((tab) => {
             const Icon = tab.icon;
