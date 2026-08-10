@@ -26,6 +26,14 @@ import NotFound from "./pages/NotFound";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import Security from "./pages/Security";
+import ProductAIVoice from "./pages/ProductAIVoice";
+import ProductBudgets from "./pages/ProductBudgets";
+import ProductGroups from "./pages/ProductGroups";
+import ProductRecurring from "./pages/ProductRecurring";
+import TrustZeroData from "./pages/TrustZeroData";
+import TrustClientSide from "./pages/TrustClientSide";
+import TrustOffline from "./pages/TrustOffline";
+import TrustExport from "./pages/TrustExport";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +66,14 @@ const App = () => (
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/security" element={<Security />} />
+            <Route path="/product/ai-voice" element={<ProductAIVoice />} />
+            <Route path="/product/predictive-budgets" element={<ProductBudgets />} />
+            <Route path="/product/group-engine" element={<ProductGroups />} />
+            <Route path="/product/recurring" element={<ProductRecurring />} />
+            <Route path="/trust/zero-data" element={<TrustZeroData />} />
+            <Route path="/trust/client-side" element={<TrustClientSide />} />
+            <Route path="/trust/offline" element={<TrustOffline />} />
+            <Route path="/trust/export" element={<TrustExport />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
