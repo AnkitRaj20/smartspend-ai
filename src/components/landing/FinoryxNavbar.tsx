@@ -14,10 +14,10 @@ export const FinoryxNavbar: React.FC<FinoryxNavbarProps> = ({ onOpenDemo }) => {
   const navigate = useNavigate();
 
   const navLinks = [
-    { label: 'Features', href: '#features' },
-    { label: 'AI Voice', href: '#ai-intelligence' },
-    { label: 'Group Split', href: '#groups' },
-    { label: 'Pricing', href: '#pricing' },
+    { label: 'About', href: '#ai-intelligence' },
+    { label: 'Group Splits', href: '#groups' },
+    { label: 'Smart Ledger', href: '#features' },
+    { label: 'Security', href: '#security' },
   ];
 
   return (

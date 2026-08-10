@@ -61,7 +61,7 @@ const Index: React.FC = () => {
       <FinoryxFeaturesGridSection />
 
       {/* 6. Pricing Plans */}
-      <FinoryxPricingSection />
+      {/* <FinoryxPricingSection /> */}
 
       {/* 7. Bottom CTA */}
       <FinoryxCTASection />

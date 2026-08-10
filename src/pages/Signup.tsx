@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, Eye, EyeOff, User, ArrowRight, Sparkles, CheckCircle2, ShieldCheck, Check } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, User, ArrowRight, Sparkles, Smartphone, Mic, Users, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import FinoryxLogo from "@/components/landing/FinoryxLogo";
@@ -57,189 +57,218 @@ const Signup = () => {
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col justify-between p-4 sm:p-6 lg:p-8">
-      {/* Top Bar with Brand Link */}
+      {/* Clean Dedicated Auth Navbar */}
       <header className="max-w-[88rem] w-full mx-auto flex items-center justify-between py-2">
-        <Link to="/" className="flex items-center gap-2.5 group">
+        <Link to="/" className="flex items-center gap-3 group transition-opacity hover:opacity-80">
           <FinoryxLogo className="w-8 h-8 text-black transition-transform duration-300 group-hover:scale-105" />
           <span className="text-2xl font-medium tracking-tight text-black">Finoryx</span>
         </Link>
-        <div className="flex items-center gap-2 text-xs font-medium text-black/60 bg-white px-3.5 py-1.5 rounded-full border border-black/5 shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Free Starter Tier Included</span>
+
+        <div className="flex items-center gap-4">
+          <span className="hidden sm:inline-block text-sm text-black/60">
+            Already have an account?
+          </span>
+          <Link
+            to="/login"
+            className="px-5 py-2 rounded-full border border-black/15 hover:border-black bg-white text-black text-sm font-medium transition-all hover:shadow-xs active:scale-95"
+          >
+            Sign In
+          </Link>
         </div>
       </header>
 
-      {/* Main Split Grid */}
-      <main className="max-w-[88rem] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto py-8">
-        {/* Left Side: Cinematic Visual Showcase Card (7 cols on lg) */}
-        <div className="hidden lg:flex lg:col-span-7 relative rounded-3xl overflow-hidden min-h-[620px] shadow-sm flex-col justify-between p-10 bg-[#2B2644]">
-          {/* Subtle background ambient light */}
-          <div className="absolute -top-24 -left-24 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Master Split Canvas */}
+      <main className="max-w-[88rem] w-full mx-auto my-auto py-6 sm:py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 bg-white rounded-3xl sm:rounded-[32px] border border-black/5 shadow-xl overflow-hidden min-h-[660px]">
+          
+          {/* Left Column (5 cols): Cinematic Media & Perks Showcase */}
+          <div className="hidden lg:flex lg:col-span-5 relative overflow-hidden bg-[#2B2644] p-10 lg:p-12 flex-col justify-between">
+            {/* Background Video */}
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="object-cover absolute inset-0 w-full h-full pointer-events-none opacity-40 mix-blend-luminosity"
+              src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260423_183428_ab5e672a-f608-4dcb-b319-f3e040f02e2d.mp4"
+            />
 
-          {/* Top Row: Micro Badges */}
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white text-xs font-medium border border-white/10">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Zero-Tracker Architecture</span>
-            </div>
-            <span className="text-xs text-white/50">Setup in under 60 seconds</span>
-          </div>
+            {/* Subtle gradient vignette */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-[#2B2644] via-[#2B2644]/90 to-[#2B2644]/70 pointer-events-none" />
 
-          {/* Middle: Value Proposition Statement */}
-          <div className="relative z-10 my-auto py-6">
-            <h2
-              className="text-4xl lg:text-5xl font-medium text-white leading-tight mb-4"
-              style={{ letterSpacing: "-0.03em" }}
-            >
-              Start tracking
-              <br />
-              <span className="text-white/70">with zero friction.</span>
-            </h2>
-            <p className="text-white/70 text-base max-w-md leading-relaxed font-normal mb-8">
-              Take complete command over your personal cash flow, flatmate expenses, and wealth growth without manual spreadsheet headaches.
-            </p>
-
-            {/* Feature Perks Check List */}
-            <div className="space-y-3 max-w-md">
-              <div className="flex items-center gap-3 text-sm text-white/90">
-                <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 text-emerald-300" />
-                </div>
-                <span>Unlimited manual & voice expense logging</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-white/90">
-                <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 text-emerald-300" />
-                </div>
-                <span>Splitwise-style group trip & rent ledgers</span>
-              </div>
-              <div className="flex items-center gap-3 text-sm text-white/90">
-                <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                  <Check className="w-3 h-3 text-emerald-300" />
-                </div>
-                <span>100% offline-first PWA with local device storage</span>
+            {/* Top Bar: Speed Badge */}
+            <div className="relative z-10 flex items-center justify-between">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white text-xs font-medium border border-white/10 shadow-xs">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Instant Setup</span>
               </div>
             </div>
-          </div>
 
-          {/* Bottom Row: Guarantee Strip */}
-          <div className="relative z-10 flex items-center justify-between pt-6 border-t border-white/10 text-xs text-white/60">
-            <span>No credit card required</span>
-            <span>Export CSV anytime with 1 click</span>
-          </div>
-        </div>
-
-        {/* Right Side: Signup Form Card (5 cols on lg) */}
-        <div className="lg:col-span-5 w-full max-w-md mx-auto lg:mx-0">
-          <div className="bg-white rounded-3xl p-8 sm:p-10 border border-black/5 shadow-sm">
-            {/* Header */}
-            <div className="mb-8">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold mb-3 border border-emerald-200/50">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Instant Onboarding</span>
-              </span>
-              <h1
-                className="text-3xl sm:text-4xl font-medium text-black tracking-tight mb-2"
+            {/* Center: Value Proposition & Perks List */}
+            <div className="relative z-10 my-auto py-6">
+              <h2
+                className="text-4xl font-medium text-white leading-tight mb-4"
                 style={{ letterSpacing: "-0.03em" }}
               >
-                Create your account
-              </h1>
-              <p className="text-black/60 text-sm leading-relaxed">
-                Join users tracking expenses effortlessly with Finoryx AI.
+                Take full control of
+                <br />
+                <span className="text-white/70">your cash flow.</span>
+              </h2>
+              <p className="text-white/70 text-sm max-w-md leading-relaxed font-normal mb-6">
+                Join builders and smart savers tracking money with zero spreadsheet headaches.
               </p>
+
+              {/* Feature Perks Checklist with Glass Treatment */}
+              <div className="space-y-3 max-w-md">
+                <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                    <Mic className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">Voice Logging</p>
+                    <p className="text-[11px] text-white/50">Log expenses in &lt;1s via voice</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-400/30 flex items-center justify-center text-purple-200 shrink-0">
+                    <Users className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">Group Splits</p>
+                    <p className="text-[11px] text-white/50">Shared trip ledgers & simplification</p>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-sm flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                    <Smartphone className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">Offline-First</p>
+                    <p className="text-[11px] text-white/50">Data stays local on your device</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-black/70 ml-1" htmlFor="name">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40" />
-                  <input
-                    id="name"
-                    type="text"
-                    placeholder="Ankit Raj"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F5]/60 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black transition-all"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-black/70 ml-1" htmlFor="email">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40" />
-                  <input
-                    id="email"
-                    type="email"
-                    placeholder="name@example.com"
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F5]/60 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black transition-all"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between ml-1">
-                  <label className="text-xs font-medium text-black/70" htmlFor="password">
-                    Password
-                  </label>
-                  <span className="text-[11px] text-black/40">Min. 6 characters</span>
-                </div>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40" />
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#F5F5F5]/60 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black transition-all"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40 hover:text-black transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-black text-white py-3.5 px-6 rounded-full font-medium text-sm hover:bg-gray-800 transition-all duration-200 active:scale-95 shadow-md cursor-pointer disabled:opacity-50"
-              >
-                <span>{loading ? "Creating Account..." : "Create Free Account"}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-
-            {/* Login Link */}
-            <div className="mt-8 pt-6 border-t border-black/5 text-center">
-              <p className="text-xs text-black/60">
-                Already have an account?{" "}
-                <Link to="/login" className="text-black font-semibold hover:underline">
-                  Sign in here
-                </Link>
-              </p>
+            {/* Bottom Bar */}
+            <div className="relative z-10 flex items-center justify-between pt-6 border-t border-white/10 text-[11px] text-white/60">
+              <span>Free Forever</span>
+              <span>CSV Export</span>
             </div>
           </div>
+
+          {/* Right Column (7 cols): Clean Signup Form */}
+          <div className="lg:col-span-7 p-8 sm:p-12 lg:p-16 flex flex-col justify-between bg-white">
+            <div className="my-auto max-w-md w-full mx-auto">
+              {/* Header */}
+              <div className="mb-6">
+                <h1
+                  className="text-3xl sm:text-4xl font-medium text-black tracking-tight mb-2"
+                  style={{ letterSpacing: "-0.03em" }}
+                >
+                  Create your account
+                </h1>
+                <p className="text-black/60 text-sm sm:text-base leading-relaxed font-normal">
+                  Start tracking expenses, group splits, and smart subscriptions in seconds.
+                </p>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-black/70 ml-0.5" htmlFor="name">
+                    Full Name
+                  </label>
+                  <div className="relative">
+                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40 pointer-events-none" />
+                    <input
+                      id="name"
+                      type="text"
+                      placeholder="Ankit Raj"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F5]/70 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black focus:ring-4 focus:ring-black/5 transition-all"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-black/70 ml-0.5" htmlFor="email">
+                    Email Address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40 pointer-events-none" />
+                    <input
+                      id="email"
+                      type="email"
+                      placeholder="name@example.com"
+                      className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#F5F5F5]/70 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black focus:ring-4 focus:ring-black/5 transition-all"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between ml-0.5">
+                    <label className="text-xs font-medium text-black/70" htmlFor="password">
+                      Password
+                    </label>
+                    <span className="text-[11px] text-black/40 font-normal">Min. 6 characters</span>
+                  </div>
+                  <div className="relative">
+                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-black/40 pointer-events-none" />
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#F5F5F5]/70 border border-black/10 text-sm text-black placeholder:text-black/35 focus:outline-none focus:bg-white focus:border-black focus:ring-4 focus:ring-black/5 transition-all"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-black/40 hover:text-black transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full mt-2 inline-flex items-center justify-center gap-2 bg-black text-white py-3.5 px-6 rounded-full font-medium text-sm hover:bg-gray-800 transition-all duration-200 active:scale-95 shadow-md cursor-pointer disabled:opacity-50"
+                >
+                  <span>{loading ? "Creating Account..." : "Create Free Account"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
+
+            {/* Bottom Switcher & Legal */}
+            <div className="pt-4 mt-4 border-t border-black/5 flex items-center justify-between text-xs text-black/60">
+              <Link to="/" className="inline-flex items-center gap-1 hover:text-black transition-colors">
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Home</span>
+              </Link>
+              <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Free Starter Tier</span>
+              </div>
+            </div>
+          </div>
+
         </div>
       </main>
 
-      {/* Footer copyright */}
+      {/* Subtle bottom footer copyright */}
       <footer className="max-w-[88rem] w-full mx-auto text-center py-2 text-xs text-black/40">
         © {new Date().getFullYear()} Finoryx AI Technologies Inc. All rights reserved.
       </footer>
