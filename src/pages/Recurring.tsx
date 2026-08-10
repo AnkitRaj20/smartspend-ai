@@ -178,8 +178,8 @@ const Recurring = () => {
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {statCards.map((stat, index) => (
-            <Card key={index} className="hover:shadow-medium transition-shadow">
-              <CardContent className="p-4">
+            <div key={index} className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px] hover:shadow-md transition-shadow">
+              <div className="p-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                     <stat.icon className={`w-5 h-5 ${stat.color}`} />
@@ -189,14 +189,14 @@ const Recurring = () => {
                   {stat.value}
                 </p>
                 <p className="text-sm text-muted-foreground">{stat.label}</p>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           ))}
         </div>
 
         {/* Net Monthly Impact */}
-        <Card className={stats.netMonthly >= 0 ? "border-success/50" : "border-destructive/50"}>
-          <CardContent className="p-4">
+        <div className={`bg-white dark:bg-[#111111] rounded-[24px] border ${stats.netMonthly >= 0 ? "border-success/50" : "border-destructive/50"}`}>
+          <div className="p-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <p className="text-sm text-muted-foreground mb-1">
@@ -216,8 +216,8 @@ const Recurring = () => {
                 <p>Expenses: ₹{stats.monthlyExpenses.toFixed(2)}</p>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Recurring Expenses List */}
         {isLoading ? (

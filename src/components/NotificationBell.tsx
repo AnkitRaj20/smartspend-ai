@@ -36,28 +36,28 @@ export function NotificationBell() {
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-semibold">Notifications</h3>
+      <DropdownMenuContent align="end" className="w-80 dark:bg-[#111111] dark:border-white/10">
+        <div className="flex items-center justify-between p-4 border-b dark:border-white/10">
+          <h3 className="font-semibold text-black dark:text-white">Notifications</h3>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAllAsRead}>
+            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="text-black/70 dark:text-white/70">
               Mark all read
             </Button>
           )}
         </div>
         <ScrollArea className="h-[400px]">
           {notifications.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground">
+            <div className="p-8 text-center text-black/50 dark:text-white/50">
               <Bell className="h-12 w-12 mx-auto mb-2 opacity-50" />
               <p>No notifications</p>
             </div>
           ) : (
-            <div className="divide-y">
+            <div className="divide-y dark:divide-white/10">
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-4 hover:bg-accent cursor-pointer transition-colors ${
-                    !notification.read ? 'bg-accent/50' : ''
+                  className={`p-4 hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer transition-colors ${
+                    !notification.read ? 'bg-black/5 dark:bg-white/10' : ''
                   }`}
                   onClick={() => !notification.read && markAsRead(notification.id)}
                 >

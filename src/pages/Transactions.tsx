@@ -352,9 +352,8 @@ const Transactions = () => {
           />
         )}
         {/* Filters */}
-        <Card className="touch-manipulation">
-          <CardContent className="p-4">
-            <div className="space-y-3">
+        <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px] touch-manipulation p-4">
+          <div className="space-y-3">
               {/* Search */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -447,9 +446,8 @@ const Transactions = () => {
                   </Button>
                 )}
               </div>
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Transactions */}
         {expensesLoading || recurringLoading || advancedFilterLoading ? (
@@ -489,8 +487,8 @@ const Transactions = () => {
         ) : (
           <>
             {/* Responsive Table */}
-            <Card>
-              <CardContent className="p-0">
+            <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px] overflow-hidden">
+              <div className="p-0">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
@@ -611,13 +609,13 @@ const Transactions = () => {
                     </TableBody>
                   </Table>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             {/* Pagination */}
             {sortedTransactions.length > 0 && (
-              <Card>
-                <CardContent className="p-3">
+              <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px] overflow-hidden mt-4">
+                <div className="p-3">
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs sm:text-sm text-muted-foreground">Show:</span>
@@ -658,8 +656,8 @@ const Transactions = () => {
                       </div>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             )}
           </>
         )}

@@ -38,25 +38,27 @@ export const AIInsights = () => {
   if (!insights || insights.insights.length === 0) return null;
 
   return (
-    <Card className="gradient-primary text-primary-foreground">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5" />
+    <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/10 rounded-[24px] overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+      <div className="p-6">
+        <h3 className="flex items-center gap-2 text-xl font-semibold mb-4 text-foreground font-display">
+          <Sparkles className="w-5 h-5 text-primary" />
           AI Financial Insights
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {insights.insights.map((insight, idx) => (
-          <div key={idx} className="p-3 rounded-lg bg-white/10 backdrop-blur-sm">
-            <p className="text-sm">{insight}</p>
-          </div>
-        ))}
-        {insights.advice && (
-          <div className="p-3 rounded-lg bg-white/20 backdrop-blur-sm border border-white/30">
-            <p className="text-sm font-medium">💡 {insights.advice}</p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+        </h3>
+        <div className="space-y-3">
+          {insights.insights.map((insight, idx) => (
+            <div key={idx} className="p-4 rounded-xl bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5">
+              <p className="text-sm text-foreground">{insight}</p>
+            </div>
+          ))}
+          {insights.advice && (
+            <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
+              <p className="text-sm font-medium text-emerald-800 dark:text-emerald-400">
+                <span className="text-primary mr-1">💡</span> {insights.advice}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 };

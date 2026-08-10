@@ -113,36 +113,36 @@
   }
 
   .dark {
-    --background: 160 30% 6%;
-    --foreground: 150 15% 95%;
+    --background: 0 0% 4%; /* #0A0A0A */
+    --foreground: 0 0% 98%;
 
-    --card: 160 25% 10%;
-    --card-foreground: 150 15% 95%;
+    --card: 0 0% 7%; /* #111111 */
+    --card-foreground: 0 0% 98%;
 
-    --popover: 160 25% 10%;
-    --popover-foreground: 150 15% 95%;
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 160 84% 45%;
-    --primary-foreground: 160 30% 6%;
+    --primary: 160 84% 45%; /* Finoryx Emerald */
+    --primary-foreground: 0 0% 4%;
 
-    --secondary: 160 20% 15%;
-    --secondary-foreground: 150 15% 90%;
+    --secondary: 0 0% 12%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 160 15% 18%;
-    --muted-foreground: 150 10% 60%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 65%;
 
     --accent: 173 70% 45%;
-    --accent-foreground: 160 30% 6%;
+    --accent-foreground: 0 0% 4%;
 
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 160 15% 18%;
-    --input: 160 15% 20%;
+    --border: 0 0% 15%;
+    --input: 0 0% 10%;
     --ring: 160 84% 45%;
 
     --gradient-hero: linear-gradient(135deg, hsl(160 72% 45% / 0.12) 0%, hsl(173 70% 45% / 0.06) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(160 25% 12%) 0%, hsl(160 30% 8%) 100%);
+    --gradient-card: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 6%) 100%);
 
     --sidebar-background: 160 30% 8%;
     --sidebar-foreground: 150 15% 95%;
