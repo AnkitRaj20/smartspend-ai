@@ -29,24 +29,24 @@ export const FinoryxFooter: React.FC = () => {
             </h4>
             <ul className="space-y-3 text-sm">
               <li>
-                <a href="#features" className="text-black/70 hover:text-black transition-colors">
+                <Link to="/product/ai-voice" className="text-black/70 hover:text-black transition-colors">
                   AI Voice Expense
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#ai-intelligence" className="text-black/70 hover:text-black transition-colors">
+                <Link to="/product/predictive-budgets" className="text-black/70 hover:text-black transition-colors">
                   Predictive Budgets
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#groups" className="text-black/70 hover:text-black transition-colors">
+                <Link to="/product/group-engine" className="text-black/70 hover:text-black transition-colors">
                   Group Splitwise Engine
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#features" className="text-black/70 hover:text-black transition-colors">
+                <Link to="/product/recurring" className="text-black/70 hover:text-black transition-colors">
                   Recurring Subscriptions
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -73,7 +73,7 @@ export const FinoryxFooter: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <a href="#security" className="text-black/70 hover:text-black transition-colors">
+                <a href="/security" className="text-black/70 hover:text-black transition-colors">
                   Security Standards
                 </a>
               </li>
@@ -86,10 +86,26 @@ export const FinoryxFooter: React.FC = () => {
               Privacy & Trust
             </h4>
             <ul className="space-y-3 text-sm">
-              <li className="text-black/60">Zero Data Selling</li>
-              <li className="text-black/60">Client-Side Privacy</li>
-              <li className="text-black/60">100% Offline-First Storage</li>
-              <li className="text-black/60">One-Click CSV Data Export</li>
+              <li>
+                <Link to="/trust/zero-data" className="text-black/60 hover:text-black transition-colors">
+                  Zero Data Selling
+                </Link>
+              </li>
+              <li>
+                <Link to="/trust/client-side" className="text-black/60 hover:text-black transition-colors">
+                  Client-Side Privacy
+                </Link>
+              </li>
+              <li>
+                <Link to="/trust/offline" className="text-black/60 hover:text-black transition-colors">
+                  100% Offline-First Storage
+                </Link>
+              </li>
+              <li>
+                <Link to="/trust/export" className="text-black/60 hover:text-black transition-colors">
+                  One-Click CSV Data Export
+                </Link>
+              </li>
             </ul>
           </div>
         </div>
@@ -98,15 +114,15 @@ export const FinoryxFooter: React.FC = () => {
         <div className="pt-8 border-t border-black/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-black/50">
           <p>© {new Date().getFullYear()} Finoryx AI Technologies Inc. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <a href="#security" className="hover:text-black transition-colors">
+            <Link to="/privacy" className="hover:text-black transition-colors">
               Privacy
-            </a>
-            <a href="#security" className="hover:text-black transition-colors">
+            </Link>
+            <Link to="/terms" className="hover:text-black transition-colors">
               Terms of Service
-            </a>
-            <a href="#security" className="hover:text-black transition-colors">
+            </Link>
+            <Link to="/security" className="hover:text-black transition-colors">
               Security
-            </a>
+            </Link>
           </div>
         </div>
       </div>
