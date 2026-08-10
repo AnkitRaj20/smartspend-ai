@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import FinoryxLogo from "@/components/landing/FinoryxLogo";
 
 const navItems = [
@@ -141,7 +142,10 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <NotificationBell />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <NotificationBell />
+            </div>
           </div>
         </header>
 
