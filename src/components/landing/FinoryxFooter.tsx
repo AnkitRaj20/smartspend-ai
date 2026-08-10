@@ -73,7 +73,7 @@ export const FinoryxFooter: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <a href="#security" className="text-black/70 hover:text-black transition-colors">
+                <a href="/security" className="text-black/70 hover:text-black transition-colors">
                   Security Standards
                 </a>
               </li>
