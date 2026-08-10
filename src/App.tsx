@@ -14,6 +14,7 @@ import Transactions from "./pages/Transactions";
 import Recurring from "./pages/Recurring";
 import Groups from "./pages/Groups";
 import GroupDetail from "./pages/GroupDetail";
+import JoinGroupPage from "./pages/JoinGroupPage";
 import Pricing from "./pages/Pricing";
 import Billing from "./pages/Billing";
 import Settings from "./pages/Settings";
@@ -43,6 +44,7 @@ const App = () => (
             <Route path="/recurring" element={<Recurring />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/groups/:groupId" element={<GroupDetail />} />
+            <Route path="/groups/join/:inviteCode" element={<JoinGroupPage />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/insights" element={<Insights />} />

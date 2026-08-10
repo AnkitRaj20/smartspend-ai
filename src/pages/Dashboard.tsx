@@ -60,8 +60,16 @@ const Dashboard = () => {
   const { data: bankAccounts = [] } = useBankAccounts();
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/login");
+    if (!authLoading) {
+      if (!user) {
+        navigate("/login");
+      } else {
+        const pendingCode = localStorage.getItem('pendingJoinInviteCode');
+        if (pendingCode) {
+          localStorage.removeItem('pendingJoinInviteCode');
+          navigate(`/groups/join/${pendingCode}`);
+        }
+      }
     }
   }, [user, authLoading, navigate]);
 
