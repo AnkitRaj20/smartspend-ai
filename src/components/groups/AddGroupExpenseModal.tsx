@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,9 @@ import { useBankAccounts } from "@/hooks/useExpenses";
 import { useAuth } from "@/contexts/AuthContext";
 import { VALIDATION_LIMITS } from "@/lib/validation";
 import { getTodayInIST } from "@/lib/dateUtils";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Camera, Loader2 } from "lucide-react";
+import apiClient from "@/services/api";
+import { toast } from "@/hooks/use-toast";
 
 interface AddGroupExpenseModalProps {
   open: boolean;
@@ -45,6 +47,10 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
   const [recordInPersonal, setRecordInPersonal] = useState(true);
   const [bankAccountId, setBankAccountId] = useState("");
 
+  const [isScanning, setIsScanning] = useState(false);
+  const [receiptDetails, setReceiptDetails] = useState<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Find current user's member record
   const currentUserMember = members.find((m) => m.user_id === user?.id);
 
@@ -58,11 +64,70 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       setDate(getTodayInIST());
       setSelectedMembers(members.map((m) => m.id));
       setCustomSplits({});
+      setReceiptDetails(null);
+      
       // Auto-select primary bank account
       const primary = bankAccounts.find(acc => acc.is_primary);
       setBankAccountId(primary?.id || "");
     }
   }, [open, members, currentUserMember?.id, bankAccounts]);
+
+  const handleScanReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsScanning(true);
+    setReceiptDetails(null);
+    try {
+      // Convert to base64
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        try {
+          const base64Image = reader.result as string;
+          const response = await apiClient.post("/expenses/scan-receipt", { image: base64Image });
+          const parsed = response.data.data;
+          
+          console.log("Parsed group receipt data:", parsed);
+
+          const totalAmount = parseFloat(parsed.total_amount) || 0;
+          
+          // Calculate default equal splits
+          const activeMembers = selectedMembers.length > 0 ? selectedMembers : members.map(m => m.id);
+          const splitAmount = totalAmount / activeMembers.length;
+          const calculatedSplits = activeMembers.map((memberId) => ({
+            memberId,
+            amount: parseFloat(splitAmount.toFixed(2)),
+          }));
+
+          // Auto-save instantly
+          await addExpense.mutateAsync({
+            groupId,
+            description: parsed.merchant_name || 'Group Receipt',
+            amount: totalAmount,
+            paidByMemberId: paidByMemberId || currentUserMember?.id || "",
+            splitType: "equal",
+            date: parsed.date || getTodayInIST(),
+            splits: calculatedSplits,
+            recordInPersonal,
+            bankAccountId: bankAccountId || undefined,
+            receipt_details: { merchant: parsed.merchant_name, line_items: parsed.line_items || [] }
+          });
+          
+          toast({ title: "Success", description: "Group receipt scanned and saved successfully!" });
+          onOpenChange(false);
+        } catch (error: any) {
+          toast({ title: "Scan Failed", description: error.response?.data?.message || "Failed to scan receipt", variant: "destructive" });
+        } finally {
+          setIsScanning(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+      };
+    } catch (error) {
+      setIsScanning(false);
+      toast({ title: "Error", description: "Failed to read file", variant: "destructive" });
+    }
+  };
 
   const handleMemberToggle = (memberId: string, checked: boolean) => {
     if (checked) {
@@ -123,6 +188,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       splits,
       recordInPersonal,
       bankAccountId: bankAccountId || undefined,
+      receipt_details: receiptDetails,
     });
 
     onOpenChange(false);
@@ -149,7 +215,16 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
         <DialogHeader>
           <DialogTitle>Add Group Expense</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
+          
+          <div className="flex justify-center mb-2">
+            <input type="file" accept="image/*,application/pdf" capture="environment" ref={fileInputRef} className="hidden" onChange={handleScanReceipt} />
+            <Button type="button" variant="outline" className="w-full gap-2 border-dashed border-2 hover:bg-secondary/50" onClick={() => fileInputRef.current?.click()} disabled={isScanning}>
+              {isScanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              {isScanning ? "Scanning Receipt..." : "Scan Receipt (Image/PDF)"}
+            </Button>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="expense-description">Description</Label>
             <Input

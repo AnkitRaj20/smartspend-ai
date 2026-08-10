@@ -37,6 +37,7 @@ export interface GroupExpense {
   date: string;
   created_by: string;
   created_at: string;
+  receipt_details?: any;
 }
 
 export interface GroupExpenseSplit {

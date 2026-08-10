@@ -1,5 +1,5 @@
 const { query } = require("../config/database");
-const { parseExpenseText } = require("../services/expenseParserService");
+const { parseExpenseText, parseReceiptImage } = require("../services/expenseParserService");
 
 const parseExpense = async (req, res, next) => {
   try {
@@ -40,4 +40,23 @@ const parseExpense = async (req, res, next) => {
   }
 };
 
-module.exports = { parseExpense };
+const scanReceipt = async (req, res, next) => {
+  try {
+    const { image } = req.body;
+    
+    if (!image) {
+      return res.status(400).json({ success: false, message: "Base64 image is required" });
+    }
+
+    const parsed = await parseReceiptImage(image);
+
+    res.json({
+      success: true,
+      data: parsed // { merchant_name, total_amount, date, line_items, category_guess }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { parseExpense, scanReceipt };

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,8 @@ import { useBankAccounts, useAddExpense } from "@/hooks/useExpenses";
 import { toast } from "@/hooks/use-toast";
 import { validateAmount, validateTextLength, handleNumberPaste, VALIDATION_LIMITS } from "@/lib/validation";
 import { getTodayInIST } from "@/lib/dateUtils";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Camera, Loader2 } from "lucide-react";
+import apiClient from "@/services/api";
 
 interface AddExpenseModalProps {
   open: boolean;
@@ -23,6 +24,10 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
   const [accountId, setAccountId] = useState("");
   const [date, setDate] = useState(getTodayInIST());
   const [type, setType] = useState<'expense' | 'income'>('expense');
+  
+  const [isScanning, setIsScanning] = useState(false);
+  const [receiptDetails, setReceiptDetails] = useState<any>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: accounts } = useBankAccounts();
   const addExpense = useAddExpense();
@@ -34,6 +39,53 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
       setAccountId(primary?.id || "");
     }
   }, [open, accounts]);
+
+  const handleScanReceipt = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsScanning(true);
+    setReceiptDetails(null);
+    try {
+      // Convert to base64
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        try {
+          const base64Image = reader.result as string;
+          const response = await apiClient.post("/expenses/scan-receipt", { image: base64Image });
+          const parsed = response.data.data;
+          
+          console.log("Parsed receipt data:", parsed);
+
+          // Auto-save instantly
+          await addExpense.mutateAsync({
+            amount: parseFloat(parsed.total_amount) || 0,
+            description: parsed.merchant_name || 'Receipt Expense',
+            category_id: categoryId || undefined,
+            bank_account_id: accountId || undefined,
+            date: parsed.date || getTodayInIST(),
+            type: 'expense',
+            receipt_details: { merchant: parsed.merchant_name, line_items: parsed.line_items || [] }
+          });
+          
+          toast({ title: "Success", description: "Receipt scanned and saved successfully!" });
+          onOpenChange(false);
+          setAmount("");
+          setDescription("");
+          setReceiptDetails(null);
+        } catch (error: any) {
+          toast({ title: "Scan Failed", description: error.response?.data?.message || "Failed to scan receipt", variant: "destructive" });
+        } finally {
+          setIsScanning(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+      };
+    } catch (error) {
+      setIsScanning(false);
+      toast({ title: "Error", description: "Failed to read file", variant: "destructive" });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +114,7 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
         bank_account_id: accountId || undefined,
         date,
         type,
+        receipt_details: receiptDetails
       });
 
       toast({ title: "Success", description: `${type === 'income' ? 'Income' : 'Expense'} added successfully` });
@@ -70,7 +123,8 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
       setDescription("");
       setCategoryId("");
       setAccountId("");
-      setType('expense'); // Reset to default
+      setType('expense');
+      setReceiptDetails(null);
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
@@ -83,6 +137,18 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
           <DialogTitle className="font-display">Add {type === 'income' ? 'Income' : 'Expense'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          
+          {/* Scan Receipt Button */}
+          {type === 'expense' && (
+            <div className="flex justify-center mb-4">
+              <input type="file" accept="image/*,application/pdf" capture="environment" ref={fileInputRef} className="hidden" onChange={handleScanReceipt} />
+              <Button type="button" variant="outline" className="w-full gap-2 border-dashed border-2 hover:bg-secondary/50" onClick={() => fileInputRef.current?.click()} disabled={isScanning}>
+                {isScanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                {isScanning ? "Scanning Receipt..." : "Scan Receipt (Image/PDF)"}
+              </Button>
+            </div>
+          )}
+
           {/* Type Selector - Minimal Toggle */}
           <div className="flex items-center justify-center gap-2 p-1 bg-secondary/50 rounded-lg">
             <Button

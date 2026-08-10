@@ -12,10 +12,14 @@ const {
   bulkDeleteExpenses,
   bulkUpdateExpenses
 } = require('../controllers/expensesController');
-const { parseExpense } = require('../controllers/expenseParserController');
+const { parseExpense, scanReceipt } = require('../controllers/expenseParserController');
 
 // All routes require authentication
 router.use(authenticate);
+
+// Ensure upload route is processed before /:id routes
+router.post('/parse', parseExpense);
+router.post('/scan-receipt', scanReceipt);
 
 router.get('/', getExpenses);
 router.get('/current-month', getCurrentMonthExpenses);

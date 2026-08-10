@@ -104,6 +104,7 @@ const getCurrentMonthExpenses = async (req, res, next) => {
       is_recurring: row.is_recurring,
       type: row.type || 'expense',
       created_at: row.created_at,
+      receipt_details: row.receipt_details,
       categories: row.category_id
         ? {
           name: row.category_name,
@@ -132,7 +133,7 @@ const getCurrentMonthExpenses = async (req, res, next) => {
  */
 const createExpense = async (req, res, next) => {
   try {
-    const { amount, description, category_id, bank_account_id, date, type } =
+    const { amount, description, category_id, bank_account_id, date, type, receipt_details } =
       req.body;
 
     if (!amount || isNaN(amount) || amount <= 0) {
@@ -150,8 +151,8 @@ const createExpense = async (req, res, next) => {
     }
 
     const result = await query(
-      `INSERT INTO expenses (user_id, amount, description, category_id, bank_account_id, date, type)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO expenses (user_id, amount, description, category_id, bank_account_id, date, type, receipt_details)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         req.user.id,
@@ -161,6 +162,7 @@ const createExpense = async (req, res, next) => {
         bank_account_id || null,
         date || new Date().toISOString().split("T")[0],
         type || 'expense',
+        receipt_details ? JSON.stringify(receipt_details) : null
       ],
     );
 
@@ -392,6 +394,7 @@ const searchExpenses = async (req, res, next) => {
       bank_account_id: row.bank_account_id,
       type: row.type || 'expense',
       created_at: row.created_at,
+      receipt_details: row.receipt_details,
       categories: row.category_id
         ? {
           name: row.category_name,
