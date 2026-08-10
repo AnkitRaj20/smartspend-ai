@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload, Download, FileText, X, CheckCircle, AlertCircle } from 'lucide-react';
 import axios from 'axios';
+import { Button } from "@/components/ui/button";
 
 interface ImportExportProps {
     onSuccess: () => void;
@@ -117,20 +118,22 @@ export default function ImportExport({ onSuccess }: ImportExportProps) {
         <>
             {/* Action Buttons */}
             <div className="flex gap-2">
-                <button
+                <Button
                     onClick={handleExportCSV}
-                    className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm bg-success text-success-foreground rounded-lg hover:bg-success/90 transition-colors whitespace-nowrap"
+                    variant="outline"
+                    className="gap-2 whitespace-nowrap rounded-full hover:scale-95 transition-transform"
                 >
-                    <Download className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <Download className="w-4 h-4" />
                     <span className="hidden sm:inline">Export</span>
-                </button>
-                <button
+                </Button>
+                <Button
                     onClick={() => setShowModal(true)}
-                    className="flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors whitespace-nowrap"
+                    variant="primary-action"
+                    className="gap-2 whitespace-nowrap"
                 >
-                    <Upload className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <Upload className="w-4 h-4" />
                     <span className="hidden sm:inline">Import</span>
-                </button>
+                </Button>
             </div>
 
             {/* Import Modal - Portal */}

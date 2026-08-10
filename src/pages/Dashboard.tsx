@@ -29,6 +29,8 @@ import { EditBudgetModal } from "@/components/EditBudgetModal";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
 import { ManageAccountsModal } from "@/components/ManageAccountsModal";
 import { ExpenseAnalytics } from "@/components/ExpenseAnalytics";
+import { AIInsights } from "@/components/AIInsights";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
 
@@ -58,8 +60,16 @@ const Dashboard = () => {
   const { data: bankAccounts = [] } = useBankAccounts();
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      navigate("/login");
+    if (!authLoading) {
+      if (!user) {
+        navigate("/login");
+      } else {
+        const pendingCode = localStorage.getItem('pendingJoinInviteCode');
+        if (pendingCode) {
+          localStorage.removeItem('pendingJoinInviteCode');
+          navigate(`/groups/join/${pendingCode}`);
+        }
+      }
     }
   }, [user, authLoading, navigate]);
 
@@ -145,24 +155,24 @@ const Dashboard = () => {
   return (
     <AppSidebar>
       {/* Header */}
-      <header className="glass border-b border-border safe-top">
-        <div className="flex items-center justify-between p-4 container-mobile">
+      <header className="bg-white/80 dark:bg-[#0A0A0A]/80 backdrop-blur-md border-b border-black/5 dark:border-white/10 safe-top">
+        <div className="flex items-center justify-between px-6 py-5 container-mobile max-w-7xl mx-auto">
           <div>
-            <h1 className="font-display text-responsive-xl font-bold text-foreground">
-              Dashboard
+            <h1 className="text-3xl font-medium tracking-tight text-black dark:text-white" style={{ letterSpacing: "-0.03em" }}>
+              Overview
             </h1>
-            <p className="text-responsive-xs text-muted-foreground">
+            <p className="text-sm text-black/60 dark:text-white/60 mt-1">
               Welcome back {user?.full_name ? `, ${user.full_name}` : ""}!
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="hidden lg:block">
+          <div className="flex items-center gap-4">
+            <div className="hidden lg:flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
             </div>
             <Button
-              variant="hero"
-              className="gap-2 touch-target"
+              variant="primary-action"
               onClick={() => setAddExpenseOpen(true)}
             >
               <Plus className="w-4 h-4" />
@@ -173,116 +183,116 @@ const Dashboard = () => {
       </header>
 
       {/* Content */}
-      <main className="flex-1 p-4 md:p-6 space-y-6 overflow-auto pb-20 md:pb-6">
+      <main className="flex-1 p-6 space-y-8 overflow-auto pb-24 md:pb-8 bg-[#F5F5F5] dark:bg-[#0A0A0A]">
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-7xl mx-auto">
           {stats.map((stat, index) => (
-            <Card key={index} className="card-interactive touch-manipulation">
-              <CardContent className="p-4 sm:p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <stat.icon className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
+            <div key={index} className="bg-white dark:bg-[#111111] rounded-[24px] p-6 border border-black/5 dark:border-white/10 shadow-sm hover:shadow-md transition-shadow">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 rounded-2xl bg-black/5 dark:bg-white/10 flex items-center justify-center">
+                    <stat.icon className="w-6 h-6 text-black dark:text-white" />
                   </div>
                   {stat.change !== "-" && (
                     <span
-                      className={`text-xs sm:text-sm font-medium ${stat.positive ? "text-success" : "text-destructive"
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-full ${stat.positive ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-red-500/10 text-red-600 dark:text-red-400"
                         }`}
                     >
                       {stat.change}
                     </span>
                   )}
                 </div>
-                <p className="text-xl sm:text-2xl font-bold font-display text-foreground">
+                <p className="text-2xl font-semibold tracking-tight text-black dark:text-white">
                   {stat.value}
                 </p>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">{stat.label}</p>
-              </CardContent>
-            </Card>
+                <p className="text-sm text-black/60 dark:text-white/60 mt-1">{stat.label}</p>
+            </div>
           ))}
         </div>
 
         {/* Budget Progress */}
-        <Card className="touch-manipulation">
-          <CardHeader className="flex-row items-center justify-between pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-lg">Monthly Budget ({currentMonth})</CardTitle>
-            <Button variant="ghost" size="icon" className="touch-target" onClick={() => setEditBudgetOpen(true)}>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Monthly Budget ({currentMonth})</h2>
+            <button className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition-colors" onClick={() => setEditBudgetOpen(true)}>
               <Edit2 className="w-4 h-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs sm:text-sm text-muted-foreground">
+            </button>
+          </div>
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-sm text-black/60 dark:text-white/60">
                 ₹{monthlySpent.toFixed(2)} of ₹{monthlyLimit.toFixed(2)} spent
               </span>
-              <span className="text-xs sm:text-sm font-medium text-foreground">{budgetPercent.toFixed(0)}%</span>
+              <span className="text-sm font-semibold text-black dark:text-white">{budgetPercent.toFixed(0)}%</span>
             </div>
-            <div className="h-3 rounded-full bg-secondary overflow-hidden">
+            <div className="h-4 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${budgetPercent > 80 ? "bg-destructive" : budgetPercent > 60 ? "bg-warning" : "bg-primary"
+                className={`h-full rounded-full transition-all duration-500 ${budgetPercent > 80 ? "bg-red-500" : budgetPercent > 60 ? "bg-amber-500" : "bg-emerald-500"
                   }`}
                 style={{ width: `${budgetPercent}%` }}
               />
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
+            <p className="text-sm text-black/60 dark:text-white/60 mt-3">
               {budgetLeft > 0
                 ? `₹${budgetLeft.toFixed(2)} remaining this month.`
                 : "You've exceeded your budget!"}
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Bank Accounts */}
-        <Card className="touch-manipulation">
-          <CardHeader className="flex-row items-center justify-between pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-lg">Bank Accounts</CardTitle>
-            <Button variant="ghost" size="icon" className="touch-target" onClick={() => setManageAccountsOpen(true)}>
+        <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Bank Accounts</h2>
+            <button className="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-black/60 dark:text-white/60 transition-colors" onClick={() => setManageAccountsOpen(true)}>
               <Landmark className="w-4 h-4 " />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-3">
-              {bankAccounts.map((acc) => (
-                <div key={acc.id} className="p-3 sm:p-4 rounded-xl bg-secondary/50 hover:bg-secondary/70 transition-colors touch-manipulation">
-                   <div className="flex items-center gap-2">
-                          <p className="font-medium text-foreground">{acc.name}</p>
-                          {acc.is_primary && (
-                            <BadgeCheck className="w-4 h-4  text-primary" />
-                          )}
-                        </div>
-                  <p className="text-base sm:text-lg font-bold text-foreground mt-1">
-                    ₹{Number(acc.current_balance || 0).toFixed(2)}
-                  </p>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {bankAccounts.map((acc) => (
+              <div key={acc.id} className="p-5 rounded-2xl bg-[#F5F5F5] dark:bg-white/[0.03] border border-black/5 dark:border-white/10 hover:border-black/10 dark:hover:border-white/20 transition-colors">
+                <div className="flex items-center gap-2 mb-2">
+                  <p className="font-medium text-black dark:text-white">{acc.name}</p>
+                  {acc.is_primary && (
+                    <BadgeCheck className="w-4 h-4 text-emerald-500" />
+                  )}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                <p className="text-2xl font-semibold tracking-tight text-black dark:text-white">
+                  ₹{Number(acc.current_balance || 0).toFixed(2)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Expense Analytics */}
-        <ExpenseAnalytics />
+        <div className="max-w-7xl mx-auto">
+          <ExpenseAnalytics />
+        </div>
 
         {/* Recurring Expenses */}
-        <RecurringExpensesList onAddNew={() => setAddRecurringOpen(true)} />
+        <div className="max-w-7xl mx-auto">
+          <RecurringExpensesList onAddNew={() => setAddRecurringOpen(true)} />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl mx-auto">
           {/* Recent Transactions */}
-          <Card>
-            <CardHeader className="flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg">Recent Transactions</CardTitle>
+          <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Recent Transactions</h2>
               <Link to="/transactions">
-                <Button variant="ghost" size="sm">View All</Button>
+                <button className="text-sm font-medium text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white transition-colors">View All</button>
               </Link>
-            </CardHeader>
-            <CardContent className="space-y-3">
+            </div>
+            <div className="space-y-3">
               {expensesLoading ? (
-                <p className="text-muted-foreground text-sm">Loading...</p>
+                <p className="text-sm text-black/60 dark:text-white/60">Loading...</p>
               ) : recentTransactions.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No transactions yet. Add your first expense!</p>
+                <p className="text-sm text-black/60 dark:text-white/60">No transactions yet. Add your first expense!</p>
               ) : (
                 recentTransactions.map((tx, index) => (
                   <div
                     key={index}
-                    className="flex items-center justify-between p-3 rounded-xl bg-secondary/50 hover:bg-secondary transition-colors cursor-pointer"
+                    className="flex items-center justify-between p-3.5 rounded-2xl hover:bg-[#F5F5F5] dark:hover:bg-white/5 transition-colors cursor-pointer"
                     onClick={() => {
                       const exp = expenses.find((e) => e.id === tx.id);
                       if (exp) {
@@ -291,44 +301,44 @@ const Dashboard = () => {
                       }
                     }}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-background flex items-center justify-center">
-                        <tx.icon className="w-5 h-5 text-muted-foreground" />
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center">
+                        <tx.icon className="w-5 h-5 text-black/60 dark:text-white/60" />
                       </div>
                       <div>
-                        <p className="font-medium text-foreground text-sm">
+                        <p className="font-medium text-sm text-black dark:text-white">
                           {tx.description || tx.category}
                         </p>
-                        <p className="text-xs text-muted-foreground">{tx.date}</p>
+                        <p className="text-xs text-black/50 dark:text-white/50 mt-0.5">{tx.date}</p>
                       </div>
                     </div>
-                    <span className="font-semibold text-foreground">
+                    <span className="font-semibold text-black dark:text-white">
                       ₹{Math.abs(tx.amount).toFixed(2)}
                     </span>
                   </div>
                 ))
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Category Breakdown */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg">Spending by Category</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <div className="bg-white dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 border border-black/5 dark:border-white/10 shadow-sm">
+            <div className="mb-6">
+              <h2 className="text-xl font-medium tracking-tight text-black dark:text-white">Spending by Category</h2>
+            </div>
+            <div className="space-y-5">
               {categoryBreakdown.length === 0 ? (
-                <p className="text-muted-foreground text-sm">No category data yet.</p>
+                <p className="text-sm text-black/60 dark:text-white/60">No category data yet.</p>
               ) : (
                 categoryBreakdown.map((cat, index) => (
                   <div key={index}>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm text-foreground">{cat.name}</span>
-                      <span className="text-sm text-muted-foreground">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-black dark:text-white">{cat.name}</span>
+                      <span className="text-sm text-black/60 dark:text-white/60">
                         {cat.percent}%
                       </span>
                     </div>
-                    <div className="h-2 rounded-full bg-secondary overflow-hidden">
+                    <div className="h-2.5 rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-500"
                         style={{ width: `${cat.percent}%`, backgroundColor: cat.color }}
@@ -337,24 +347,25 @@ const Dashboard = () => {
                   </div>
                 ))
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
         {/* Voice Quick Add */}
-        <Card className="gradient-primary text-primary-foreground">
-          <CardContent className="p-6">
-            <div className="mb-4">
-              <h3 className="font-display text-xl font-bold mb-1">
-                Quick Add Expense
-              </h3>
-              <p className="text-primary-foreground/80 text-sm">
-                Speak or type naturally: "800 petrol from HDFC yesterday"
-              </p>
-            </div>
+        <div className="bg-emerald-600 dark:bg-[#111111] rounded-[24px] p-6 sm:p-8 shadow-sm hover:shadow-md transition-shadow border border-transparent dark:border-white/10 max-w-7xl mx-auto relative overflow-hidden text-white">
+          <div className="absolute inset-0 bg-[url('https://d8j0ntlcm91z4.cloudfront.net/noise.png')] opacity-10 pointer-events-none mix-blend-overlay"></div>
+          <div className="relative z-10 mb-6">
+            <h3 className="text-2xl tracking-tight font-medium mb-1">
+              Quick Add Expense
+            </h3>
+            <p className="text-emerald-100 text-sm">
+              Speak or type naturally: "800 petrol from HDFC yesterday"
+            </p>
+          </div>
+          <div className="relative z-10 bg-white/10 dark:bg-black/20 backdrop-blur-md rounded-2xl border border-white/10 p-2">
             <VoiceExpenseInput />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </main>
 
       {/* Modals */}

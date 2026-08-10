@@ -329,6 +329,34 @@ const removeGroupMember = async (req, res, next) => {
   try {
     const { id, memberId } = req.params;
 
+    // First check permissions and get the member to delete
+    const memberCheck = await query(
+      `SELECT gm.id, gm.user_id, g.created_by 
+       FROM group_members gm
+       JOIN groups g ON g.id = gm.group_id
+       WHERE gm.id = $1 AND gm.group_id = $2`,
+      [memberId, id]
+    );
+
+    if (memberCheck.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Member not found'
+      });
+    }
+
+    const { user_id, created_by } = memberCheck.rows[0];
+
+    // Only allow deletion if:
+    // 1. The user is removing themselves (leaving)
+    // 2. The user is the group creator removing someone else
+    if (user_id !== req.user.id && created_by !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to remove this member'
+      });
+    }
+
     const result = await query(
       'DELETE FROM group_members WHERE id = $1 AND group_id = $2 RETURNING id',
       [memberId, id]
@@ -337,7 +365,7 @@ const removeGroupMember = async (req, res, next) => {
     if (result.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Member not found'
+        message: 'Failed to remove member'
       });
     }
 

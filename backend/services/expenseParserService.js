@@ -1,0 +1,51 @@
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+const parseExpenseText = async (text, categories, accounts) => {
+  if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === 'your_gemini_api_key_here') {
+    return parseFallback(text);
+  }
+
+  try {
+    const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+
+    const prompt = `Parse this expense text into structured data: "${text}"
+
+Available categories: ${categories.map(c => c.name).join(", ")}
+Available accounts: ${accounts.map(a => a.name).join(", ")}
+
+Return JSON only:
+{
+  "amount": number,
+  "description": "string",
+  "category": "matching category name or null",
+  "account": "matching account name or null",
+  "date": "YYYY-MM-DD (today if not specified)"
+}`;
+
+    const result = await model.generateContent(prompt);
+    const text_response = result.response.text();
+    const jsonMatch = text_response.match(/\{[\s\S]*\}/);
+    return jsonMatch ? JSON.parse(jsonMatch[0]) : parseFallback(text);
+  } catch (error) {
+    console.error("Parse expense error:", error.message);
+    return parseFallback(text);
+  }
+};
+
+const parseFallback = (text) => {
+  const amountMatch = text.match(/(\d+)/);
+  const amount = amountMatch ? parseFloat(amountMatch[1]) : 0;
+  
+  const words = text.toLowerCase().split(/\s+/);
+  const description = words.filter(w => !w.match(/^\d+$/) && !['from', 'yesterday', 'today'].includes(w)).join(' ') || 'Expense';
+  
+  const today = new Date();
+  const date = text.toLowerCase().includes('yesterday') 
+    ? new Date(today.setDate(today.getDate() - 1)).toISOString().split('T')[0]
+    : new Date().toISOString().split('T')[0];
+
+  return { amount, description, category: null, account: null, date };
+};
+
+module.exports = { parseExpenseText };

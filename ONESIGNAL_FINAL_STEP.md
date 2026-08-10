@@ -39,7 +39,7 @@ npm run dev
 ## Test It!
 
 ### 1. Open App
-Go to http://localhost:8080
+Go to http://localhost:8082
 
 ### 2. Login
 Use your credentials

@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Mic, MicOff, Send, Loader2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
-import { useAddExpense, useCategories, useBankAccounts } from "@/hooks/useExpenses";
+import { useAddExpense } from "@/hooks/useExpenses";
+import apiClient from "@/services/api";
 
 interface VoiceExpenseInputProps {
   onSuccess?: () => void;
@@ -15,9 +15,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
   const [isListening, setIsListening] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
-
-  const { data: categories } = useCategories();
-  const { data: accounts } = useBankAccounts();
+  
   const addExpense = useAddExpense();
 
   const startListening = () => {
@@ -34,7 +32,8 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
     recognitionRef.current = new SpeechRecognition();
     recognitionRef.current.continuous = false;
     recognitionRef.current.interimResults = false;
-    recognitionRef.current.lang = "en-US";
+    recognitionRef.current.lang = "en-IN";
+    recognitionRef.current.maxAlternatives = 3;
 
     recognitionRef.current.onresult = (event) => {
       const transcript = event.results[0][0].transcript;
@@ -70,45 +69,20 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
 
     setIsParsing(true);
     try {
-      const { data, error } = await supabase.functions.invoke("parse-expense", {
-        body: {
-          text,
-          categories: categories || [],
-          accounts: accounts || []
-        },
-      });
-
-      if (error) throw error;
-
-      if (data.error) {
-        toast({
-          title: "Could not parse",
-          description: data.error,
-          variant: "destructive",
-        });
-        return;
-      }
-
-      // Find matching category and account IDs
-      const categoryId = categories?.find(
-        (c) => c.name.toLowerCase() === data.category?.toLowerCase()
-      )?.id;
-
-      const accountId = accounts?.find(
-        (a) => a.name.toLowerCase().includes(data.account?.toLowerCase() || "")
-      )?.id;
+      const response = await apiClient.post("/expenses/parse", { text });
+      const parsed = response.data.data;
 
       await addExpense.mutateAsync({
-        amount: data.amount,
-        description: data.description,
-        category_id: categoryId,
-        bank_account_id: accountId,
-        date: data.date,
+        amount: parsed.amount,
+        description: parsed.description,
+        category_id: parsed.category_id,
+        bank_account_id: parsed.bank_account_id,
+        date: parsed.date,
       });
 
       toast({
         title: "Expense added",
-        description: `₹${data.amount} for ${data.description}`,
+        description: `₹${parsed.amount} for ${parsed.description}`,
       });
 
       setText("");
@@ -117,7 +91,7 @@ export const VoiceExpenseInput = ({ onSuccess }: VoiceExpenseInputProps) => {
       console.error("Parse error:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to add expense",
+        description: error.response?.data?.message || "Failed to add expense",
         variant: "destructive",
       });
     } finally {

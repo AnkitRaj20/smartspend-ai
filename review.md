@@ -859,3 +859,43 @@ Pricing Strategy: Price Intelligently
 Onboarding: UserOnboard
 Product-Led Growth: OpenView
 Ready to build a world-class SaaS? Let's start with Phase 1! 🚀
+
+
+---
+
+## 🤖 AI Insights Feature (NEW!)
+
+### Overview
+Integrated Google Gemini AI to provide personalized financial insights and recommendations.
+
+### What It Does
+- Analyzes monthly spending patterns
+- Identifies top expense categories
+- Compares spending vs budget
+- Provides 3-4 actionable insights
+- Offers personalized financial advice
+
+### Files Added
+- `backend/services/aiInsightsService.js` - AI integration
+- `backend/controllers/aiInsightsController.js` - Request handler
+- `backend/routes/aiInsights.js` - API endpoint
+- `src/components/AIInsights.tsx` - UI component
+
+### Setup Required
+1. Get API key: https://makersuite.google.com/app/apikey
+2. Add to `backend/.env`: `GEMINI_API_KEY=your_key`
+3. Restart backend: `npm run dev`
+
+### Documentation
+- `AI_INTEGRATION_COMPLETE.md` - Complete overview
+- `QUICKSTART_AI.md` - 2-minute setup guide
+- `AI_INSIGHTS_README.md` - Full documentation
+- `AI_TESTING_GUIDE.md` - Testing instructions
+- `AI_DEPLOYMENT_CHECKLIST.md` - Production checklist
+
+### Cost
+- FREE for moderate usage (60 req/min)
+- No credit card required
+
+### Status
+✅ Fully implemented and ready to use!

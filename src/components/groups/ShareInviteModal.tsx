@@ -24,16 +24,29 @@ export function ShareInviteModal({
   inviteCode, 
   groupName 
 }: ShareInviteModalProps) {
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const inviteLink = `${window.location.origin}/groups/join/${inviteCode}`;
 
-  const handleCopy = async () => {
+  const handleCopyCode = async () => {
     try {
       await navigator.clipboard.writeText(inviteCode);
-      setCopied(true);
+      setCopiedCode(true);
       toast.success("Invite code copied!");
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      toast.error("Failed to copy");
+      toast.error("Failed to copy code");
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopiedLink(true);
+      toast.success("Invite link copied!");
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      toast.error("Failed to copy link");
     }
   };
 
@@ -42,15 +55,16 @@ export function ShareInviteModal({
       try {
         await navigator.share({
           title: `Join ${groupName}`,
-          text: `Join my expense group "${groupName}" using code: ${inviteCode}`,
+          text: `Join my expense group "${groupName}" on Finoryx!`,
+          url: inviteLink,
         });
       } catch (err) {
         if ((err as Error).name !== "AbortError") {
-          handleCopy();
+          handleCopyLink();
         }
       }
     } else {
-      handleCopy();
+      handleCopyLink();
     }
   };
 
@@ -58,23 +72,49 @@ export function ShareInviteModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Share Invite Code</DialogTitle>
+          <DialogTitle>Share Invite Link</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="space-y-6">
+          
           <div className="space-y-2">
-            <Label>Invite Code for "{groupName}"</Label>
+            <Label>Shareable Link (Recommended)</Label>
+            <div className="flex gap-2">
+              <Input
+                value={inviteLink}
+                readOnly
+                className="font-mono text-sm"
+              />
+              <Button 
+                variant="default" 
+                size="icon" 
+                onClick={handleCopyLink}
+              >
+                {copiedLink ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Anyone with this link can automatically join the group
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Invite Code</Label>
             <div className="flex gap-2">
               <Input
                 value={inviteCode}
                 readOnly
-                className="text-center text-2xl tracking-widest font-mono font-bold"
+                className="text-center tracking-widest font-mono font-bold"
               />
               <Button 
                 variant="outline" 
                 size="icon" 
-                onClick={handleCopy}
+                onClick={handleCopyCode}
               >
-                {copied ? (
+                {copiedCode ? (
                   <Check className="w-4 h-4 text-green-600" />
                 ) : (
                   <Copy className="w-4 h-4" />
@@ -82,7 +122,7 @@ export function ShareInviteModal({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Share this code with people you want to join the group
+              Or users can manually enter this code in the Groups page
             </p>
           </div>
 
@@ -91,7 +131,7 @@ export function ShareInviteModal({
               Close
             </Button>
             <Button onClick={handleShare}>
-              Share
+              Share Link
             </Button>
           </div>
         </div>

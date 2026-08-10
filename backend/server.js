@@ -9,6 +9,7 @@ require("dotenv").config();
 const { validateEnv } = require("./utils/envValidator");
 const { healthCheck } = require("./config/database");
 const { errorHandler, notFound } = require("./middleware/errorHandler");
+const { logError } = require("./config/logger");
 const {
   sanitizeInput,
   preventParameterPollution,
@@ -133,12 +134,27 @@ app.use("/api/recurring-expenses", require("./routes/recurringExpenses"));
 app.use("/api/groups", require("./routes/groups"));
 app.use("/api/export", require("./routes/export"));
 app.use("/api/import", require("./routes/import"));
+app.use("/api/ai", require("./routes/aiInsights"));
+app.use("/api/admin", require("./routes/admin"));
 
 // 404 handler
 app.use(notFound);
 
 // Error handling middleware (must be last)
-app.use(errorHandler);
+app.use((err, req, res, next) => {
+  // Log error to database and files
+  logError(err, {
+    userId: req.user?.id,
+    endpoint: req.originalUrl,
+    method: req.method,
+    statusCode: err.statusCode || 500,
+    userAgent: req.headers['user-agent'],
+    ipAddress: req.ip || req.connection.remoteAddress
+  });
+
+  // Call original error handler
+  errorHandler(err, req, res, next);
+});
 
 // Start server
 const server = app.listen(PORT, () => {
@@ -148,13 +164,13 @@ const server = app.listen(PORT, () => {
   ╠═══════════════════════════════════════╣
   ║  Port: ${PORT}                        
   ║  Environment: ${process.env.NODE_ENV || "development"}
-  ║  Frontend: ${process.env.FRONTEND_URL || "http://localhost:8080"}
+  ║  Frontend: ${process.env.FRONTEND_URL || "http://localhost:8082"}
   ╚═══════════════════════════════════════╝
   `);
 
   // Initialize cron jobs after server starts
   initializeCronJobs();
-  
+
 });
 
 // Set server timeout (2 minutes)
