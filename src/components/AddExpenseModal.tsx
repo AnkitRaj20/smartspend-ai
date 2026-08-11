@@ -44,6 +44,12 @@ export const AddExpenseModal = ({ open, onOpenChange }: AddExpenseModalProps) =>
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "File too large", description: "Please upload an image or PDF under 5MB.", variant: "destructive" });
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     setIsScanning(true);
     setReceiptDetails(null);
     try {

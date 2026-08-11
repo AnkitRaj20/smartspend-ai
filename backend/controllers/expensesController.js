@@ -32,6 +32,7 @@ const getExpenses = async (req, res, next) => {
       is_recurring: row.is_recurring,
       type: row.type || 'expense',
       created_at: row.created_at,
+      receipt_details: row.receipt_details,
       categories: row.category_id
         ? {
           name: row.category_name,

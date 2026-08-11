@@ -15,7 +15,7 @@ const parseExpense = async (req, res, next) => {
       query("SELECT id, name FROM bank_accounts WHERE user_id = $1", [userId])
     ]);
 
-    const parsed = await parseExpenseText(text, categoriesResult.rows, accountsResult.rows);
+    const parsed = await parseExpenseText(text, categoriesResult.rows, accountsResult.rows, userId);
 
     const categoryId = categoriesResult.rows.find(
       c => c.name.toLowerCase() === parsed.category?.toLowerCase()
@@ -43,12 +43,13 @@ const parseExpense = async (req, res, next) => {
 const scanReceipt = async (req, res, next) => {
   try {
     const { image } = req.body;
+    const userId = req.user.id;
     
     if (!image) {
       return res.status(400).json({ success: false, message: "Base64 image is required" });
     }
 
-    const parsed = await parseReceiptImage(image);
+    const parsed = await parseReceiptImage(image, userId);
 
     res.json({
       success: true,

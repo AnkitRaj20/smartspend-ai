@@ -583,8 +583,13 @@ const Transactions = () => {
                               {(tx.type === "expense" || tx.type === "income") && (
                                 <div className="flex justify-end gap-1">
                                   {tx.original?.receipt_details && (
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10" onClick={() => {
-                                      setSelectedReceiptDetails(tx.original.receipt_details);
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10" onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedReceiptDetails(
+                                        typeof tx.original.receipt_details === 'string'
+                                          ? JSON.parse(tx.original.receipt_details)
+                                          : tx.original.receipt_details
+                                      );
                                       setSelectedReceiptDate(tx.date);
                                       setSelectedReceiptAmount(tx.amount);
                                       setReceiptSheetOpen(true);
