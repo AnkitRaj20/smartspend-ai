@@ -333,6 +333,7 @@ export function useAddGroupExpense() {
       splits: { memberId: string; amount: number }[];
       recordInPersonal?: boolean;
       bankAccountId?: string;
+      receipt_details?: any;
     }) => {
       const response = await apiClient.post(`/groups/${data.groupId}/expenses`, {
         description: data.description,
@@ -346,6 +347,7 @@ export function useAddGroupExpense() {
         })),
         record_in_personal: data.recordInPersonal,
         bank_account_id: data.bankAccountId,
+        receipt_details: data.receipt_details,
       });
       return response.data.data;
     },
