@@ -122,20 +122,35 @@ app.get("/health", async (req, res) => {
 });
 
 // API Routes
+console.log("Loading auth...");
 app.use("/api/auth", require("./routes/auth"));
+console.log("Loading subscription...");
 app.use("/api/subscription", require("./routes/subscription"));
+console.log("Loading notifications...");
 app.use("/api/notifications", require("./routes/notifications"));
+console.log("Loading test-notifications...");
 app.use("/api/notifications", require("./routes/test-notifications")); // Test endpoint
+console.log("Loading expenses...");
 app.use("/api/expenses", require("./routes/expenses"));
+console.log("Loading categories...");
 app.use("/api/categories", require("./routes/categories"));
+console.log("Loading bank-accounts...");
 app.use("/api/bank-accounts", require("./routes/bankAccounts"));
+console.log("Loading budget...");
 app.use("/api/budget", require("./routes/budget"));
+console.log("Loading recurring-expenses...");
 app.use("/api/recurring-expenses", require("./routes/recurringExpenses"));
+console.log("Loading groups...");
 app.use("/api/groups", require("./routes/groups"));
+console.log("Loading export...");
 app.use("/api/export", require("./routes/export"));
+console.log("Loading import...");
 app.use("/api/import", require("./routes/import"));
+console.log("Loading aiInsights...");
 app.use("/api/ai", require("./routes/aiInsights"));
+console.log("Loading admin...");
 app.use("/api/admin", require("./routes/admin"));
+console.log("Routes loaded!");
 
 // 404 handler
 app.use(notFound);
@@ -171,6 +186,11 @@ const server = app.listen(PORT, () => {
   // Initialize cron jobs after server starts
   initializeCronJobs();
 
+});
+
+server.on('error', (err) => {
+  console.error("SERVER LISTEN ERROR:", err);
+  process.exit(1);
 });
 
 // Set server timeout (2 minutes)

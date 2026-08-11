@@ -456,7 +456,7 @@ const createGroupExpense = async (req, res, next) => {
 
   try {
     const { id } = req.params;
-    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id } = req.body;
+    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id, receipt_details } = req.body;
     console.log('🔍 RAW BODY:', JSON.stringify(req.body, null, 2));
     console.log('🔍 splits after destructure:', splits, typeof splits, Array.isArray(splits));
 
@@ -485,10 +485,10 @@ const createGroupExpense = async (req, res, next) => {
 
     // Create expense
     const expenseResult = await client.query(
-      `INSERT INTO group_expenses (group_id, description, amount, paid_by_member_id, split_type, date, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO group_expenses (group_id, description, amount, paid_by_member_id, split_type, date, created_by, receipt_details)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [id, description, amount, paid_by_member_id, split_type || 'equal', date || new Date().toISOString().split('T')[0], req.user.id]
+      [id, description, amount, paid_by_member_id, split_type || 'equal', date || new Date().toISOString().split('T')[0], req.user.id, receipt_details ? JSON.stringify(receipt_details) : null]
     );
 
     const expense = expenseResult.rows[0];

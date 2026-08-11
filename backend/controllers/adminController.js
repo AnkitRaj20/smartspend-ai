@@ -248,6 +248,17 @@ const updateUserStatus = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, null, 'User status updated'));
 });
 
+const getAiLogs = asyncHandler(async (req, res) => {
+  const result = await query(
+    `SELECT a.*, u.full_name as user_name, u.email as user_email 
+     FROM ai_usage_logs a
+     LEFT JOIN users u ON u.id = a.user_id
+     ORDER BY a.created_at DESC
+     LIMIT 100`
+  );
+  return res.status(200).json(new ApiResponse(200, result.rows, 'AI logs fetched'));
+});
+
 module.exports = {
   getDashboardStats,
   getUsers,
@@ -256,5 +267,6 @@ module.exports = {
   toggleUserAdmin,
   deleteUser,
   getActivityLogs,
-  getSystemHealth
+  getSystemHealth,
+  getAiLogs
 };

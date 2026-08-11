@@ -18,6 +18,7 @@ import {
   Edit2,
   Landmark,
   BadgeCheck,
+  Receipt,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCurrentMonthExpenses, useCategories, useBudgetLimits, useBankAccounts, Expense } from "@/hooks/useExpenses";
@@ -33,6 +34,7 @@ import { AIInsights } from "@/components/AIInsights";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ReceiptDetailsSheet } from "@/components/transactions/ReceiptDetailsSheet";
 
 const iconMap: Record<string, React.ElementType> = {
   folder: Folder,
@@ -50,6 +52,11 @@ const Dashboard = () => {
   const [editExpenseOpen, setEditExpenseOpen] = useState(false);
   const [manageAccountsOpen, setManageAccountsOpen] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
+  
+  const [receiptSheetOpen, setReceiptSheetOpen] = useState(false);
+  const [selectedReceiptDetails, setSelectedReceiptDetails] = useState<any>(null);
+  const [selectedReceiptDate, setSelectedReceiptDate] = useState<string | undefined>();
+  const [selectedReceiptAmount, setSelectedReceiptAmount] = useState<number | undefined>();
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
@@ -312,9 +319,34 @@ const Dashboard = () => {
                         <p className="text-xs text-black/50 dark:text-white/50 mt-0.5">{tx.date}</p>
                       </div>
                     </div>
-                    <span className="font-semibold text-black dark:text-white">
-                      ₹{Math.abs(tx.amount).toFixed(2)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      {expenses.find((e) => e.id === tx.id)?.receipt_details && (
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10" 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const exp = expenses.find((e) => e.id === tx.id);
+                            if (exp) {
+                              setSelectedReceiptDetails(
+                                typeof exp.receipt_details === 'string'
+                                  ? JSON.parse(exp.receipt_details)
+                                  : exp.receipt_details
+                              );
+                              setSelectedReceiptDate(exp.date);
+                              setSelectedReceiptAmount(Number(exp.amount));
+                              setReceiptSheetOpen(true);
+                            }
+                          }}
+                        >
+                          <Receipt className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <span className="font-semibold text-black dark:text-white">
+                        ₹{Math.abs(tx.amount).toFixed(2)}
+                      </span>
+                    </div>
                   </div>
                 ))
               )}
@@ -377,7 +409,18 @@ const Dashboard = () => {
         onOpenChange={setEditExpenseOpen}
         expense={selectedExpense}
       />
-      <ManageAccountsModal open={manageAccountsOpen} onOpenChange={setManageAccountsOpen} />
+      <ManageAccountsModal
+        open={manageAccountsOpen}
+        onOpenChange={setManageAccountsOpen}
+      />
+      
+      <ReceiptDetailsSheet
+        open={receiptSheetOpen}
+        onOpenChange={setReceiptSheetOpen}
+        receiptDetails={selectedReceiptDetails}
+        transactionDate={selectedReceiptDate}
+        transactionAmount={selectedReceiptAmount}
+      />
     </AppSidebar>
   );
 };

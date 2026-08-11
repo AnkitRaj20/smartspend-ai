@@ -28,6 +28,7 @@ const AdminDashboard = () => {
   const [announcements, setAnnouncements] = useState([]);
   const [promoCodes, setPromoCodes] = useState([]);
   const [errorLogs, setErrorLogs] = useState([]);
+  const [aiLogs, setAiLogs] = useState([]);
   
   const [search, setSearch] = useState('');
   const [planFilter, setPlanFilter] = useState('all');
@@ -51,6 +52,7 @@ const AdminDashboard = () => {
       if (activeTab === 'announcements') promises.push(api.get('/admin/announcements'));
       if (activeTab === 'promo') promises.push(api.get('/admin/promo-codes'));
       if (activeTab === 'errors') promises.push(api.get('/admin/error-logs'));
+      if (activeTab === 'ai-logs') promises.push(api.get('/admin/ai-logs'));
 
       const results = await Promise.all(promises);
       
@@ -63,6 +65,7 @@ const AdminDashboard = () => {
       if (activeTab === 'announcements') setAnnouncements(results[idx++].data.data);
       if (activeTab === 'promo') setPromoCodes(results[idx++].data.data);
       if (activeTab === 'errors') setErrorLogs(results[idx++].data.data);
+      if (activeTab === 'ai-logs') setAiLogs(results[idx++].data.data);
 
     } catch (error) {
       if (error.response?.status === 403) {
@@ -250,14 +253,17 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="announcements">Announcements</TabsTrigger>
-            <TabsTrigger value="promo">Promo Codes</TabsTrigger>
-            <TabsTrigger value="errors">Error Logs</TabsTrigger>
-            <TabsTrigger value="logs">Activity</TabsTrigger>
-            <TabsTrigger value="health">Health</TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto pb-2">
+            <TabsList className="inline-flex min-w-max w-full justify-start h-12 p-1 items-center bg-muted/50 rounded-lg">
+              <TabsTrigger value="users" className="px-4 py-2">Users</TabsTrigger>
+              <TabsTrigger value="announcements" className="px-4 py-2">Announcements</TabsTrigger>
+              <TabsTrigger value="promo" className="px-4 py-2">Promo Codes</TabsTrigger>
+              <TabsTrigger value="errors" className="px-4 py-2">Error Logs</TabsTrigger>
+              <TabsTrigger value="ai-logs" className="px-4 py-2">AI Logs</TabsTrigger>
+              <TabsTrigger value="logs" className="px-4 py-2">Activity</TabsTrigger>
+              <TabsTrigger value="health" className="px-4 py-2">Health</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="users">
             <Card>
@@ -442,6 +448,42 @@ const AdminDashboard = () => {
                         <TableCell className="max-w-xs truncate">{log.error_message}</TableCell>
                         <TableCell>{log.endpoint}</TableCell>
                         <TableCell>{log.user_email || '-'}</TableCell>
+                        <TableCell>{new Date(log.created_at).toLocaleString()}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="ai-logs">
+            <Card>
+              <CardHeader><CardTitle>AI Usage Logs</CardTitle></CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Task Type</TableHead>
+                      <TableHead>Tokens (In/Out)</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Error</TableHead>
+                      <TableHead>Time</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {aiLogs?.map((log) => (
+                      <TableRow key={log.id}>
+                        <TableCell>{log.user_email || '-'}</TableCell>
+                        <TableCell>{log.task_type}</TableCell>
+                        <TableCell>{log.input_tokens} / {log.output_tokens}</TableCell>
+                        <TableCell>
+                          <Badge variant={log.status === 'success' ? 'default' : 'destructive'}>
+                            {log.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate">{log.error_message || '-'}</TableCell>
                         <TableCell>{new Date(log.created_at).toLocaleString()}</TableCell>
                       </TableRow>
                     ))}

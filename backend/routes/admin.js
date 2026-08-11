@@ -10,7 +10,8 @@ const {
   toggleUserAdmin,
   deleteUser,
   getActivityLogs,
-  getSystemHealth
+  getSystemHealth,
+  getAiLogs
 } = require('../controllers/adminController');
 const {
   getAnalytics,
@@ -45,6 +46,7 @@ router.patch('/users/:userId/admin', toggleUserAdmin);
 router.delete('/users/:userId', deleteUser);
 router.get('/logs', getActivityLogs);
 router.get('/health', getSystemHealth);
+router.get('/ai-logs', getAiLogs);
 
 // Analytics
 router.get('/analytics', getAnalytics);
