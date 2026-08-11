@@ -14,6 +14,7 @@ export interface Expense {
   created_at: string;
   categories?: { name: string; icon: string; color: string } | null;
   bank_accounts?: { name: string } | null;
+  receipt_details?: any;
 }
 
 export const useExpenses = () => {

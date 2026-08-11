@@ -40,6 +40,7 @@
     "node-cron": "^4.2.1",
     "onesignal-node": "^3.4.0",
     "papaparse": "^5.5.3",
+    "pdf-parse": "^1.1.1",
     "pdfkit": "^0.17.2",
     "pg": "^8.11.3",
     "qrcode": "^1.5.4",

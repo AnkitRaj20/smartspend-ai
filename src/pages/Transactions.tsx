@@ -43,6 +43,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import AdvancedFilters from "@/components/transactions/AdvancedFilters";
 import BulkActionBar from "@/components/transactions/BulkActionBar";
 import ImportExport from "@/components/transactions/ImportExport";
+import { ReceiptDetailsSheet } from "@/components/transactions/ReceiptDetailsSheet";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -88,6 +89,10 @@ const Transactions = () => {
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [transactionToDelete, setTransactionToDelete] = useState<CombinedTransaction | null>(null);
+  const [receiptSheetOpen, setReceiptSheetOpen] = useState(false);
+  const [selectedReceiptDetails, setSelectedReceiptDetails] = useState<any>(null);
+  const [selectedReceiptDate, setSelectedReceiptDate] = useState<string | undefined>();
+  const [selectedReceiptAmount, setSelectedReceiptAmount] = useState<number | undefined>();
 
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -352,6 +357,16 @@ const Transactions = () => {
             onClose={() => setShowAdvancedFilters(false)}
           />
         )}
+
+        {/* Receipt Details Sheet */}
+        <ReceiptDetailsSheet
+          open={receiptSheetOpen}
+          onOpenChange={setReceiptSheetOpen}
+          receiptDetails={selectedReceiptDetails}
+          transactionDate={selectedReceiptDate}
+          transactionAmount={selectedReceiptAmount}
+        />
+
         {/* Filters */}
         <div className="bg-white dark:bg-[#111111] border border-black/5 dark:border-white/5 rounded-[24px] touch-manipulation p-4">
           <div className="space-y-3">
@@ -567,6 +582,21 @@ const Transactions = () => {
                             <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                               {(tx.type === "expense" || tx.type === "income") && (
                                 <div className="flex justify-end gap-1">
+                                  {tx.original?.receipt_details && (
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-primary hover:text-primary hover:bg-primary/10" onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedReceiptDetails(
+                                        typeof tx.original.receipt_details === 'string'
+                                          ? JSON.parse(tx.original.receipt_details)
+                                          : tx.original.receipt_details
+                                      );
+                                      setSelectedReceiptDate(tx.date);
+                                      setSelectedReceiptAmount(tx.amount);
+                                      setReceiptSheetOpen(true);
+                                    }}>
+                                      <Receipt className="h-3 w-3 sm:h-4 sm:w-4" />
+                                    </Button>
+                                  )}
                                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedExpense(tx.original as Expense); setEditExpenseOpen(true); }}>
                                     <Edit2 className="h-3 w-3 sm:h-4 sm:w-4" />
                                   </Button>
