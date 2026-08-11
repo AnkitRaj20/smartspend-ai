@@ -253,15 +253,17 @@ const AdminDashboard = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
-            <TabsTrigger value="users">Users</TabsTrigger>
-            <TabsTrigger value="announcements">Announcements</TabsTrigger>
-            <TabsTrigger value="promo">Promo Codes</TabsTrigger>
-            <TabsTrigger value="errors">Error Logs</TabsTrigger>
-            <TabsTrigger value="ai-logs">AI Logs</TabsTrigger>
-            <TabsTrigger value="logs">Activity</TabsTrigger>
-            <TabsTrigger value="health">Health</TabsTrigger>
-          </TabsList>
+          <div className="w-full overflow-x-auto pb-2">
+            <TabsList className="inline-flex min-w-max w-full justify-start h-12 p-1 items-center bg-muted/50 rounded-lg">
+              <TabsTrigger value="users" className="px-4 py-2">Users</TabsTrigger>
+              <TabsTrigger value="announcements" className="px-4 py-2">Announcements</TabsTrigger>
+              <TabsTrigger value="promo" className="px-4 py-2">Promo Codes</TabsTrigger>
+              <TabsTrigger value="errors" className="px-4 py-2">Error Logs</TabsTrigger>
+              <TabsTrigger value="ai-logs" className="px-4 py-2">AI Logs</TabsTrigger>
+              <TabsTrigger value="logs" className="px-4 py-2">Activity</TabsTrigger>
+              <TabsTrigger value="health" className="px-4 py-2">Health</TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="users">
             <Card>

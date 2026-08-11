@@ -107,22 +107,32 @@ export const AppSidebar = ({ children }: AppSidebarProps) => {
             {user?.isAdmin && (
               <Link
                 to="/admin"
-                className="flex items-center gap-3 px-3 py-2.5 rounded-full text-sm font-medium text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                onClick={() => setSidebarOpen(false)}
+                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  isActive("/admin")
+                    ? "bg-black/5 text-black dark:bg-white/10 dark:text-white shadow-sm"
+                    : "text-black/60 dark:text-white/50 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                }`}
               >
-                <Shield className="w-4 h-4" />
+                <Shield className={`w-4 h-4 ${isActive("/admin") ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
                 Admin
               </Link>
             )}
             <Link
               to="/settings"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-full text-sm font-medium text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              onClick={() => setSidebarOpen(false)}
+              className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                isActive("/settings")
+                  ? "bg-black/5 text-black dark:bg-white/10 dark:text-white shadow-sm"
+                  : "text-black/60 dark:text-white/50 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+              }`}
             >
-              <Settings className="w-4 h-4" />
+              <Settings className={`w-4 h-4 ${isActive("/settings") ? "text-emerald-600 dark:text-emerald-400" : ""}`} />
               Settings
             </Link>
             <button
               onClick={handleSignOut}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-full text-sm font-medium text-black/60 dark:text-white/60 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-black/60 dark:text-white/50 hover:text-black dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-200"
             >
               <LogOut className="w-4 h-4" />
               Logout
