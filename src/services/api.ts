@@ -2,19 +2,34 @@ import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-let isRefreshing = false;
-let failedQueue: Array<{ resolve: (token: string) => void; reject: (error: any) => void }> = [];
 let refreshTimer: NodeJS.Timeout | null = null;
+let refreshPromise: Promise<string> | null = null;
 
-const processQueue = (error: any = null, token: string | null = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token!);
-    }
-  });
-  failedQueue = [];
+const refreshTokenCall = async (): Promise<string> => {
+  const refreshToken = localStorage.getItem('refreshToken');
+  if (!refreshToken) {
+    throw new Error('No refresh token available');
+  }
+  
+  const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
+  const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
+
+  localStorage.setItem('accessToken', newAccessToken);
+  localStorage.setItem('refreshToken', newRefreshToken);
+  
+  // Reschedule
+  scheduleTokenRefresh();
+  
+  return newAccessToken;
+};
+
+const getRefreshTokenPromise = (): Promise<string> => {
+  if (!refreshPromise) {
+    refreshPromise = refreshTokenCall().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
 };
 
 // Schedule automatic token refresh
@@ -32,14 +47,8 @@ const scheduleTokenRefresh = () => {
     const refreshIn = Math.max(expiresIn - 2 * 60 * 1000, 0);
     
     refreshTimer = setTimeout(async () => {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!refreshToken) return;
-      
       try {
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-        localStorage.setItem('accessToken', response.data.data.accessToken);
-        localStorage.setItem('refreshToken', response.data.data.refreshToken);
-        scheduleTokenRefresh(); // Schedule next refresh
+        await getRefreshTokenPromise();
       } catch (error) {
         console.error('Auto token refresh failed:', error);
         localStorage.removeItem('accessToken');
@@ -79,17 +88,7 @@ apiClient.interceptors.response.use(
   (response) => {
     // Check if backend signals token refresh needed
     if (response.headers['x-token-refresh-required'] === 'true') {
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (refreshToken && !isRefreshing) {
-        // Refresh in background
-        axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
-          .then(res => {
-            localStorage.setItem('accessToken', res.data.data.accessToken);
-            localStorage.setItem('refreshToken', res.data.data.refreshToken);
-            scheduleTokenRefresh();
-          })
-          .catch(() => {});
-      }
+      getRefreshTokenPromise().catch(() => {});
     }
     return response;
   },
@@ -118,49 +117,18 @@ apiClient.interceptors.response.use(
         error.response?.data?.code === 'TOKEN_EXPIRED' && 
         !originalRequest._retry) {
       
-      if (isRefreshing) {
-        // Queue requests while refreshing
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then(token => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return apiClient(originalRequest);
-        }).catch(err => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      const refreshToken = localStorage.getItem('refreshToken');
-      
-      if (!refreshToken) {
-        localStorage.removeItem('accessToken');
-        if (refreshTimer) clearTimeout(refreshTimer);
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
 
       try {
-        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, { refreshToken });
-        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
-
-        localStorage.setItem('accessToken', newAccessToken);
-        localStorage.setItem('refreshToken', newRefreshToken);
-        scheduleTokenRefresh();
-
-        processQueue(null, newAccessToken);
-        
+        const newAccessToken = await getRefreshTokenPromise();
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         if (refreshTimer) clearTimeout(refreshTimer);
         window.location.href = '/login';
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
