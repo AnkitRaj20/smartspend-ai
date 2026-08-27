@@ -278,26 +278,41 @@ const refreshToken = async (req, res, next) => {
     const daysUntilExpiry = (new Date(tokenData.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
     const shouldExtendToken = daysUntilExpiry < 7;
 
-    // Generate new tokens
-    const tokens = generateTokens(tokenData.user_id, tokenData.email);
+    const { generateAccessToken, generateTokens } = require("../config/auth");
+    
+    let newAccessToken = generateAccessToken(tokenData.user_id, tokenData.email);
+    let newRefreshToken = refreshToken;
 
-    // Extract device info
-    const deviceInfo = req.headers['user-agent'] || 'Unknown';
-    const ipAddress = req.ip || req.connection.remoteAddress;
+    if (shouldExtendToken) {
+      // Generate new tokens
+      const tokens = generateTokens(tokenData.user_id, tokenData.email);
+      newAccessToken = tokens.accessToken;
+      newRefreshToken = tokens.refreshToken;
 
-    // Store new refresh token (30 days from now)
-    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    await client.query(
-      `INSERT INTO refresh_tokens (user_id, token, expires_at, device_info, ip_address, last_used_at) 
-       VALUES ($1, $2, $3, $4, $5, NOW())`,
-      [tokenData.user_id, tokens.refreshToken, expiresAt, deviceInfo, ipAddress],
-    );
+      // Extract device info
+      const deviceInfo = req.headers['user-agent'] || 'Unknown';
+      const ipAddress = req.ip || req.connection.remoteAddress;
 
-    // Update last_used_at for old token before revoking
-    await client.query(
-      'UPDATE refresh_tokens SET last_used_at = NOW(), revoked = true WHERE token = $1',
-      [refreshToken]
-    );
+      // Store new refresh token (30 days from now)
+      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      await client.query(
+        `INSERT INTO refresh_tokens (user_id, token, expires_at, device_info, ip_address, last_used_at) 
+         VALUES ($1, $2, $3, $4, $5, NOW())`,
+        [tokenData.user_id, newRefreshToken, expiresAt, deviceInfo, ipAddress],
+      );
+
+      // Update last_used_at for old token before revoking
+      await client.query(
+        'UPDATE refresh_tokens SET last_used_at = NOW(), revoked = true WHERE token = $1',
+        [refreshToken]
+      );
+    } else {
+      // Just update last_used_at for the current valid token
+      await client.query(
+        'UPDATE refresh_tokens SET last_used_at = NOW() WHERE token = $1',
+        [refreshToken]
+      );
+    }
 
     // Cleanup old expired/revoked tokens for this user
     await client.query(
@@ -310,7 +325,10 @@ const refreshToken = async (req, res, next) => {
 
     res.json({
       success: true,
-      data: tokens,
+      data: {
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken
+      },
     });
   } catch (error) {
     await client.query('ROLLBACK');
