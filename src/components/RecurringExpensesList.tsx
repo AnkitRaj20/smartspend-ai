@@ -125,7 +125,7 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
                     frequencyLabel={frequencyLabel}
                     onToggle={handleToggle}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={handleDeleteClick}
                     isDeleting={deleteMutation.isPending}
                   />
                 ))}
@@ -148,7 +148,7 @@ export const RecurringExpensesList = ({ onAddNew }: RecurringExpensesListProps) 
                     frequencyLabel={frequencyLabel}
                     onToggle={handleToggle}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={handleDeleteClick}
                     isDeleting={deleteMutation.isPending}
                   />
                 ))}

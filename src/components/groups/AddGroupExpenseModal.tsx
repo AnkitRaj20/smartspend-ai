@@ -24,6 +24,7 @@ import { getTodayInIST } from "@/lib/dateUtils";
 import { CalendarIcon, Camera, Loader2 } from "lucide-react";
 import apiClient from "@/services/api";
 import { toast } from "@/hooks/use-toast";
+import { CategoryCombobox } from "@/components/CategoryCombobox";
 
 interface AddGroupExpenseModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
+  const [categoryId, setCategoryId] = useState("");
   const [paidByMemberId, setPaidByMemberId] = useState("");
   const [splitType, setSplitType] = useState<SplitType>("equal");
   const [date, setDate] = useState(getTodayInIST());
@@ -59,6 +61,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
     if (open) {
       setDescription("");
       setAmount("");
+      setCategoryId("");
       setPaidByMemberId(currentUserMember?.id || "");
       setSplitType("equal");
       setDate(getTodayInIST());
@@ -111,6 +114,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
             groupId,
             description: parsed.merchant_name || 'Group Receipt',
             amount: totalAmount,
+            categoryId: categoryId || undefined,
             paidByMemberId: paidByMemberId || currentUserMember?.id || "",
             splitType: "equal",
             date: parsed.date || getTodayInIST(),
@@ -188,6 +192,7 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
       groupId,
       description: description.trim(),
       amount: parseFloat(amount),
+      categoryId: categoryId || undefined,
       paidByMemberId,
       splitType,
       date,
@@ -245,6 +250,32 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
+              <Label>Category (Optional)</Label>
+              <CategoryCombobox
+                value={categoryId}
+                onValueChange={setCategoryId}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Paid by</Label>
+              <Select value={paidByMemberId} onValueChange={setPaidByMemberId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select who paid" />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((member) => (
+                    <SelectItem key={member.id} value={member.id}>
+                      {getMemberDisplayName(member)} {member.user_id === user?.id && "(You)"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
               <Label htmlFor="expense-amount">Amount</Label>
               <Input
                 id="expense-amount"
@@ -272,22 +303,6 @@ export function AddGroupExpenseModal({ open, onOpenChange, groupId }: AddGroupEx
                 <CalendarIcon className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               </div>
             </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Paid by</Label>
-            <Select value={paidByMemberId} onValueChange={setPaidByMemberId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select who paid" />
-              </SelectTrigger>
-              <SelectContent>
-                {members.map((member) => (
-                  <SelectItem key={member.id} value={member.id}>
-                    {getMemberDisplayName(member)} {member.user_id === user?.id && "(You)"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="space-y-2">
