@@ -38,6 +38,10 @@ export interface GroupExpense {
   created_by: string;
   created_at: string;
   receipt_details?: any;
+  category_id?: string;
+  category_name?: string;
+  category_icon?: string;
+  category_color?: string;
 }
 
 export interface GroupExpenseSplit {
@@ -334,6 +338,7 @@ export function useAddGroupExpense() {
       recordInPersonal?: boolean;
       bankAccountId?: string;
       receipt_details?: any;
+      categoryId?: string;
     }) => {
       const response = await apiClient.post(`/groups/${data.groupId}/expenses`, {
         description: data.description,
@@ -348,6 +353,7 @@ export function useAddGroupExpense() {
         record_in_personal: data.recordInPersonal,
         bank_account_id: data.bankAccountId,
         receipt_details: data.receipt_details,
+        category_id: data.categoryId,
       });
       return response.data.data;
     },
@@ -405,6 +411,7 @@ export function useUpdateGroupExpense() {
       splitType: SplitType;
       date: string;
       splits: { memberId: string; amount: number }[];
+      categoryId?: string;
     }) => {
       await apiClient.put(`/groups/${data.groupId}/expenses/${data.expenseId}`, {
         description: data.description,
@@ -416,6 +423,7 @@ export function useUpdateGroupExpense() {
           member_id: split.memberId,
           amount: split.amount
         })),
+        category_id: data.categoryId,
       });
     },
     onSuccess: (_, variables) => {

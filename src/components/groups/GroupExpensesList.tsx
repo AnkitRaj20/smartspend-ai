@@ -184,6 +184,17 @@ export function GroupExpensesList({ groupId }: GroupExpensesListProps) {
                           <p className="font-medium text-foreground truncate">
                             {expense.description}
                           </p>
+                          {expense.category_name && (
+                            <span 
+                              className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
+                              style={{ 
+                                borderColor: expense.category_color || 'currentColor', 
+                                color: expense.category_color || 'currentColor' 
+                              }}
+                            >
+                              {expense.category_name}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                           <span>

@@ -9,6 +9,7 @@ import { useGroupMembers, useExpenseSplits, GroupExpense, SplitType, getMemberDi
 import { useUpdateGroupExpense } from "@/hooks/useGroups";
 import { VALIDATION_LIMITS } from "@/lib/validation";
 import { CalendarIcon } from "lucide-react";
+import { CategoryCombobox } from "@/components/CategoryCombobox";
 
 interface EditGroupExpenseModalProps {
   open: boolean;
@@ -24,6 +25,7 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
 
   const [description, setDescription] = useState(expense.description);
   const [amount, setAmount] = useState(expense.amount.toString());
+  const [categoryId, setCategoryId] = useState(expense.category_id || "");
   const [paidBy, setPaidBy] = useState(expense.paid_by_member_id);
   const [splitType, setSplitType] = useState<SplitType>(expense.split_type);
   const [date, setDate] = useState(expense.date);
@@ -55,6 +57,7 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
     if (open) {
       setDescription(expense.description);
       setAmount(expense.amount.toString());
+      setCategoryId(expense.category_id || "");
       setPaidBy(expense.paid_by_member_id);
       setSplitType(expense.split_type);
       // Format date to YYYY-MM-DD for date input
@@ -142,6 +145,7 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
       groupId,
       description: description.trim(),
       amount: parseFloat(amount),
+      categoryId: categoryId || undefined,
       paidByMemberId: paidBy,
       splitType,
       date,
@@ -184,20 +188,30 @@ export function EditGroupExpenseModal({ open, onOpenChange, groupId, expense }: 
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>Paid by</Label>
-            <Select value={paidBy} onValueChange={setPaidBy}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select who paid" />
-              </SelectTrigger>
-              <SelectContent>
-                {members.map((member) => (
-                  <SelectItem key={member.id} value={member.id}>
-                    {getMemberDisplayName(member)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Category (Optional)</Label>
+              <CategoryCombobox
+                value={categoryId}
+                onValueChange={setCategoryId}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Paid by</Label>
+              <Select value={paidBy} onValueChange={setPaidBy}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select who paid" />
+                </SelectTrigger>
+                <SelectContent>
+                  {members.map((member) => (
+                    <SelectItem key={member.id} value={member.id}>
+                      {getMemberDisplayName(member)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           <div className="space-y-2">

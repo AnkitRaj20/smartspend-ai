@@ -399,9 +399,13 @@ const getGroupExpenses = async (req, res, next) => {
     // Get paginated data
     const result = await query(
       `SELECT ge.*, 
-              gm.name as paid_by_name
+              gm.name as paid_by_name,
+              c.name as category_name,
+              c.icon as category_icon,
+              c.color as category_color
        FROM group_expenses ge
        JOIN group_members gm ON gm.id = ge.paid_by_member_id
+       LEFT JOIN categories c ON c.id = ge.category_id
        WHERE ge.group_id = $1
        ORDER BY ge.date DESC, ge.created_at DESC
        LIMIT $2 OFFSET $3`,
@@ -456,7 +460,7 @@ const createGroupExpense = async (req, res, next) => {
 
   try {
     const { id } = req.params;
-    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id, receipt_details } = req.body;
+    const { description, amount, paid_by_member_id, split_type, splits, date, record_in_personal, bank_account_id, receipt_details, category_id } = req.body;
     console.log('🔍 RAW BODY:', JSON.stringify(req.body, null, 2));
     console.log('🔍 splits after destructure:', splits, typeof splits, Array.isArray(splits));
 
@@ -485,10 +489,10 @@ const createGroupExpense = async (req, res, next) => {
 
     // Create expense
     const expenseResult = await client.query(
-      `INSERT INTO group_expenses (group_id, description, amount, paid_by_member_id, split_type, date, created_by, receipt_details)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO group_expenses (group_id, description, amount, paid_by_member_id, split_type, date, created_by, receipt_details, category_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [id, description, amount, paid_by_member_id, split_type || 'equal', date || new Date().toISOString().split('T')[0], req.user.id, receipt_details ? JSON.stringify(receipt_details) : null]
+      [id, description, amount, paid_by_member_id, split_type || 'equal', date || new Date().toISOString().split('T')[0], req.user.id, receipt_details ? JSON.stringify(receipt_details) : null, category_id || null]
     );
 
     const expense = expenseResult.rows[0];
@@ -560,9 +564,9 @@ const createGroupExpense = async (req, res, next) => {
         const personalExpenseDescription = `${description} - (Group Expense)`;
 
         await client.query(
-          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id, group_expense_id)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [payerUserId, amount, personalExpenseDescription, date || new Date().toISOString().split('T')[0], bank_account_id || null, expense.id]
+          `INSERT INTO expenses (user_id, amount, description, date, bank_account_id, group_expense_id, category_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [payerUserId, amount, personalExpenseDescription, date || new Date().toISOString().split('T')[0], bank_account_id || null, expense.id, category_id || null]
         );
         // Note: Bank account balance is automatically updated by the database trigger
         // Note: group_expense_id will cause this expense to be auto-deleted if the group expense is deleted
@@ -612,7 +616,7 @@ const updateGroupExpense = async (req, res, next) => {
 
   try {
     const { id, expenseId } = req.params;
-    const { description, amount, date, paid_by_member_id, split_type, splits } = req.body;
+    const { description, amount, date, paid_by_member_id, split_type, splits, category_id } = req.body;
 
     await client.query('BEGIN');
 
@@ -622,10 +626,11 @@ const updateGroupExpense = async (req, res, next) => {
            amount = COALESCE($2, amount),
            date = COALESCE($3, date),
            paid_by_member_id = COALESCE($4, paid_by_member_id),
-           split_type = COALESCE($5, split_type)
+           split_type = COALESCE($5, split_type),
+           category_id = COALESCE($9, category_id)
        WHERE id = $6 AND group_id = $7 AND created_by = $8
        RETURNING *`,
-      [description, amount, date, paid_by_member_id, split_type, expenseId, id, req.user.id]
+      [description, amount, date, paid_by_member_id, split_type, expenseId, id, req.user.id, category_id]
     );
 
     if (result.rows.length === 0) {
