@@ -162,7 +162,7 @@ const handleEmailExpenseWebhook = async (req, res) => {
 const processEmailForUser = async ({ settings, payload }) => {
   const [categoriesRes, accountsRes] = await Promise.all([
     query("SELECT id, name FROM categories WHERE user_id = $1", [settings.user_id]),
-    query("SELECT id, name, primary_account FROM bank_accounts WHERE user_id = $1", [settings.user_id]),
+    query("SELECT id, name, is_primary FROM bank_accounts WHERE user_id = $1", [settings.user_id]),
   ]);
 
   const result = await parseEmailTransaction({
