@@ -1,0 +1,11 @@
+name = "finoryx-email-worker"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# Update this to your deployed Finoryx backend webhook URL:
+WEBHOOK_URL = "https://your-finoryx-backend.com/api/webhooks/email-expense"
+
+# Set EMAIL_WEBHOOK_SECRET as an encrypted secret via:
+# npx wrangler secret put EMAIL_WEBHOOK_SECRET
+

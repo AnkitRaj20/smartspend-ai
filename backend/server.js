@@ -148,6 +148,8 @@ console.log("Loading import...");
 app.use("/api/import", require("./routes/import"));
 console.log("Loading aiInsights...");
 app.use("/api/ai", require("./routes/aiInsights"));
+console.log("Loading webhooks...");
+app.use("/api/webhooks", require("./routes/emailWebhook"));
 console.log("Loading admin...");
 app.use("/api/admin", require("./routes/admin"));
 console.log("Routes loaded!");
