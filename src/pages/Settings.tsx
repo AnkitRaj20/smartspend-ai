@@ -63,6 +63,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { authService } from "@/services/authService";
+import { EmailImportSettings } from "@/components/EmailImportSettings";
 import { categoriesService } from "@/services/dataService";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import axios from "axios";
@@ -441,7 +442,7 @@ export default function Settings() {
           </p>
         </div>
 
-        <Tabs defaultValue="profile" className="space-y-4 sm:space-y-6">
+        <Tabs defaultValue={new URLSearchParams(window.location.search).get("tab") || "profile"} className="space-y-4 sm:space-y-6">
           <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 h-auto">
             <TabsTrigger
               value="profile"
@@ -477,6 +478,13 @@ export default function Settings() {
             >
               <Shield className="h-3 w-3 sm:h-4 sm:w-4" />
               <span className="hidden sm:inline">Security</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="email-sync"
+              className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2"
+            >
+              <Mail className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Email Sync</span>
             </TabsTrigger>
             {/* <TabsTrigger value="data" className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm py-2">
                             <Download className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -918,7 +926,10 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          {/* Appearance Tab */}
+          {/* Email Sync Tab */}
+          <TabsContent value="email-sync" className="space-y-4 sm:space-y-6">
+            <EmailImportSettings />
+          </TabsContent>
           <TabsContent value="appearance" className="space-y-4 sm:space-y-6">
             <Card>
               <CardHeader>
