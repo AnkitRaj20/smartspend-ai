@@ -100,7 +100,7 @@ const shouldSkipEmail = ({ from = "", subject = "", body = "", settings = {} }) 
     combined.includes("gmail forwarding confirmation")
   ) {
     const codeMatch = body.match(/Confirmation\s*code[:\s]+(\d{6,12})/i);
-    const linkMatch = body.match(/https:\/\/mail(?:-settings)?\.google\.com\/mail\/[^\s<>"]+/i);
+    const linkMatch = body.match(/https:\/\/mail(?:-settings)?\.google\.com\/mail\/[^\s<>"')]+/i);
     const parts = [];
     if (codeMatch) parts.push(`Gmail confirmation code: ${codeMatch[1]}`);
     if (linkMatch) parts.push(`Link: ${linkMatch[0]}`);

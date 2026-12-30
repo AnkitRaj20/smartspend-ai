@@ -2,6 +2,8 @@ const crypto = require("crypto");
 const { query } = require("../config/database");
 const { parseEmailTransaction } = require("../services/emailExpenseParser");
 const checkAndSendBudgetAlert = require("../services/budgetAlertService");
+const { emailEventBus, emitEmailImportEvent } = require("../services/emailEventBus");
+const { verifyAccessToken } = require("../config/auth");
 
 const INBOUND_DOMAIN = process.env.EMAIL_INBOUND_DOMAIN || "inbound.ankitcodes.tech";
 
@@ -91,6 +93,14 @@ const logEmailImport = async ({ userId, messageId, from, subject, status, reason
         parsedPayload ? JSON.stringify(parsedPayload) : null,
       ]
     );
+    emitEmailImportEvent(userId, {
+      type: "email_import",
+      status,
+      subject: subject ? String(subject).slice(0, 500) : null,
+      reason: reason || null,
+      expenseId,
+      timestamp: new Date().toISOString(),
+    });
   } catch (err) {
     console.error("Failed to insert email_import_logs:", err.message);
   }
@@ -388,11 +398,53 @@ const rotateInboundToken = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/webhooks/email-expense/stream?token=<accessToken>
+ * Server-Sent Events (SSE) endpoint for real-time UI updates without polling.
+ */
+const streamEmailImportEvents = (req, res) => {
+  const token = req.query.token || (req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : null);
+  if (!token) {
+    return res.status(401).json({ success: false, message: "Missing token" });
+  }
+
+  let decoded;
+  try {
+    decoded = verifyAccessToken(token);
+  } catch {
+    return res.status(401).json({ success: false, message: "Invalid or expired token" });
+  }
+
+  const userId = decoded.userId;
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  res.write(`data: ${JSON.stringify({ type: "connected" })}\n\n`);
+
+  const onEvent = (payload) => {
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  const heartbeat = setInterval(() => {
+    res.write(": ping\n\n");
+  }, 25000);
+
+  emailEventBus.on(`user:${userId}`, onEvent);
+
+  req.on("close", () => {
+    clearInterval(heartbeat);
+    emailEventBus.off(`user:${userId}`, onEvent);
+  });
+};
+
 module.exports = {
   handleEmailExpenseWebhook,
   processEmailForUser,
   getEmailImportSettings,
   updateEmailImportSettings,
   rotateInboundToken,
+  streamEmailImportEvents,
 };
 

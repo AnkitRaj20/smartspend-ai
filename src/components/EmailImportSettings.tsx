@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { Copy, Mail, RefreshCw, Save, CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import {
+  Copy,
+  Mail,
+  RefreshCw,
+  Save,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  ExternalLink,
+  BookOpen,
+  Radio,
+} from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +20,10 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import apiClient from "@/services/api";
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const GMAIL_FILTER_QUERY =
+  'debited OR credited OR "UPI" OR "spent" OR "amount received" OR "payment of"';
 
 interface EmailImportLog {
   id: string;
@@ -31,31 +46,83 @@ interface EmailImportSettingsData {
   logs: EmailImportLog[];
 }
 
+const extractVerificationDetails = (reason: string | null) => {
+  if (!reason) return { code: null, link: null };
+  const codeMatch = reason.match(/Gmail confirmation code:\s*(\d{6,12})/i);
+  const linkMatch = reason.match(/Link:\s*(https:\/\/[^\s|]+)/i);
+  return {
+    code: codeMatch ? codeMatch[1] : null,
+    link: linkMatch ? linkMatch[1] : null,
+  };
+};
+
 export function EmailImportSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [liveConnected, setLiveConnected] = useState(false);
   const [settings, setSettings] = useState<EmailImportSettingsData | null>(null);
   const [vpasInput, setVpasInput] = useState("");
   const [last4Input, setLast4Input] = useState("");
 
-  const fetchSettings = async () => {
+  const fetchSettings = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const res = await apiClient.get("/webhooks/email-expense/settings");
       const data: EmailImportSettingsData = res.data.data;
       setSettings(data);
       setVpasInput((data.own_vpas || []).join(", "));
       setLast4Input((data.own_account_last4 || []).join(", "));
     } catch {
-      toast.error("Failed to load email import settings");
+      if (!silent) toast.error("Failed to load email import settings");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchSettings();
+
+    // Real-time Server-Sent Events (SSE) subscription for instant updates without manual refresh
+    const token = localStorage.getItem("accessToken");
+    let eventSource: EventSource | null = null;
+
+    if (token) {
+      eventSource = new EventSource(
+        `${API_BASE_URL}/webhooks/email-expense/stream?token=${encodeURIComponent(token)}`
+      );
+      eventSource.onopen = () => setLiveConnected(true);
+      eventSource.onerror = () => setLiveConnected(false);
+      eventSource.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "connected") {
+            setLiveConnected(true);
+          } else if (data.type === "email_import") {
+            fetchSettings(true);
+            if (data.status === "created") {
+              toast.success(`New transaction imported: ${data.subject || "Email alert"}`);
+            } else if (data.reason?.includes("Gmail confirmation")) {
+              toast.info("Gmail verification email received! Click 'Open Confirmation Link' below.");
+            }
+          }
+        } catch {
+          // Ignore malformed ping frames
+        }
+      };
+    }
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        fetchSettings(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      eventSource?.close();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   const copyText = (value: string, label: string) => {
@@ -146,7 +213,7 @@ export function EmailImportSettings() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Set a Gmail filter to auto-forward bank/UPI alerts to this address, or use your token below with Google Apps Script.
+              Forward bank/UPI alerts to this unique address using the 2-minute setup guide below.
             </p>
           </div>
 
@@ -250,14 +317,79 @@ export function EmailImportSettings() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
+            How to Set Up Gmail Auto-Forwarding (2 Minutes)
+          </CardTitle>
+          <CardDescription className="text-xs sm:text-sm">
+            One-time setup so your bank &amp; UPI emails automatically create transactions in Finoryx.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-xs sm:text-sm">
+          <div className="rounded-lg border p-3 space-y-1.5">
+            <p className="font-medium">Step 1: Add your Finoryx forwarding address in Gmail</p>
+            <p className="text-muted-foreground">
+              Open Gmail → <strong>Settings (⚙️) → See all settings → Forwarding and POP/IMAP → Add a forwarding address</strong>, paste your address above, and click <strong>Next → Proceed</strong>.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => copyText(settings.inbound_address, "Forwarding address")}
+              className="gap-1.5 mt-1"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              Copy Forwarding Address
+            </Button>
+          </div>
+
+          <div className="rounded-lg border p-3 space-y-1.5">
+            <p className="font-medium">Step 2: Confirm permission right here</p>
+            <p className="text-muted-foreground">
+              Within a few seconds, Gmail's confirmation email will appear automatically in <strong>Recent Email Imports</strong> below with an <strong>Open Confirmation Link</strong> button (and code). Click it to verify!
+            </p>
+          </div>
+
+          <div className="rounded-lg border p-3 space-y-2">
+            <p className="font-medium">Step 3: Create a filter so only transaction emails forward</p>
+            <p className="text-muted-foreground">
+              In Gmail's search bar, click <strong>Show search options</strong> (sliders icon on the right), paste the query below into <strong>Has the words</strong>, click <strong>Create filter</strong>, check <strong>Forward it to</strong> your Finoryx address, and click <strong>Create filter</strong>.
+            </p>
+            <div className="flex gap-2">
+              <Input value={GMAIL_FILTER_QUERY} readOnly className="font-mono text-xs" />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => copyText(GMAIL_FILTER_QUERY, "Gmail filter query")}
+                className="gap-1.5 shrink-0"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy Query
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base sm:text-lg">Recent Email Imports</CardTitle>
+              <div className="flex items-center gap-2">
+                <CardTitle className="text-base sm:text-lg">Recent Email Imports</CardTitle>
+                {liveConnected && (
+                  <Badge variant="outline" className="gap-1 text-[10px] font-normal">
+                    <Radio className="h-3 w-3 text-emerald-500 animate-pulse" />
+                    Live
+                  </Badge>
+                )}
+              </div>
               <CardDescription className="text-xs sm:text-sm">
-                Latest bank and receipt emails processed for your account
+                Latest bank and receipt emails processed for your account (updates automatically)
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={fetchSettings} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => fetchSettings()} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />
               Refresh
             </Button>
@@ -266,47 +398,75 @@ export function EmailImportSettings() {
         <CardContent>
           {settings.logs.length === 0 ? (
             <p className="text-xs sm:text-sm text-muted-foreground py-4 text-center">
-              No emails processed yet. Once an alert arrives, it will appear here.
+              No emails processed yet. Once an alert arrives, it will appear here automatically.
             </p>
           ) : (
             <div className="space-y-2">
-              {settings.logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex items-center justify-between gap-3 rounded-lg border p-3 text-xs sm:text-sm"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate">{log.subject || "(No subject)"}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {log.from_email || "Unknown sender"}
-                    </p>
-                    {log.reason && (
-                      <p className="text-xs text-muted-foreground break-all select-all mt-0.5">
-                        {log.reason}
+              {settings.logs.map((log) => {
+                const verification = extractVerificationDetails(log.reason);
+                return (
+                  <div
+                    key={log.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border p-3 text-xs sm:text-sm"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-medium truncate">{log.subject || "(No subject)"}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {log.from_email || "Unknown sender"}
                       </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Badge
-                      variant={
-                        log.status === "created"
-                          ? "default"
-                          : log.status === "failed"
-                            ? "destructive"
-                            : "secondary"
-                      }
-                      className="gap-1 capitalize"
-                    >
-                      {log.status === "created" && <CheckCircle2 className="h-3 w-3" />}
-                      {log.status === "failed" && <AlertCircle className="h-3 w-3" />}
-                      {(log.status === "skipped" || log.status === "duplicate") && (
-                        <Clock className="h-3 w-3" />
+                      {verification.link || verification.code ? (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {verification.link && (
+                            <Button asChild size="sm" variant="default" className="h-7 text-xs gap-1.5">
+                              <a href={verification.link} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="h-3 w-3" />
+                                Open Confirmation Link
+                              </a>
+                            </Button>
+                          )}
+                          {verification.code && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs gap-1.5 font-mono"
+                              onClick={() => copyText(verification.code!, "Confirmation code")}
+                            >
+                              <Copy className="h-3 w-3" />
+                              Code: {verification.code}
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        log.reason && (
+                          <p className="text-xs text-muted-foreground break-all select-all">
+                            {log.reason}
+                          </p>
+                        )
                       )}
-                      {log.status}
-                    </Badge>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                      <Badge
+                        variant={
+                          log.status === "created"
+                            ? "default"
+                            : log.status === "failed"
+                              ? "destructive"
+                              : "secondary"
+                        }
+                        className="gap-1 capitalize"
+                      >
+                        {log.status === "created" && <CheckCircle2 className="h-3 w-3" />}
+                        {log.status === "failed" && <AlertCircle className="h-3 w-3" />}
+                        {(log.status === "skipped" || log.status === "duplicate") && (
+                          <Clock className="h-3 w-3" />
+                        )}
+                        {log.status}
+                      </Badge>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -314,4 +474,3 @@ export function EmailImportSettings() {
     </div>
   );
 }
-
