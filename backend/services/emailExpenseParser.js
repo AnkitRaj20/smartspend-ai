@@ -29,6 +29,7 @@ const NOISE_KEYWORDS = [
  */
 const htmlToText = (html = "") => {
   return String(html)
+    .replace(/<head[\s\S]*?<\/head>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<br\s*\/?>/gi, "\n")
@@ -218,10 +219,12 @@ const parseGenericBankAlert = ({ subject = "", body = "", receivedAt = null }) =
   }
 
   if (!merchant) {
-    const merchantPhrase = text.match(/(?:at|to|towards|paid to|Info[:\s]+(?:UPI\/)?|VPA\s+)([A-Za-z0-9&._@ -]{2,45}?)(?:\s+(?:on|via|for|using|Ref|UPI|Avl|Available|Bal|is|has)\b|[.,;\n]|$)/i);
+    const merchantPhrase = text.match(/\b(?:paid\s+to|towards|from|at|to|Info[:\s]+(?:UPI\/)?|VPA\s+)\s+([A-Za-z0-9&._@ -]{2,45}?)(?:\s+(?:on|via|for|using|Ref|UPI|Avl|Available|Bal|is|has|by)\b|[.,;\n]|$)/i);
     if (merchantPhrase && merchantPhrase[1]) {
       const candidate = merchantPhrase[1].trim();
-      if (!/^(?:UPI|your|a\/c|account|card|inr|rs)$/i.test(candidate)) {
+      const isNoiseCandidate =
+        /^(?:UPI|your|your\s+a\/c|your\s+account|a\/c|account|card|inr|rs|times\s+new\s+roman|arial|helvetica|calibri|verdana|roboto|sans-serif|serif|utf-8)$/i.test(candidate);
+      if (!isNoiseCandidate) {
         merchant = candidate;
       }
     }
