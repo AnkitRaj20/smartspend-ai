@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const {
   handleEmailExpenseWebhook,
   getEmailImportSettings,
+  getEmailImportLogs,
   updateEmailImportSettings,
   rotateInboundToken,
   streamEmailImportEvents,
@@ -17,6 +18,7 @@ router.get('/email-expense/stream', streamEmailImportEvents);
 
 // Authenticated SaaS user settings & logs
 router.get('/email-expense/settings', authenticate, getEmailImportSettings);
+router.get('/email-expense/logs', authenticate, getEmailImportLogs);
 router.put('/email-expense/settings', authenticate, updateEmailImportSettings);
 router.post('/email-expense/settings/rotate-token', authenticate, rotateInboundToken);
 

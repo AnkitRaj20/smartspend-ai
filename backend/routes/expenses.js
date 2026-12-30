@@ -10,7 +10,8 @@ const {
   deleteExpense,
   searchExpenses,
   bulkDeleteExpenses,
-  bulkUpdateExpenses
+  bulkUpdateExpenses,
+  moveExpenseToGroup
 } = require('../controllers/expensesController');
 const { parseExpense, scanReceipt } = require('../controllers/expenseParserController');
 
@@ -29,5 +30,6 @@ router.delete('/:id', activityLogger('DELETE_EXPENSE', 'expense'), deleteExpense
 router.get('/search', searchExpenses);
 router.post('/bulk-delete', activityLogger('BULK_DELETE_EXPENSES', 'expense'), bulkDeleteExpenses);
 router.post('/bulk-update', activityLogger('BULK_UPDATE_EXPENSES', 'expense'), bulkUpdateExpenses);
+router.post('/:id/move-to-group', activityLogger('MOVE_EXPENSE_TO_GROUP', 'group_expense'), moveExpenseToGroup);
 
 module.exports = router;

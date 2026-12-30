@@ -439,10 +439,67 @@ const streamEmailImportEvents = (req, res) => {
   });
 };
 
+/**
+ * GET /api/webhooks/email-expense/logs?page=1&limit=10&status=all&search=...
+ * Paginated and filterable email import logs for the authenticated user.
+ */
+const getEmailImportLogs = async (req, res, next) => {
+  try {
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+    const offset = (page - 1) * limit;
+    const status = req.query.status && req.query.status !== "all" ? String(req.query.status).trim() : null;
+    const search = req.query.search ? String(req.query.search).trim() : null;
+
+    const conditions = ["user_id = $1"];
+    const params = [req.user.id];
+
+    if (status && ["created", "duplicate", "skipped", "failed"].includes(status)) {
+      params.push(status);
+      conditions.push(`status = $${params.length}`);
+    }
+
+    if (search) {
+      params.push(`%${search}%`);
+      const idx = params.length;
+      conditions.push(`(COALESCE(subject, '') ILIKE $${idx} OR COALESCE(from_email, '') ILIKE $${idx} OR COALESCE(reason, '') ILIKE $${idx})`);
+    }
+
+    const whereClause = conditions.join(" AND ");
+
+    const [countRes, logsRes] = await Promise.all([
+      query(`SELECT COUNT(*)::int AS total FROM email_import_logs WHERE ${whereClause}`, params),
+      query(
+        `SELECT id, message_id, from_email, subject, status, reason, expense_id, created_at
+         FROM email_import_logs
+         WHERE ${whereClause}
+         ORDER BY created_at DESC
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limit, offset]
+      ),
+    ]);
+
+    const total = countRes.rows[0]?.total || 0;
+    return res.json({
+      success: true,
+      data: {
+        logs: logsRes.rows,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(Math.ceil(total / limit), 1),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   handleEmailExpenseWebhook,
   processEmailForUser,
   getEmailImportSettings,
+  getEmailImportLogs,
   updateEmailImportSettings,
   rotateInboundToken,
   streamEmailImportEvents,

@@ -1,4 +1,4 @@
-const { query } = require("../config/database");
+const { query, getClient } = require("../config/database");
 const { sendBudgetAlertEmail } = require("../services/emailService");
 const checkAndSendBudgetAlert = require("../services/budgetAlertService");
 const asyncHandler = require("../utils/asyncHandler.util");
@@ -502,6 +502,123 @@ const bulkUpdateExpenses = async (req, res, next) => {
   }
 };
 
+/**
+ * Transfer or split a personal expense into a group
+ * POST /api/expenses/:id/move-to-group
+ */
+const moveExpenseToGroup = async (req, res, next) => {
+  const client = await getClient();
+  try {
+    const { id } = req.params;
+    const { group_id, keep_personal = true, splits: customSplits } = req.body;
+
+    if (!group_id) {
+      return res.status(400).json({ success: false, message: "group_id is required" });
+    }
+
+    const expenseRes = await client.query(
+      `SELECT * FROM expenses WHERE id = $1 AND user_id = $2`,
+      [id, req.user.id]
+    );
+    if (expenseRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: "Expense not found" });
+    }
+
+    const expense = expenseRes.rows[0];
+    if (expense.group_expense_id) {
+      return res.status(400).json({
+        success: false,
+        message: "This transaction is already linked to a group expense",
+      });
+    }
+
+    const memberRes = await client.query(
+      `SELECT id FROM group_members WHERE group_id = $1 AND user_id = $2`,
+      [group_id, req.user.id]
+    );
+    if (memberRes.rows.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not a member of the selected group",
+      });
+    }
+    const paidByMemberId = memberRes.rows[0].id;
+
+    let splitsToInsert = customSplits;
+    if (!Array.isArray(splitsToInsert) || splitsToInsert.length === 0) {
+      const membersRes = await client.query(
+        `SELECT id FROM group_members WHERE group_id = $1 ORDER BY joined_at ASC`,
+        [group_id]
+      );
+      const members = membersRes.rows;
+      if (members.length === 0) {
+        return res.status(400).json({ success: false, message: "Group has no members" });
+      }
+      const total = parseFloat(expense.amount);
+      const baseShare = Math.floor((total / members.length) * 100) / 100;
+      const remainder = Math.round((total - baseShare * members.length) * 100) / 100;
+      splitsToInsert = members.map((m, idx) => ({
+        member_id: m.id,
+        amount: idx === members.length - 1 ? Number((baseShare + remainder).toFixed(2)) : baseShare,
+      }));
+    }
+
+    await client.query("BEGIN");
+
+    const groupExpenseRes = await client.query(
+      `INSERT INTO group_expenses (
+         group_id, description, amount, paid_by_member_id, split_type, date,
+         created_by, receipt_details, category_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING *`,
+      [
+        group_id,
+        expense.description || expense.merchant || "Shared Expense",
+        expense.amount,
+        paidByMemberId,
+        Array.isArray(customSplits) && customSplits.length > 0 ? "custom" : "equal",
+        expense.date,
+        req.user.id,
+        expense.receipt_details ? JSON.stringify(expense.receipt_details) : null,
+        expense.category_id || null,
+      ]
+    );
+
+    const groupExpense = groupExpenseRes.rows[0];
+
+    for (const split of splitsToInsert) {
+      await client.query(
+        `INSERT INTO group_expense_splits (expense_id, member_id, amount)
+         VALUES ($1, $2, $3)`,
+        [groupExpense.id, split.member_id || split.memberId, split.amount]
+      );
+    }
+
+    if (keep_personal) {
+      await client.query(
+        `UPDATE expenses SET group_expense_id = $1 WHERE id = $2`,
+        [groupExpense.id, expense.id]
+      );
+    } else {
+      await client.query(`DELETE FROM expenses WHERE id = $1`, [expense.id]);
+    }
+
+    await client.query("COMMIT");
+
+    return res.status(201).json({
+      success: true,
+      message: "Transaction moved to group",
+      data: groupExpense,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    next(error);
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   getExpenses,
   getCurrentMonthExpenses,
@@ -511,4 +628,5 @@ module.exports = {
   searchExpenses,
   bulkDeleteExpenses,
   bulkUpdateExpenses,
+  moveExpenseToGroup,
 };

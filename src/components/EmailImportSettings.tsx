@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   Copy,
   Mail,
@@ -10,6 +10,9 @@ import {
   ExternalLink,
   BookOpen,
   Radio,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,12 +21,20 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import apiClient from "@/services/api";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const GMAIL_FILTER_QUERY =
   'debited OR credited OR "UPI" OR "spent" OR "amount received" OR "payment of"';
+const LOGS_PAGE_SIZE = 10;
 
 interface EmailImportLog {
   id: string;
@@ -43,7 +54,6 @@ interface EmailImportSettingsData {
   own_name_keywords: string[];
   auto_skip_investments: boolean;
   auto_skip_refunds: boolean;
-  logs: EmailImportLog[];
 }
 
 const extractVerificationDetails = (reason: string | null) => {
@@ -65,25 +75,70 @@ export function EmailImportSettings() {
   const [vpasInput, setVpasInput] = useState("");
   const [last4Input, setLast4Input] = useState("");
 
-  const fetchSettings = async (silent = false) => {
+  // Paginated & filtered logs state
+  const [logs, setLogs] = useState<EmailImportLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalLogs, setTotalLogs] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const fetchSettings = async () => {
     try {
-      if (!silent) setLoading(true);
+      setLoading(true);
       const res = await apiClient.get("/webhooks/email-expense/settings");
-      const data: EmailImportSettingsData = res.data.data;
+      const data = res.data.data;
       setSettings(data);
       setVpasInput((data.own_vpas || []).join(", "));
       setLast4Input((data.own_account_last4 || []).join(", "));
     } catch {
-      if (!silent) toast.error("Failed to load email import settings");
+      toast.error("Failed to load email import settings");
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
     }
   };
 
+  const fetchLogs = useCallback(async (silent = false) => {
+    try {
+      if (!silent) setLogsLoading(true);
+      const res = await apiClient.get("/webhooks/email-expense/logs", {
+        params: {
+          page,
+          limit: LOGS_PAGE_SIZE,
+          status: statusFilter,
+          search: debouncedSearch || undefined,
+        },
+      });
+      const data = res.data.data;
+      setLogs(data.logs || []);
+      setTotalLogs(data.total || 0);
+      setTotalPages(data.totalPages || 1);
+    } catch {
+      if (!silent) toast.error("Failed to load email import logs");
+    } finally {
+      if (!silent) setLogsLoading(false);
+    }
+  }, [page, statusFilter, debouncedSearch]);
+
   useEffect(() => {
     fetchSettings();
+  }, []);
 
-    // Real-time Server-Sent Events (SSE) subscription for instant updates without manual refresh
+  useEffect(() => {
+    fetchLogs();
+  }, [fetchLogs]);
+
+  useEffect(() => {
     const token = localStorage.getItem("accessToken");
     let eventSource: EventSource | null = null;
 
@@ -99,7 +154,7 @@ export function EmailImportSettings() {
           if (data.type === "connected") {
             setLiveConnected(true);
           } else if (data.type === "email_import") {
-            fetchSettings(true);
+            fetchLogs(true);
             if (data.status === "created") {
               toast.success(`New transaction imported: ${data.subject || "Email alert"}`);
             } else if (data.reason?.includes("Gmail confirmation")) {
@@ -114,7 +169,7 @@ export function EmailImportSettings() {
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        fetchSettings(true);
+        fetchLogs(true);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
@@ -123,7 +178,7 @@ export function EmailImportSettings() {
       eventSource?.close();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [fetchLogs]);
 
   const copyText = (value: string, label: string) => {
     navigator.clipboard.writeText(value);
@@ -374,7 +429,7 @@ export function EmailImportSettings() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <CardTitle className="text-base sm:text-lg">Recent Email Imports</CardTitle>
@@ -386,23 +441,55 @@ export function EmailImportSettings() {
                 )}
               </div>
               <CardDescription className="text-xs sm:text-sm">
-                Latest bank and receipt emails processed for your account (updates automatically)
+                Latest bank and receipt emails processed for your account ({totalLogs} total)
               </CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => fetchSettings()} className="gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5" />
+            <Button variant="outline" size="sm" onClick={() => fetchLogs()} disabled={logsLoading} className="gap-1.5 w-fit">
+              <RefreshCw className={`h-3.5 w-3.5 ${logsLoading ? "animate-spin" : ""}`} />
               Refresh
             </Button>
           </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search subject, sender, or reason..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 text-xs sm:text-sm h-9"
+              />
+            </div>
+            <Select
+              value={statusFilter}
+              onValueChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-40 h-9 text-xs sm:text-sm">
+                <SelectValue placeholder="Filter status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                <SelectItem value="created">Created</SelectItem>
+                <SelectItem value="skipped">Skipped</SelectItem>
+                <SelectItem value="duplicate">Duplicate</SelectItem>
+                <SelectItem value="failed">Failed</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </CardHeader>
-        <CardContent>
-          {settings.logs.length === 0 ? (
+        <CardContent className="space-y-3">
+          {logs.length === 0 ? (
             <p className="text-xs sm:text-sm text-muted-foreground py-4 text-center">
-              No emails processed yet. Once an alert arrives, it will appear here automatically.
+              {totalLogs === 0 && !debouncedSearch && statusFilter === "all"
+                ? "No emails processed yet. Once an alert arrives, it will appear here automatically."
+                : "No email logs match your current filter."}
             </p>
           ) : (
             <div className="space-y-2">
-              {settings.logs.map((log) => {
+              {logs.map((log) => {
                 const verification = extractVerificationDetails(log.reason);
                 return (
                   <div
@@ -467,6 +554,38 @@ export function EmailImportSettings() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {totalLogs > LOGS_PAGE_SIZE && (
+            <div className="flex items-center justify-between pt-2 border-t text-xs text-muted-foreground">
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1 || logsLoading}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="h-8 gap-1"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages || logsLoading}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="h-8 gap-1"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             </div>
           )}
         </CardContent>

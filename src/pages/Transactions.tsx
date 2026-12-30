@@ -29,12 +29,14 @@ import {
   Receipt,
   Plus,
   Upload,
+  Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExpenses, useCategories, useBankAccounts, Expense } from "@/hooks/useExpenses";
 import { useRecurringExpenses, RecurringExpense } from "@/hooks/useRecurringExpenses";
 import { useDeleteExpense } from "@/hooks/useExpenseActions";
 import { EditExpenseModal } from "@/components/EditExpenseModal";
+import { MoveToGroupModal } from "@/components/MoveToGroupModal";
 import { ConfirmDeleteDialog } from "@/components/ConfirmDeleteDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -79,6 +81,8 @@ const Transactions = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [editExpenseOpen, setEditExpenseOpen] = useState(false);
+  const [moveToGroupOpen, setMoveToGroupOpen] = useState(false);
+  const [expenseToMove, setExpenseToMove] = useState<{ id: string; description: string | null; amount: number } | null>(null);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -597,6 +601,24 @@ const Transactions = () => {
                                       <Receipt className="h-3 w-3 sm:h-4 sm:w-4" />
                                     </Button>
                                   )}
+                                  {tx.type === 'expense' && !(tx.original as any)?.group_expense_id && (
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8"
+                                      title="Split in Group"
+                                      onClick={() => {
+                                        setExpenseToMove({
+                                          id: tx.id,
+                                          description: tx.description,
+                                          amount: tx.amount,
+                                        });
+                                        setMoveToGroupOpen(true);
+                                      }}
+                                    >
+                                      <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+                                    </Button>
+                                  )}
                                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setSelectedExpense(tx.original as Expense); setEditExpenseOpen(true); }}>
                                     <Edit2 className="h-3 w-3 sm:h-4 sm:w-4" />
                                   </Button>
@@ -712,6 +734,12 @@ const Transactions = () => {
         open={editExpenseOpen}
         onOpenChange={setEditExpenseOpen}
         expense={selectedExpense}
+      />
+
+      <MoveToGroupModal
+        open={moveToGroupOpen}
+        onOpenChange={setMoveToGroupOpen}
+        expense={expenseToMove}
       />
 
       <ConfirmDeleteDialog
