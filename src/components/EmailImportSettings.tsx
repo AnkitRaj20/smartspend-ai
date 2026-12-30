@@ -279,8 +279,12 @@ export function EmailImportSettings() {
                     <p className="font-medium truncate">{log.subject || "(No subject)"}</p>
                     <p className="text-xs text-muted-foreground truncate">
                       {log.from_email || "Unknown sender"}
-                      {log.reason ? ` • ${log.reason}` : ""}
                     </p>
+                    {log.reason && (
+                      <p className="text-xs text-muted-foreground break-all select-all mt-0.5">
+                        {log.reason}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Badge

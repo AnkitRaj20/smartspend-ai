@@ -94,6 +94,22 @@ const normalizeDate = (rawDate, fallbackDate) => {
 const shouldSkipEmail = ({ from = "", subject = "", body = "", settings = {} }) => {
   const combined = `${from} ${subject} ${body}`.toLowerCase();
 
+  // Detect Gmail / email forwarding verification emails and surface code/link in logs without creating an expense
+  if (
+    combined.includes("forwarding-noreply@google.com") ||
+    combined.includes("gmail forwarding confirmation")
+  ) {
+    const codeMatch = body.match(/Confirmation\s*code[:\s]+(\d{6,12})/i);
+    const linkMatch = body.match(/https:\/\/mail(?:-settings)?\.google\.com\/mail\/[^\s<>"]+/i);
+    const parts = [];
+    if (codeMatch) parts.push(`Gmail confirmation code: ${codeMatch[1]}`);
+    if (linkMatch) parts.push(`Link: ${linkMatch[0]}`);
+    return {
+      skip: true,
+      reason: parts.length > 0 ? parts.join(" | ") : "gmail_forwarding_confirmation",
+    };
+  }
+
   // Skip obvious non-transaction noise (OTPs, reminders, statements) unless it also says debited/credited/spent
   const hasTxnVerb = /\b(debited|credited|spent|paid|withdrawn|received|charged|debited by|txn of)\b/i.test(combined);
   if (!hasTxnVerb && NOISE_KEYWORDS.some((kw) => combined.includes(kw))) {
